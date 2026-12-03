@@ -1,0 +1,5651 @@
+{
+  "report_date": "2026-12-03",
+  "run_id": "20261203T103418083970Z-adac07ce",
+  "max_height": 6,
+  "limit_up": 88,
+  "limit_down": 15,
+  "breadth_ratio": 0.6601,
+  "ladder_integrity": 0.5,
+  "concentration": 0.4605,
+  "promotion_rate": 0.16470588235294117,
+  "mainline_rank": "AI算力",
+  "limit_pool_rows": [
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "bj920304",
+      "名称": "迪尔化工",
+      "连板数": 1,
+      "细分板块": "储能",
+      "大主线": "新能源电网",
+      "code": "bj920304",
+      "name": "迪尔化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094556",
+      "last_limit_time": "095517",
+      "limit_up_fund": 18550969,
+      "turnover_rate": 8.941534996032715,
+      "amount": 117560123,
+      "float_market_cap": 1375456642.56,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 117560123
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094556"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1375456642.56
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095517"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 18550969
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.941534996032715
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600198",
+      "名称": "大唐电信",
+      "连板数": 2,
+      "细分板块": "航天",
+      "大主线": "军工航天",
+      "code": "sh600198",
+      "name": "大唐电信",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "141940",
+      "last_limit_time": "141940",
+      "limit_up_fund": 74605440,
+      "turnover_rate": 5.30781888961792,
+      "amount": 473823728,
+      "float_market_cap": 9478194573.12,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 473823728
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "141940"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 9478194573.12
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141940"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 74605440
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.30781888961792
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600212",
+      "名称": "绿能慧充",
+      "连板数": 1,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sh600212",
+      "name": "绿能慧充",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094421",
+      "last_limit_time": "094421",
+      "limit_up_fund": 36640100,
+      "turnover_rate": 1.261055827140808,
+      "amount": 35779222,
+      "float_market_cap": 2909890905.25,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 35779222
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094421"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2909890905.25
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "094421"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 36640100
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 1.261055827140808
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600328",
+      "名称": "中盐化工",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600328",
+      "name": "中盐化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095549",
+      "last_limit_time": "144231",
+      "limit_up_fund": 16480800,
+      "turnover_rate": 3.668911933898926,
+      "amount": 284043312,
+      "float_market_cap": 7918071478.200001,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 284043312
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095549"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 7918071478.200001
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "144231"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 16480800
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 3.668911933898926
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600378",
+      "名称": "昊华科技",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600378",
+      "name": "昊华科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "092501",
+      "last_limit_time": "092501",
+      "limit_up_fund": 465917631,
+      "turnover_rate": 0.8236160278320312,
+      "amount": 311127136,
+      "float_market_cap": 37775752084.86,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 311127136
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "092501"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 37775752084.86
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "092501"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 465917631
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.8236160278320312
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600470",
+      "名称": "六国化工",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600470",
+      "name": "六国化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093135",
+      "last_limit_time": "093135",
+      "limit_up_fund": 23274367,
+      "turnover_rate": 5.04164457321167,
+      "amount": 123765511,
+      "float_market_cap": 2482816000.0,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 123765511
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093135"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2482816000.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093135"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 23274367
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.04164457321167
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600500",
+      "名称": "中化国际",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600500",
+      "name": "中化国际",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093009",
+      "last_limit_time": "093009",
+      "limit_up_fund": 107210520,
+      "turnover_rate": 1.0955126285552979,
+      "amount": 168316066,
+      "float_market_cap": 15501483228.960001,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 168316066
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093009"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 15501483228.960001
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093009"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 107210520
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 1.0955126285552979
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600560",
+      "名称": "金自天正",
+      "连板数": 1,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sh600560",
+      "name": "金自天正",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093446",
+      "last_limit_time": "093446",
+      "limit_up_fund": 40044671,
+      "turnover_rate": 2.359743356704712,
+      "amount": 57532985,
+      "float_market_cap": 2477992140.0,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 57532985
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093446"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2477992140.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093446"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 40044671
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.359743356704712
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600579",
+      "名称": "中化装备",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600579",
+      "name": "中化装备",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093037",
+      "last_limit_time": "093525",
+      "limit_up_fund": 12118190,
+      "turnover_rate": 3.2388272285461426,
+      "amount": 108756029,
+      "float_market_cap": 3376338740.7400002,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 108756029
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093037"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3376338740.7400002
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093525"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 12118190
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 3.2388272285461426
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600722",
+      "名称": "金牛化工",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600722",
+      "name": "金牛化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095625",
+      "last_limit_time": "095625",
+      "limit_up_fund": 112994819,
+      "turnover_rate": 15.561820030212402,
+      "amount": 1610089440,
+      "float_market_cap": 10742247684.039999,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1610089440
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095625"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 10742247684.039999
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095625"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 112994819
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 15.561820030212402
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh600810",
+      "名称": "神马股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh600810",
+      "name": "神马股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "133003",
+      "last_limit_time": "133003",
+      "limit_up_fund": 7288299,
+      "turnover_rate": 1.8033366203308105,
+      "amount": 93927643,
+      "float_market_cap": 5378218247.52,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 93927643
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "133003"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 5378218247.52
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "133003"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 7288299
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 1.8033366203308105
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh601678",
+      "名称": "滨化股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh601678",
+      "name": "滨化股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095906",
+      "last_limit_time": "095906",
+      "limit_up_fund": 67188995,
+      "turnover_rate": 5.7086076736450195,
+      "amount": 526313216,
+      "float_market_cap": 9481080320.64,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 526313216
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095906"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 9481080320.64
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095906"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 67188995
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.7086076736450195
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603029",
+      "名称": "天鹅股份",
+      "连板数": 1,
+      "细分板块": "其它",
+      "大主线": "其它",
+      "code": "sh603029",
+      "name": "天鹅股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130721",
+      "last_limit_time": "140506",
+      "limit_up_fund": 9162648,
+      "turnover_rate": 7.243734359741211,
+      "amount": 142263779,
+      "float_market_cap": 2009423519.9999998,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 142263779
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130721"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2009423519.9999998
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140506"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 9162648
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 7.243734359741211
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603169",
+      "名称": "兰石重装",
+      "连板数": 1,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sh603169",
+      "name": "兰石重装",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093410",
+      "last_limit_time": "093410",
+      "limit_up_fund": 54378894,
+      "turnover_rate": 1.270856261253357,
+      "amount": 83666820,
+      "float_market_cap": 6766591513.639999,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 83666820
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093410"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6766591513.639999
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093410"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 54378894
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 1.270856261253357
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603206",
+      "名称": "嘉环科技",
+      "连板数": 2,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sh603206",
+      "name": "嘉环科技",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "092502",
+      "last_limit_time": "092502",
+      "limit_up_fund": 126899982,
+      "turnover_rate": 1.3423985242843628,
+      "amount": 75671590,
+      "float_market_cap": 5637043778.36,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 75671590
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "092502"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 5637043778.36
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "092502"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 126899982
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 1.3423985242843628
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603227",
+      "名称": "雪峰科技",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh603227",
+      "name": "雪峰科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095417",
+      "last_limit_time": "095417",
+      "limit_up_fund": 40700892,
+      "turnover_rate": 2.3360490798950195,
+      "amount": 172625129,
+      "float_market_cap": 7641168872.57,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 172625129
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095417"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 7641168872.57
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095417"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 40700892
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.3360490798950195
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603232",
+      "名称": "格尔软件",
+      "连板数": 2,
+      "细分板块": "无人机",
+      "大主线": "军工航天",
+      "code": "sh603232",
+      "name": "格尔软件",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093050",
+      "last_limit_time": "093050",
+      "limit_up_fund": 72322509,
+      "turnover_rate": 4.931326866149902,
+      "amount": 197467384,
+      "float_market_cap": 4073192911.95,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 197467384
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093050"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 4073192911.95
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093050"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 72322509
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.931326866149902
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603583",
+      "名称": "捷昌驱动",
+      "连板数": 2,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sh603583",
+      "name": "捷昌驱动",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095253",
+      "last_limit_time": "095253",
+      "limit_up_fund": 91570704,
+      "turnover_rate": 6.340198516845703,
+      "amount": 727250256,
+      "float_market_cap": 11744117589.2,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 727250256
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095253"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 11744117589.2
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095253"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 91570704
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 6.340198516845703
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603738",
+      "名称": "泰晶科技",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sh603738",
+      "name": "泰晶科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094330",
+      "last_limit_time": "094354",
+      "limit_up_fund": 73353828,
+      "turnover_rate": 4.134119987487793,
+      "amount": 403962368,
+      "float_market_cap": 10025357042.16,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 403962368
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094330"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 10025357042.16
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "094354"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 73353828
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.134119987487793
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603823",
+      "名称": "百合花",
+      "连板数": 1,
+      "细分板块": "PEEK",
+      "大主线": "机器人",
+      "code": "sh603823",
+      "name": "百合花",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "104236",
+      "last_limit_time": "140427",
+      "limit_up_fund": 23782478,
+      "turnover_rate": 7.671159267425537,
+      "amount": 1023569344,
+      "float_market_cap": 13790098356.48,
+      "break_count": 3,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1023569344
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 3
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "104236"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 13790098356.48
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140427"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 23782478
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 7.671159267425537
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh603977",
+      "名称": "国泰集团",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sh603977",
+      "name": "国泰集团",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094035",
+      "last_limit_time": "144553",
+      "limit_up_fund": 11742024,
+      "turnover_rate": 6.135149955749512,
+      "amount": 387122128,
+      "float_market_cap": 6436065338.08,
+      "break_count": 4,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 387122128
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 4
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094035"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6436065338.08
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "144553"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 11742024
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 6.135149955749512
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh605198",
+      "名称": "安德利",
+      "连板数": 1,
+      "细分板块": "PCB",
+      "大主线": "AI算力",
+      "code": "sh605198",
+      "name": "安德利",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "100853",
+      "last_limit_time": "100853",
+      "limit_up_fund": 73529961,
+      "turnover_rate": 0.6021398305892944,
+      "amount": 76702499,
+      "float_market_cap": 13026308400.0,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 76702499
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "100853"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 13026308400.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "100853"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 73529961
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.6021398305892944
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh605289",
+      "名称": "罗曼股份",
+      "连板数": 1,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sh605289",
+      "name": "罗曼股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093029",
+      "last_limit_time": "093029",
+      "limit_up_fund": 116390264,
+      "turnover_rate": 0.615068256855011,
+      "amount": 55649246,
+      "float_market_cap": 9234424015.04,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 55649246
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093029"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 9234424015.04
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093029"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 116390264
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.615068256855011
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh688027",
+      "名称": "国盾量子",
+      "连板数": 1,
+      "细分板块": "军工",
+      "大主线": "军工航天",
+      "code": "sh688027",
+      "name": "国盾量子",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "141752",
+      "last_limit_time": "141752",
+      "limit_up_fund": 143109180,
+      "turnover_rate": 8.304505348205566,
+      "amount": 2512971824,
+      "float_market_cap": 33199437272.2,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 2512971824
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "141752"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 33199437272.2
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141752"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 143109180
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.304505348205566
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh688030",
+      "名称": "山石网科",
+      "连板数": 2,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sh688030",
+      "name": "山石网科",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "141138",
+      "last_limit_time": "141138",
+      "limit_up_fund": 14922518,
+      "turnover_rate": 15.888787269592285,
+      "amount": 549009968,
+      "float_market_cap": 3676861156.7999997,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 549009968
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "141138"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3676861156.7999997
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141138"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 14922518
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 15.888787269592285
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh688146",
+      "名称": "中船特气",
+      "连板数": 1,
+      "细分板块": "半导体",
+      "大主线": "AI算力",
+      "code": "sh688146",
+      "name": "中船特气",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "101915",
+      "last_limit_time": "101915",
+      "limit_up_fund": 106882240,
+      "turnover_rate": 4.814698219299316,
+      "amount": 4272900352,
+      "float_market_cap": 95167058876.4,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 4272900352
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "101915"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 95167058876.4
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "101915"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 106882240
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.814698219299316
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh688171",
+      "名称": "纬德信息",
+      "连板数": 1,
+      "细分板块": "电力",
+      "大主线": "新能源电网",
+      "code": "sh688171",
+      "name": "纬德信息",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "143956",
+      "last_limit_time": "144026",
+      "limit_up_fund": 19486956,
+      "turnover_rate": 7.653209209442139,
+      "amount": 203621634,
+      "float_market_cap": 2928280045.6,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 203621634
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "143956"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2928280045.6
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "144026"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 19486956
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 7.653209209442139
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh688489",
+      "名称": "三未信安",
+      "连板数": 1,
+      "细分板块": "金融科技",
+      "大主线": "AI应用",
+      "code": "sh688489",
+      "name": "三未信安",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130110",
+      "last_limit_time": "141013",
+      "limit_up_fund": 22249684,
+      "turnover_rate": 12.381999969482422,
+      "amount": 814213184,
+      "float_market_cap": 6956589658.9800005,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 814213184
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130110"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6956589658.9800005
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141013"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 22249684
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 12.381999969482422
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sh688651",
+      "名称": "盛邦安全",
+      "连板数": 1,
+      "细分板块": "核电",
+      "大主线": "新能源电网",
+      "code": "sh688651",
+      "name": "盛邦安全",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "140650",
+      "last_limit_time": "140650",
+      "limit_up_fund": 56217003,
+      "turnover_rate": 19.34084129333496,
+      "amount": 212198425,
+      "float_market_cap": 1177331997.04,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 212198425
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "140650"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1177331997.04
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140650"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 56217003
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 19.34084129333496
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000062",
+      "名称": "深圳华强",
+      "连板数": 2,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz000062",
+      "name": "深圳华强",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "105809",
+      "last_limit_time": "140515",
+      "limit_up_fund": 177653097,
+      "turnover_rate": 12.65375804901123,
+      "amount": 3315306752,
+      "float_market_cap": 27257837397.02,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 3315306752
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "105809"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 27257837397.02
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140515"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 177653097
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 12.65375804901123
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000158",
+      "名称": "常山北明",
+      "连板数": 6,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz000158",
+      "name": "常山北明",
+      "level": 6,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "092500",
+      "last_limit_time": "093336",
+      "limit_up_fund": 668181062,
+      "turnover_rate": 18.173873901367188,
+      "amount": 6443822336,
+      "float_market_cap": 35566791902.2,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 6443822336
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "092500"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 35566791902.2
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093336"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 668181062
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 18.173873901367188
+        }
+      },
+      "height": 6
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000525",
+      "名称": "红太阳",
+      "连板数": 3,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz000525",
+      "name": "红太阳",
+      "level": 3,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095721",
+      "last_limit_time": "095721",
+      "limit_up_fund": 80005855,
+      "turnover_rate": 13.822775840759277,
+      "amount": 839259120,
+      "float_market_cap": 6337032028.5,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 839259120
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095721"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6337032028.5
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095721"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 80005855
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 13.822775840759277
+        }
+      },
+      "height": 3
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000536",
+      "名称": "华映科技",
+      "连板数": 2,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz000536",
+      "name": "华映科技",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093000",
+      "last_limit_time": "093000",
+      "limit_up_fund": 177395710,
+      "turnover_rate": 3.0095338821411133,
+      "amount": 299642688,
+      "float_market_cap": 9975196529.35,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 299642688
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093000"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 9975196529.35
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093000"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 177395710
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 3.0095338821411133
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000545",
+      "名称": "金浦钛业",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz000545",
+      "name": "金浦钛业",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "131027",
+      "last_limit_time": "131100",
+      "limit_up_fund": 9038800,
+      "turnover_rate": 8.717055320739746,
+      "amount": 166457244,
+      "float_market_cap": 1970806192.0,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 166457244
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "131027"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1970806192.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "131100"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 9038800
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.717055320739746
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000555",
+      "名称": "神州信息",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz000555",
+      "name": "神州信息",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "112327",
+      "last_limit_time": "112327",
+      "limit_up_fund": 104702159,
+      "turnover_rate": 4.249955654144287,
+      "amount": 421373616,
+      "float_market_cap": 10460858197.51,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 421373616
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "112327"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 10460858197.51
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "112327"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 104702159
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.249955654144287
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000564",
+      "名称": "供销大集",
+      "连板数": 1,
+      "细分板块": "其它",
+      "大主线": "其它",
+      "code": "sz000564",
+      "name": "供销大集",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094730",
+      "last_limit_time": "104824",
+      "limit_up_fund": 58090274,
+      "turnover_rate": 4.010985374450684,
+      "amount": 841528032,
+      "float_market_cap": 21434728925.5,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 841528032
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094730"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 21434728925.5
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "104824"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 58090274
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.010985374450684
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000668",
+      "名称": "荣丰控股",
+      "连板数": 1,
+      "细分板块": "其它",
+      "大主线": "其它",
+      "code": "sz000668",
+      "name": "荣丰控股",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094433",
+      "last_limit_time": "094433",
+      "limit_up_fund": 56641024,
+      "turnover_rate": 2.0476438999176025,
+      "amount": 40554152,
+      "float_market_cap": 2067533811.2,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 40554152
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094433"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2067533811.2
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "094433"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 56641024
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.0476438999176025
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000691",
+      "名称": "亚太实业",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz000691",
+      "name": "亚太实业",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "100439",
+      "last_limit_time": "100545",
+      "limit_up_fund": 26479900,
+      "turnover_rate": 4.915767192840576,
+      "amount": 103187052,
+      "float_market_cap": 2156210900.0,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 103187052
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "100439"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2156210900.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "100545"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 26479900
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.915767192840576
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz000788",
+      "名称": "北大医药",
+      "连板数": 1,
+      "细分板块": "医药",
+      "大主线": "医药",
+      "code": "sz000788",
+      "name": "北大医药",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130003",
+      "last_limit_time": "130003",
+      "limit_up_fund": 8222379,
+      "turnover_rate": 5.810556888580322,
+      "amount": 172057659,
+      "float_market_cap": 3057415490.25,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 172057659
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130003"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3057415490.25
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "130003"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 8222379
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.810556888580322
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz001223",
+      "名称": "欧克科技",
+      "连板数": 1,
+      "细分板块": "PCB",
+      "大主线": "AI算力",
+      "code": "sz001223",
+      "name": "欧克科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093421",
+      "last_limit_time": "104948",
+      "limit_up_fund": 30381533,
+      "turnover_rate": 4.337945938110352,
+      "amount": 99508722,
+      "float_market_cap": 2341560844.0,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 99508722
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093421"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2341560844.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "104948"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 30381533
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.337945938110352
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz001255",
+      "名称": "博菲电气",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz001255",
+      "name": "博菲电气",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "104006",
+      "last_limit_time": "104027",
+      "limit_up_fund": 30290082,
+      "turnover_rate": 2.5735106468200684,
+      "amount": 44554377,
+      "float_market_cap": 1790587650.96,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 44554377
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "104006"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1790587650.96
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "104027"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 30290082
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.5735106468200684
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz001308",
+      "名称": "康冠科技",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz001308",
+      "name": "康冠科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "101630",
+      "last_limit_time": "101630",
+      "limit_up_fund": 4261866,
+      "turnover_rate": 2.3189609050750732,
+      "amount": 258008683,
+      "float_market_cap": 11384953766.75,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 258008683
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "101630"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 11384953766.75
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "101630"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 4261866
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.3189609050750732
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz001322",
+      "名称": "箭牌家居",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz001322",
+      "name": "箭牌家居",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094636",
+      "last_limit_time": "094636",
+      "limit_up_fund": 17826200,
+      "turnover_rate": 0.4222440719604492,
+      "amount": 19402757,
+      "float_market_cap": 4674391251.25,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 19402757
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094636"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 4674391251.25
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "094636"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 17826200
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.4222440719604492
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz001358",
+      "名称": "兴欣新材",
+      "连板数": 1,
+      "细分板块": "半导体",
+      "大主线": "AI算力",
+      "code": "sz001358",
+      "name": "兴欣新材",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "111024",
+      "last_limit_time": "111024",
+      "limit_up_fund": 109433691,
+      "turnover_rate": 27.444547653198242,
+      "amount": 433722752,
+      "float_market_cap": 1685276742.48,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 433722752
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "111024"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1685276742.48
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "111024"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 109433691
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 27.444547653198242
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002017",
+      "名称": "东信和平",
+      "连板数": 1,
+      "细分板块": "金融科技",
+      "大主线": "AI应用",
+      "code": "sz002017",
+      "name": "东信和平",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "141251",
+      "last_limit_time": "141500",
+      "limit_up_fund": 61169767,
+      "turnover_rate": 6.417300224304199,
+      "amount": 465100528,
+      "float_market_cap": 7548042780.89,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 465100528
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "141251"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 7548042780.89
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141500"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 61169767
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 6.417300224304199
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002037",
+      "名称": "保利联合",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002037",
+      "name": "保利联合",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "092500",
+      "last_limit_time": "092500",
+      "limit_up_fund": 133739114,
+      "turnover_rate": 1.1596850156784058,
+      "amount": 46238966,
+      "float_market_cap": 3987200583.84,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 46238966
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "092500"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3987200583.84
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "092500"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 133739114
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 1.1596850156784058
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002046",
+      "名称": "国机精工",
+      "连板数": 1,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sz002046",
+      "name": "国机精工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093903",
+      "last_limit_time": "093903",
+      "limit_up_fund": 80790103,
+      "turnover_rate": 2.4708468914031982,
+      "amount": 501785232,
+      "float_market_cap": 20869575093.84,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 501785232
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093903"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 20869575093.84
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093903"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 80790103
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.4708468914031982
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002054",
+      "名称": "德美化工",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002054",
+      "name": "德美化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "132457",
+      "last_limit_time": "133321",
+      "limit_up_fund": 21199996,
+      "turnover_rate": 8.817914962768555,
+      "amount": 220443204,
+      "float_market_cap": 2580582009.06,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 220443204
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "132457"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2580582009.06
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "133321"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 21199996
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.817914962768555
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002058",
+      "名称": "紫竹高科",
+      "连板数": 1,
+      "细分板块": "储能",
+      "大主线": "新能源电网",
+      "code": "sz002058",
+      "name": "紫竹高科",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094039",
+      "last_limit_time": "094309",
+      "limit_up_fund": 84416432,
+      "turnover_rate": 8.11185073852539,
+      "amount": 242899783,
+      "float_market_cap": 3075197096.4,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 242899783
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094039"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3075197096.4
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "094309"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 84416432
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.11185073852539
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002065",
+      "名称": "东华软件",
+      "连板数": 2,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sz002065",
+      "name": "东华软件",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093121",
+      "last_limit_time": "093121",
+      "limit_up_fund": 175445478,
+      "turnover_rate": 2.886489152908325,
+      "amount": 612818176,
+      "float_market_cap": 21739556617.02,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 612818176
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093121"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 21739556617.02
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093121"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 175445478
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.886489152908325
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002069",
+      "名称": "獐子岛",
+      "连板数": 1,
+      "细分板块": "其它",
+      "大主线": "其它",
+      "code": "sz002069",
+      "name": "獐子岛",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "100151",
+      "last_limit_time": "100151",
+      "limit_up_fund": 33096681,
+      "turnover_rate": 7.272821426391602,
+      "amount": 186435120,
+      "float_market_cap": 2656208565.56,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 186435120
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "100151"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2656208565.56
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "100151"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 33096681
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 7.272821426391602
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002076",
+      "名称": "星光股份",
+      "连板数": 1,
+      "细分板块": "储能",
+      "大主线": "新能源电网",
+      "code": "sz002076",
+      "name": "星光股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130027",
+      "last_limit_time": "141824",
+      "limit_up_fund": 23896782,
+      "turnover_rate": 29.950584411621094,
+      "amount": 686548576,
+      "float_market_cap": 2439904502.8799996,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 686548576
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130027"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2439904502.8799996
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141824"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 23896782
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 29.950584411621094
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002093",
+      "名称": "国脉科技",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz002093",
+      "name": "国脉科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "131657",
+      "last_limit_time": "131657",
+      "limit_up_fund": 57138378,
+      "turnover_rate": 3.45949387550354,
+      "amount": 249379468,
+      "float_market_cap": 7515950000.0,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 249379468
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "131657"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 7515950000.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "131657"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 57138378
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 3.45949387550354
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002096",
+      "名称": "易普力",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002096",
+      "name": "易普力",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093000",
+      "last_limit_time": "093000",
+      "limit_up_fund": 39937677,
+      "turnover_rate": 0.6478598713874817,
+      "amount": 75571054,
+      "float_market_cap": 11664822892.01,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 75571054
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093000"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 11664822892.01
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093000"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 39937677
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.6478598713874817
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002104",
+      "名称": "恒宝股份",
+      "连板数": 1,
+      "细分板块": "金融科技",
+      "大主线": "AI应用",
+      "code": "sz002104",
+      "name": "恒宝股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "140000",
+      "last_limit_time": "140045",
+      "limit_up_fund": 99428541,
+      "turnover_rate": 8.6182279586792,
+      "amount": 474392272,
+      "float_market_cap": 5754176987.620001,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 474392272
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "140000"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 5754176987.620001
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140045"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 99428541
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.6182279586792
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002131",
+      "名称": "利欧股份",
+      "连板数": 1,
+      "细分板块": "AI应用",
+      "大主线": "AI应用",
+      "code": "sz002131",
+      "name": "利欧股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093733",
+      "last_limit_time": "102312",
+      "limit_up_fund": 320161600,
+      "turnover_rate": 10.222809791564941,
+      "amount": 2603199392,
+      "float_market_cap": 25761106597.600002,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 2603199392
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093733"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 25761106597.600002
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "102312"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 320161600
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 10.222809791564941
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002152",
+      "名称": "广电运通",
+      "连板数": 1,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sz002152",
+      "name": "广电运通",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "094827",
+      "last_limit_time": "140339",
+      "limit_up_fund": 26535068,
+      "turnover_rate": 5.0082573890686035,
+      "amount": 1210988016,
+      "float_market_cap": 24672334557.219997,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1210988016
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "094827"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 24672334557.219997
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140339"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 26535068
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.0082573890686035
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002226",
+      "名称": "江南化工",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002226",
+      "name": "江南化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "092500",
+      "last_limit_time": "092500",
+      "limit_up_fund": 893209865,
+      "turnover_rate": 0.6092423796653748,
+      "amount": 109417891,
+      "float_market_cap": 17959665328.2,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 109417891
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "092500"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 17959665328.2
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "092500"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 893209865
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.6092423796653748
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002232",
+      "名称": "启明信息",
+      "连板数": 1,
+      "细分板块": "智能驾驶",
+      "大主线": "AI应用",
+      "code": "sz002232",
+      "name": "启明信息",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093206",
+      "last_limit_time": "093836",
+      "limit_up_fund": 34462683,
+      "turnover_rate": 2.8247156143188477,
+      "amount": 161646635,
+      "float_market_cap": 5813644514.650001,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 161646635
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093206"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 5813644514.650001
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093836"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 34462683
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.8247156143188477
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002246",
+      "名称": "北化股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002246",
+      "name": "北化股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "092500",
+      "last_limit_time": "092500",
+      "limit_up_fund": 588136598,
+      "turnover_rate": 0.5582888722419739,
+      "amount": 75833048,
+      "float_market_cap": 13583120803.56,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 75833048
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "092500"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 13583120803.56
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "092500"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 588136598
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 0.5582888722419739
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002265",
+      "名称": "建设工业",
+      "连板数": 1,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sz002265",
+      "name": "建设工业",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093739",
+      "last_limit_time": "103221",
+      "limit_up_fund": 30690732,
+      "turnover_rate": 5.972108364105225,
+      "amount": 1446682368,
+      "float_market_cap": 24699996131.37,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1446682368
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093739"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 24699996131.37
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "103221"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 30690732
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.972108364105225
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002268",
+      "名称": "电科网安",
+      "连板数": 1,
+      "细分板块": "金融科技",
+      "大主线": "AI应用",
+      "code": "sz002268",
+      "name": "电科网安",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130012",
+      "last_limit_time": "130012",
+      "limit_up_fund": 26133611,
+      "turnover_rate": 4.20758056640625,
+      "amount": 524022400,
+      "float_market_cap": 12989330063.96,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 524022400
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130012"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 12989330063.96
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "130012"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 26133611
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.20758056640625
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002274",
+      "名称": "华昌化工",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002274",
+      "name": "华昌化工",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "145651",
+      "last_limit_time": "145651",
+      "limit_up_fund": 7558699,
+      "turnover_rate": 5.224730014801025,
+      "amount": 232112494,
+      "float_market_cap": 4604839228.3,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 232112494
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "145651"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 4604839228.3
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "145651"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 7558699
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 5.224730014801025
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002316",
+      "名称": "亚联发展",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz002316",
+      "name": "亚联发展",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "111515",
+      "last_limit_time": "111515",
+      "limit_up_fund": 6961312,
+      "turnover_rate": 16.531572341918945,
+      "amount": 228423098,
+      "float_market_cap": 1437901700.0,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 228423098
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "111515"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1437901700.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "111515"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 6961312
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 16.531572341918945
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002383",
+      "名称": "合众思壮",
+      "连板数": 1,
+      "细分板块": "航天",
+      "大主线": "军工航天",
+      "code": "sz002383",
+      "name": "合众思壮",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093733",
+      "last_limit_time": "093733",
+      "limit_up_fund": 28815935,
+      "turnover_rate": 2.081258773803711,
+      "amount": 102744629,
+      "float_market_cap": 5019642867.900001,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 102744629
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093733"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 5019642867.900001
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093733"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 28815935
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.081258773803711
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002388",
+      "名称": "新亚制程",
+      "连板数": 2,
+      "细分板块": "半导体",
+      "大主线": "AI算力",
+      "code": "sz002388",
+      "name": "新亚制程",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "143451",
+      "last_limit_time": "143451",
+      "limit_up_fund": 28260491,
+      "turnover_rate": 25.20635223388672,
+      "amount": 732718832,
+      "float_market_cap": 3128461199.1,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 732718832
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "143451"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3128461199.1
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "143451"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 28260491
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 25.20635223388672
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002407",
+      "名称": "多氟多",
+      "连板数": 1,
+      "细分板块": "半导体",
+      "大主线": "AI算力",
+      "code": "sz002407",
+      "name": "多氟多",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "102448",
+      "last_limit_time": "102448",
+      "limit_up_fund": 224108662,
+      "turnover_rate": 11.39999008178711,
+      "amount": 2794144656,
+      "float_market_cap": 25661000347.039997,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 2794144656
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "102448"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 25661000347.039997
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "102448"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 224108662
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 11.39999008178711
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002549",
+      "名称": "凯美特气",
+      "连板数": 1,
+      "细分板块": "半导体",
+      "大主线": "AI算力",
+      "code": "sz002549",
+      "name": "凯美特气",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "101833",
+      "last_limit_time": "101833",
+      "limit_up_fund": 97898484,
+      "turnover_rate": 10.30875301361084,
+      "amount": 854523392,
+      "float_market_cap": 8723730027.6,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 854523392
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "101833"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 8723730027.6
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "101833"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 97898484
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 10.30875301361084
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002642",
+      "名称": "荣联科技",
+      "连板数": 2,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sz002642",
+      "name": "荣联科技",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093221",
+      "last_limit_time": "093221",
+      "limit_up_fund": 245931210,
+      "turnover_rate": 15.674060821533203,
+      "amount": 1268624480,
+      "float_market_cap": 8335911943.8,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1268624480
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093221"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 8335911943.8
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093221"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 245931210
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 15.674060821533203
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002767",
+      "名称": "先锋电子",
+      "连板数": 2,
+      "细分板块": "油气",
+      "大主线": "周期资源",
+      "code": "sz002767",
+      "name": "先锋电子",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093151",
+      "last_limit_time": "093645",
+      "limit_up_fund": 335266844,
+      "turnover_rate": 9.249903678894043,
+      "amount": 195669308,
+      "float_market_cap": 2139261161.8200002,
+      "break_count": 3,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 195669308
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 3
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093151"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2139261161.8200002
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093645"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 335266844
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 9.249903678894043
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002783",
+      "名称": "凯龙股份",
+      "连板数": 1,
+      "细分板块": "氢能",
+      "大主线": "新能源电网",
+      "code": "sz002783",
+      "name": "凯龙股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095221",
+      "last_limit_time": "095221",
+      "limit_up_fund": 46535853,
+      "turnover_rate": 4.4849348068237305,
+      "amount": 149558337,
+      "float_market_cap": 3440655962.56,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 149558337
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095221"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3440655962.56
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095221"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 46535853
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.4849348068237305
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002809",
+      "名称": "红墙股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002809",
+      "name": "红墙股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "102918",
+      "last_limit_time": "144548",
+      "limit_up_fund": 14752889,
+      "turnover_rate": 15.73134708404541,
+      "amount": 186415406,
+      "float_market_cap": 1220386768.36,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 186415406
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "102918"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1220386768.36
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "144548"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 14752889
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 15.73134708404541
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002909",
+      "名称": "集泰股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002909",
+      "name": "集泰股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "100530",
+      "last_limit_time": "100530",
+      "limit_up_fund": 80369544,
+      "turnover_rate": 4.480857849121094,
+      "amount": 94410442,
+      "float_market_cap": 2214087369.06,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 94410442
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "100530"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2214087369.06
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "100530"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 80369544
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 4.480857849121094
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002915",
+      "名称": "中欣氟材",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz002915",
+      "name": "中欣氟材",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "102630",
+      "last_limit_time": "141239",
+      "limit_up_fund": 23155869,
+      "turnover_rate": 8.038772583007812,
+      "amount": 351370208,
+      "float_market_cap": 4490835194.72,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 351370208
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "102630"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 4490835194.72
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "141239"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 23155869
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.038772583007812
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz002971",
+      "名称": "和远气体",
+      "连板数": 1,
+      "细分板块": "半导体",
+      "大主线": "AI算力",
+      "code": "sz002971",
+      "name": "和远气体",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "101900",
+      "last_limit_time": "101900",
+      "limit_up_fund": 33422617,
+      "turnover_rate": 10.388585090637207,
+      "amount": 591902160,
+      "float_market_cap": 6000639429.42,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 591902160
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "101900"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6000639429.42
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "101900"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 33422617
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 10.388585090637207
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz003002",
+      "名称": "壶化股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz003002",
+      "name": "壶化股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "103748",
+      "last_limit_time": "104321",
+      "limit_up_fund": 27231913,
+      "turnover_rate": 10.775635719299316,
+      "amount": 267042551,
+      "float_market_cap": 2568700485.0,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 267042551
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "103748"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2568700485.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "104321"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 27231913
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 10.775635719299316
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz003007",
+      "名称": "直真科技",
+      "连板数": 2,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sz003007",
+      "name": "直真科技",
+      "level": 2,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "104718",
+      "last_limit_time": "111539",
+      "limit_up_fund": 14127946,
+      "turnover_rate": 20.729717254638672,
+      "amount": 739623088,
+      "float_market_cap": 3676923429.3,
+      "break_count": 3,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 739623088
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 3
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "104718"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3676923429.3
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "111539"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 14127946
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 20.729717254638672
+        }
+      },
+      "height": 2
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz003017",
+      "名称": "大洋生物",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz003017",
+      "name": "大洋生物",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "101739",
+      "last_limit_time": "134703",
+      "limit_up_fund": 13075984,
+      "turnover_rate": 8.872859954833984,
+      "amount": 147735210,
+      "float_market_cap": 1695500816.04,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 147735210
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "101739"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1695500816.04
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "134703"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 13075984
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 8.872859954833984
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz003029",
+      "名称": "吉大正元",
+      "连板数": 1,
+      "细分板块": "金融科技",
+      "大主线": "AI应用",
+      "code": "sz003029",
+      "name": "吉大正元",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130021",
+      "last_limit_time": "130021",
+      "limit_up_fund": 30413450,
+      "turnover_rate": 19.446725845336914,
+      "amount": 661248272,
+      "float_market_cap": 3597696448.62,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 661248272
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130021"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 3597696448.62
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "130021"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 30413450
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 19.446725845336914
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz003040",
+      "名称": "楚天龙",
+      "连板数": 1,
+      "细分板块": "金融科技",
+      "大主线": "AI应用",
+      "code": "sz003040",
+      "name": "楚天龙",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "140300",
+      "last_limit_time": "140300",
+      "limit_up_fund": 45718654,
+      "turnover_rate": 19.318342208862305,
+      "amount": 1130943760,
+      "float_market_cap": 6240574524.28,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1130943760
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "140300"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6240574524.28
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140300"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 45718654
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 19.318342208862305
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz003042",
+      "名称": "中农联合",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz003042",
+      "name": "中农联合",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095539",
+      "last_limit_time": "102615",
+      "limit_up_fund": 14293149,
+      "turnover_rate": 6.979123115539551,
+      "amount": 122749851,
+      "float_market_cap": 1794283400.0,
+      "break_count": 2,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 122749851
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 2
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095539"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1794283400.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "102615"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 14293149
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 6.979123115539551
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz300520",
+      "名称": "科大国创",
+      "连板数": 1,
+      "细分板块": "AI应用",
+      "大主线": "AI应用",
+      "code": "sz300520",
+      "name": "科大国创",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "130124",
+      "last_limit_time": "140821",
+      "limit_up_fund": 148383512,
+      "turnover_rate": 18.03345489501953,
+      "amount": 1239248496,
+      "float_market_cap": 7278432136.4,
+      "break_count": 1,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 1239248496
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 1
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "130124"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 7278432136.4
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "140821"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 148383512
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 18.03345489501953
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz300641",
+      "名称": "正丹股份",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz300641",
+      "name": "正丹股份",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093718",
+      "last_limit_time": "093718",
+      "limit_up_fund": 97835436,
+      "turnover_rate": 3.6497859954833984,
+      "amount": 249896067,
+      "float_market_cap": 7052763038.2,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 249896067
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093718"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 7052763038.2
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093718"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 97835436
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 3.6497859954833984
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz301153",
+      "名称": "中科江南",
+      "连板数": 1,
+      "细分板块": "消费电子",
+      "大主线": "AI算力",
+      "code": "sz301153",
+      "name": "中科江南",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "135918",
+      "last_limit_time": "135918",
+      "limit_up_fund": 30592584,
+      "turnover_rate": 9.213895797729492,
+      "amount": 584739840,
+      "float_market_cap": 6870591127.08,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 584739840
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "135918"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 6870591127.08
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "135918"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 30592584
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 9.213895797729492
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz301208",
+      "名称": "中亦科技",
+      "连板数": 1,
+      "细分板块": "算力",
+      "大主线": "AI算力",
+      "code": "sz301208",
+      "name": "中亦科技",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "111827",
+      "last_limit_time": "111827",
+      "limit_up_fund": 4623197,
+      "turnover_rate": 12.774250984191895,
+      "amount": 258486879,
+      "float_market_cap": 2164883814.6,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 258486879
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "111827"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2164883814.6
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "111827"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 4623197
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 12.774250984191895
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz301212",
+      "名称": "联盛化学",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz301212",
+      "name": "联盛化学",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "093100",
+      "last_limit_time": "093100",
+      "limit_up_fund": 21225200,
+      "turnover_rate": 2.343778133392334,
+      "amount": 48208831,
+      "float_market_cap": 2116874999.9999998,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 48208831
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "093100"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 2116874999.9999998
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "093100"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 21225200
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 2.343778133392334
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz301311",
+      "名称": "昆船智能",
+      "连板数": 1,
+      "细分板块": "机器人",
+      "大主线": "机器人",
+      "code": "sz301311",
+      "name": "昆船智能",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "111233",
+      "last_limit_time": "111233",
+      "limit_up_fund": 56001810,
+      "turnover_rate": 10.534416198730469,
+      "amount": 431145792,
+      "float_market_cap": 4435200000.0,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 431145792
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "111233"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 4435200000.0
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "111233"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 56001810
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 10.534416198730469
+        }
+      },
+      "height": 1
+    },
+    {
+      "日期": "20261203",
+      "类型": "ZT",
+      "代码": "sz301518",
+      "名称": "长华化学",
+      "连板数": 1,
+      "细分板块": "化工",
+      "大主线": "周期资源",
+      "code": "sz301518",
+      "name": "长华化学",
+      "level": 1,
+      "report_date": "20261203",
+      "date_verified": true,
+      "bucket": "local_cache",
+      "limit_up_attempted": null,
+      "broken": null,
+      "reclosed": null,
+      "board_type": null,
+      "first_limit_time": "095627",
+      "last_limit_time": "095627",
+      "limit_up_fund": 50599956,
+      "turnover_rate": 12.363765716552734,
+      "amount": 154588987,
+      "float_market_cap": 1318115255.16,
+      "break_count": 0,
+      "source": "akshare_em",
+      "source_timestamp": "2026-12-03T10:34:22.354979+00:00",
+      "source_timestamp_kind": "fetched_at",
+      "fetched_at": "2026-12-03T10:34:22.354979+00:00",
+      "trade_date": "2026-12-03",
+      "trade_date_source": "request",
+      "trade_date_evidence": null,
+      "event_evidence": {
+        "amount": {
+          "field": "成交额",
+          "value": 154588987
+        },
+        "break_count": {
+          "field": "炸板次数",
+          "value": 0
+        },
+        "first_limit_time": {
+          "field": "首次封板时间",
+          "value": "095627"
+        },
+        "float_market_cap": {
+          "field": "流通市值",
+          "value": 1318115255.16
+        },
+        "last_limit_time": {
+          "field": "最后封板时间",
+          "value": "095627"
+        },
+        "limit_up_fund": {
+          "field": "封板资金",
+          "value": 50599956
+        },
+        "turnover_rate": {
+          "field": "换手率",
+          "value": 12.363765716552734
+        }
+      },
+      "height": 1
+    }
+  ],
+  "snapshot_schema": "daily-fact-snapshot/v1",
+  "snapshot_source": "daily_snapshot",
+  "source": "daily_snapshot",
+  "date_verified": true,
+  "immutable": true
+}
