@@ -610,8 +610,7 @@ def _render_death_col(death) -> str:
            "<th>次日走弱</th><th>A/D均变</th></tr>" + ''.join(trs) + "</table>")
     return (f"<div class='lt-col'><div class='lt-h'>③ 生死→情绪信号</div>"
             f"<div class='lt-sub'>{ev} · {adtxt}</div>{tbl}"
-            f"<div class='lt-act'>怎么操作: {_e(death.get('action', ''))} "
-            f"<span class=lt-note>(样本 n≈10, 历史频率提示非铁律)</span></div></div>")
+            f"<div class='lt-act'>怎么操作: {_e(death.get('action', ''))}</div></div>")
 
 
 _LT_CSS = """

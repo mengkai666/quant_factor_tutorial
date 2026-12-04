@@ -350,28 +350,17 @@ def _freq_col(res: dict) -> str:
                     f"<td>{t3u}</td><td>{t3m}</td><td>{t5m}</td></tr>")
     if not body:
         return ''
-    thin = min((f.get('n') or 0) for f in freq.values() if f) < 20
-    note = (f"口径: 创 {PB_HIGH_WIN} 日新高收盘后第 {PB_BARS} 根、距高回撤 "
-            f"{abs(PB_HI):.1f}~{abs(PB_LO):.1f}% 的历史样本 ({FREQ_START} 起, 每次运行实时重算)。"
-            + ('部分档位样本 < 20, 只作历史频率提示, 不是铁律。' if thin else
-               '样本仍偏薄, 只作历史频率提示, 不是铁律。'))
-    return ("<div class='tr-col'><div class='tr-h'>② 同一个回撤段, 分档后的历史结局</div>"
+    return ("<div class='tr-col'><div class='tr-h'>② 同型回撤历史结局</div>"
             "<table class='tr-tbl'><tr><th>长期趋势</th><th>样本</th><th>T+3 上涨</th>"
-            "<th>T+3 均值</th><th>T+5 均值</th></tr>" + ''.join(body) + '</table>'
-            f"<div class='tr-note'>{_e(note)}</div></div>")
+            "<th>T+3 均值</th><th>T+5 均值</th></tr>" + ''.join(body) + '</table></div>')
 
 
 def _act_col(res: dict) -> str:
-    rows = [f"<div class='tr-h'>③ 怎么操作</div>",
+    rows = [f"<div class='tr-h'>③ 操作约束</div>",
             f"<div class='tr-row'>仓位档位: {_e(res.get('cap'))}</div>",
             f"<div class='tr-act'>{_e(res.get('action'))}</div>"]
     if res.get('conflict'):
         rows.append(f"<div class='tr-warn'>层级冲突消解: {_e(res['conflict'])}</div>")
-    p = res.get('params') or {}
-    rows.append(f"<div class='tr-note'>判据: 收盘 vs MA{p.get('ma')} + MA 的 "
-                f"{p.get('slope_win')} 日斜率 ±{p.get('slope_th')}%, 连续 {p.get('confirm')} "
-                f"根确认才切档 (参数由 8600 根日线扫描 48 组选出; 加确认是因为裸判据 17% 的"
-                f"标签只活 1 天)。本层是单侧风险闸门: 只在下跌档收紧, 上升/震荡 的节奏交回情绪层。</div>")
     return "<div class='tr-col'>" + ''.join(rows) + '</div>'
 
 

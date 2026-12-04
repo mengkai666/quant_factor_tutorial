@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 DEFAULT_HISTORY=ROOT/'data/annual_height_history.csv'
 
 
-def render_annual_height_section(sentiment_df=None,as_of=None,history_path=None,study_link=None):
+def render_annual_height_section(sentiment_df=None,as_of=None,history_path=None,study_link=None,include_tactics=False):
     path=Path(history_path) if history_path is not None else DEFAULT_HISTORY
     if as_of is None:
         if sentiment_df is not None and not sentiment_df.empty:as_of=str(sentiment_df['日期'].max())
@@ -186,15 +186,14 @@ def render_annual_height_section(sentiment_df=None,as_of=None,history_path=None,
     if study_link is None and (ROOT / 'output/annual_height_research.html').exists():
         study_link = 'annual_height_research.html'
     link = f'<a data-annual-height-study href="{html.escape(study_link, quote=True)}" style="color:#7fc6ff">打开一年龙头领涨·反包·模仿补涨专题 →</a>' if study_link else ''
-    note = '' if str(f.date.max()) == as_of else f'；高度数据实际截至{f.date.max()}，未补齐报告日'
+    note = '' if str(f.date.max()) == as_of else f'；截至{f.date.max()}'
     observed = int(f.height.notna().sum())
-    missing = len(f) - observed
-    coverage = f'请求窗口 {start}—{as_of}｜已核验 {observed} 个交易日，缺失 {missing} 日｜{f.date.min()}—{f.date.max()}{note}'
+    coverage = f'区间 {f.date.min()}—{f.date.max()} · 有效 {observed} 交易日{note}'
 
-    adaptive_tactics_html = generate_adaptive_tactics_component(f, as_of)
+    adaptive_tactics_html = generate_adaptive_tactics_component(f, as_of) if include_tactics else ''
     return f'''<!-- annual-height-section:start -->
-<h2 class="section-title">🚀 连板高度分析 (市场高度) <span class="help-icon" data-tip="连板数为连续涨停的天数。该图表展示了市场投机高度的溢出与回撤，是情绪周期的核心指标。">?</span></h2>
-<p style="color:#8b949e;font-size:12px;margin-top:-4px;margin-bottom:12px;line-height:1.6;">{html.escape(coverage)}<br>{html.escape(scope)}。压力P5/P20＝此前5/20个交易日最高板，<b>不含当日</b>；缺失不插值、不填零；可在图例切换展示前高，不能用它判断当日突破。{link}</p>
+<h2 class="section-title">🚀 连板高度分析 (市场高度)</h2>
+<p style="color:#8b949e;font-size:12px;margin-top:-4px;margin-bottom:12px;line-height:1.6;">{html.escape(coverage)}{(" · " + link) if link else ""}</p>
 <div class="chart-container" id="lianbanChart" style="height:480px;"></div>
 {adaptive_tactics_html}
 <script>

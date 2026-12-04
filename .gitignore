@@ -136,9 +136,21 @@ ui_now.xml
 wechat_autoreply/
 data/crowding_external_snapshots/
 data/crowding_external_evidence.json
+data/hot_theme_evidence/
+data/hot_theme_quotes/
+data/hot_theme_learning/
 *.bak
 
 
 # Antigravity & Gemini local state
 .agent/
 .gemini/
+.planning/
+
+# Generated operations snapshots contain local job/alert state.
+mobile_app/operations.json
+mobile_app/operations-data.js
+android_app/assets/operations.json
+android_app/assets/operations-data.js
+flutter_app/assets/operations.json
+flutter_app/assets/operations-data.js

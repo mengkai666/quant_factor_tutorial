@@ -2,28 +2,31 @@ from bs4 import BeautifulSoup
 
 
 def test_both_reports_separate_rank_from_active_and_show_pending_stages():
-    from decision_dashboard import generate_dashboard_html, generate_dashboard_section
+    from decision_dashboard import generate_dashboard_audit_html, generate_dashboard_html, generate_dashboard_section
     from test_recap_scenario_closure import _confirmed_context
     ctx = _confirmed_context()
     for render in (generate_dashboard_html, generate_dashboard_section):
-        html = render(ctx)
-        soup = BeautifulSoup(html, "html.parser")
-        panel = soup.select_one(".scenario-checkpoint")
-        assert panel is not None
-        text = panel.get_text(" ", strip=True)
-        assert "最高排名" in text and "非操作结论" in text
-        assert "有效情景" in text and "规则确认" in text
-        assert "2026-09-04" in text and "10:00" in text
-        assert panel.select('[data-phase="confirm_1000"]')[0]["data-state"] == "pending"
+        soup = BeautifulSoup(render(ctx), "html.parser")
+        assert soup.select_one(".scenario-checkpoint") is None
+        assert "查看数据问题与决策审计" in soup.get_text(" ", strip=True)
+    soup = BeautifulSoup(generate_dashboard_audit_html(ctx), "html.parser")
+    panel = soup.select_one(".scenario-checkpoint")
+    assert panel is not None
+    text = panel.get_text(" ", strip=True)
+    assert "最高排名" in text and "非操作结论" in text
+    assert "有效情景" in text and "规则确认" in text
+    assert "2026-09-04" in text and "10:00" in text
+    assert panel.select('[data-phase="confirm_1000"]')[0]["data-state"] == "pending"
 
 
 def test_empty_trade_plan_day_still_has_daily_journal_panel(tmp_path):
-    from decision_dashboard import build_today_decision, generate_dashboard_html
+    from decision_dashboard import build_today_decision, generate_dashboard_audit_html, generate_dashboard_html
     from report_closure import persist_decision_review
     ctx = {"date_str": "2026-09-03", "publication_mode": "facts_only"}
     review = persist_decision_review(tmp_path / "history.jsonl", build_today_decision(ctx))
     ctx.update(review)
-    panel = BeautifulSoup(generate_dashboard_html(ctx), "html.parser").select_one(".daily-decision-journal")
+    assert BeautifulSoup(generate_dashboard_html(ctx), "html.parser").select_one(".daily-decision-journal") is None
+    panel = BeautifulSoup(generate_dashboard_audit_html(ctx), "html.parser").select_one(".daily-decision-journal")
     assert panel is not None
     assert "行情不足" in panel.get_text()
     assert "2026-09-03" in panel.get_text()
@@ -43,13 +46,16 @@ def test_event_panel_explains_scope_and_unknown_values_not_market_zero():
 
 
 def test_nonselected_candidates_are_collapsed_and_not_written_as_buy_actions():
-    from decision_dashboard import generate_dashboard_html
+    from decision_dashboard import generate_dashboard_audit_html, generate_dashboard_html
     from test_recap_scenario_closure import _confirmed_context
-    soup = BeautifulSoup(generate_dashboard_html(_confirmed_context()), "html.parser")
+    ctx = _confirmed_context()
+    soup = BeautifulSoup(generate_dashboard_html(ctx), "html.parser")
     visible = soup.select(".action-plan .candidate-card")
     assert len(visible) == 1
     assert "Z主线" in visible[0].get_text()
-    audit = soup.select_one(".candidate-audit")
+    assert soup.select_one(".candidate-audit") is None
+    audit_soup = BeautifulSoup(generate_dashboard_audit_html(ctx), "html.parser")
+    audit = audit_soup.select_one(".candidate-audit")
     assert audit is not None and not audit.has_attr("open")
     assert "其他题材" in audit.get_text()
 

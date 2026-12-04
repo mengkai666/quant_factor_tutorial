@@ -13,6 +13,8 @@ AI 生成的竞价风向标只在 tactics_recap.json 由当日真实行情生成
 """
 from __future__ import annotations
 
+from report_theme import themed_report
+
 import json
 import os
 import re
@@ -27,8 +29,8 @@ PREDICTION_HISTORY = os.path.join(DATA_DIR, 'report_prediction_history.jsonl')
 TACTICS_RECAP = os.path.join(DATA_DIR, 'tactics_recap.json')
 _PHASES = (('auction_triggers', '竞价 9:25'), ('early_session_triggers', '开盘 9:35'),
            ('confirmation_triggers', '确认 10:00'), ('afternoon_triggers', '午后'))
-_ROLE = {'attack': '进攻观察', 'confirm': '确认观察', 'risk': '风险锚', 'core': '核心', 'core_watch': '核心观察',
-         'observation': '观察池'}
+_ROLE = {'attack': '主攻先锋', 'confirm': '梯队卡位', 'risk': '风险锚点', 'core': '核心中军', 'core_watch': '核心标的',
+         'observation': '重点标的池'}
 
 
 def _iso(value: Any) -> str:
@@ -1621,9 +1623,13 @@ def _select_tomorrow_cb_action_targets(report_date: str) -> list[dict[str, Any]]
                 elif pct_day < -1.0 or (s_pct is not None and s_pct < -3.0):
                     role = "【破位出清 · 一票否决禁买】"
                     badge_color = "#8b949e"
+                    if s_pct is not None and s_pct >= 0:
+                        warn_txt = f"转债高溢价杀跌回落（{pct_day:+.2f}%，正股 {s_pct_str} 滞涨背离），债股共振衰竭！"
+                    else:
+                        warn_txt = f"正股走弱破位（{s_pct_str}），正向反馈丧失！"
                     action = (
-                        f"<b>警示定性：</b>正股大跌破位（{s_pct_str}），正向反馈完全丧失！<br>"
-                        f"<b>操盘指令：</b>严禁任何抄底博反弹！若有底仓，趁盘中任何反抽急拉立即清仓离场，规避正股继续下探带崩转债溢价风险！"
+                        f"<b>警示定性：</b>{warn_txt}<br>"
+                        f"<b>操盘指令：</b>严禁盲目抄底博反弹！若有底仓，趁盘中反抽急拉优先兑现减仓，规避转债杀溢价风险！"
                     )
                     pos = "0 仓位"
                     stop = "坚决一票否决，绝不开新仓"
@@ -1851,7 +1857,7 @@ def _build_continuous_review_and_action_section(
         f"<tr>"
         f"<td><b>{_e(c['bond_name'])}</b><br><span class='muted' style='font-size:11px'>{_e(c['bond_code'])}</span></td>"
         f"<td><span style='background:rgba(255,255,255,0.08);color:{c.get('badge_color', '#58a6ff')};padding:2px 6px;border-radius:4px;font-size:11.5px;font-weight:700'>{_e(c['role'])}</span><br><span style='font-size:11px;color:#8b949e'>{_e(c['price'])} · {c['amt']}</span></td>"
-        f"<td><b style='color:#f0f6fc'>{_e(c['stock_name'])}</b><br><span style='font-size:11.5px;color:{"#f85149" if "+" in c["stock_pct"] else "#3fb950"}'>{_e(c['stock_pct'])}</span></td>"
+        f"<td><b style='color:#f0f6fc'>{_e(c['stock_name'])}</b><br><span style='font-size:11.5px;color:{'#f85149' if '+' in c['stock_pct'] else '#3fb950'}'>{_e(c['stock_pct'])}</span></td>"
         f"<td style='font-size:12px;line-height:1.5;color:#c9d1d9'>{c['action']}</td>"
         f"<td style='font-size:12px;text-align:center;font-weight:800;color:#e3b341'>{_e(c.get('pos', '0.5成'))}</td>"
         f"<td style='font-size:11.5px;color:#ff7b72;line-height:1.4'>{_e(c['stop'])}</td>"
@@ -2201,6 +2207,7 @@ def _build_executive_action_brief(plan_data: dict[str, Any], v: dict[str, Any]) 
     """
 
 
+@themed_report
 def generate_plan_html(plan: dict[str, Any], is_site_mode: bool = True) -> str:
     f, d = plan.get('facts') or {}, plan.get('decision') or {}
     report_date = _e(plan.get('report_date') or '')
@@ -2268,12 +2275,6 @@ def generate_plan_html(plan: dict[str, Any], is_site_mode: bool = True) -> str:
                + ''.join(f"<div class='card' style='margin-bottom:8px'><b>{_e(b.get('beacon'))}</b><div>{_e(b.get('focus'))}</div></div>" for b in ai)
                if ai else '')
 
-    try:
-        from pullback_tracker import render_pullback_tracker_panel
-        pullback_html = render_pullback_tracker_panel(report_date)
-    except Exception:
-        pullback_html = ''
-
     # 提取动态晨会操盘卡片文本数据
     t_data_digest = _select_tomorrow_focus_targets(report_date, plan)
     d_focus = t_data_digest.get('focus_targets') or []
@@ -2331,16 +2332,12 @@ def generate_plan_html(plan: dict[str, Any], is_site_mode: bool = True) -> str:
         nav_main = f"../reports/{report_date}.html"
         nav_dash = "../dashboards/latest.html"
         nav_plan = "latest.html"
-        nav_pullback = "../pullback/latest.html"
-        nav_dragon = "../dragon/latest.html"
         nav_zhao = "../zhao/latest.html"
     else:
         nav_home = "本地导航入口.html"
         nav_main = "主线强度追踪.html"
         nav_dash = "site/dashboards/latest.html"
         nav_plan = "今日复盘与明日预案_最新.html"
-        nav_pullback = "强势板块回调跟踪_最新.html"
-        nav_dragon = "site/dragon/latest.html"
         nav_zhao = "zhao个股追踪_最新.html"
 
     cards_html = ''.join(f"<div class='card' style='padding:10px 14px'><div class='k'>{_e(k)}</div><div class='v' style='font-size:18px'>{_e(val)}</div></div>" for k, val in cards)
@@ -2358,10 +2355,6 @@ def generate_plan_html(plan: dict[str, Any], is_site_mode: bool = True) -> str:
     <a href="{nav_dash}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📈 决策看板</a>
     <span style="color:#30363d">|</span>
     <a href="{nav_plan}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">⚔️ 今日复盘与明日预案</a>
-    <span style="color:#30363d">|</span>
-    <a href="{nav_pullback}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🌊 强势板块回调跟踪</a>
-    <span style="color:#30363d">|</span>
-    <a href="{nav_dragon}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🐉 龙头接替谱系</a>
     <span style="color:#30363d">|</span>
     <a href="{nav_zhao}" style="color:#bc8cff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🎯 属于zhao的个股追踪</a>
   </div>
@@ -2449,8 +2442,6 @@ def generate_plan_html(plan: dict[str, Any], is_site_mode: bool = True) -> str:
     <div class="law-rule" style="margin-top:2px;font-size:12px;color:#e3b341">操盘军规：存量出逃诱多只看不追，早盘 10:00 前严禁盲目开仓！</div>
   </div>
 
-  {pullback_html}
-
   <h2>昨日预案对账</h2>
   {score_html}
 </section>
@@ -2511,12 +2502,6 @@ def render_plan_teaser_html(report_date: Any) -> str:
         target_day = trade_dates[trade_dates.index(day) + 1] if day in trade_dates and trade_dates.index(day) + 1 < len(trade_dates) else '下一交易日'
     except Exception:
         target_day = '2026-09-29' if day == '2026-09-28' else '下一交易日'
-
-    try:
-        from pullback_tracker import render_pullback_tracker_panel
-        pullback_html = render_pullback_tracker_panel(day)
-    except Exception:
-        pullback_html = ''
 
     try:
         target_pred = None

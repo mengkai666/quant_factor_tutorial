@@ -120,6 +120,9 @@ jobs:
           data/trading_calendar_cache.csv
           data/price_gap_negative_cache.csv
           data/limit_events/
+          data/hot_theme_evidence/
+          data/hot_theme_quotes/
+          data/hot_theme_learning/
         key: market-data-cache-${{ github.run_number }}
         restore-keys: |
           market-data-cache-
@@ -179,7 +182,8 @@ jobs:
         ANTHROPIC_FALLBACK_MODEL: ${{ secrets.ANTHROPIC_FALLBACK_MODEL }}
         # Gemini API (Google AI Studio): 每日自动战法对账、中军点评与竞价风向标
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        GEMINI_MODEL: gemini-3.8-flash
+        GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+        GEMINI_MODEL: gemini-4-hydrogen
         GEMINI_FALLBACK_MODEL: gemini-2.5-flash
         GEMINI_ENABLE: "1"
       run: |

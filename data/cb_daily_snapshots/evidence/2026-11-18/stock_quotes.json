@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "symbol": "sh603220",
+      "date": "2026-11-18",
+      "time": "15:34:59",
+      "name": "中贝通信",
+      "close": 15.62,
+      "previous_close": 14.2
+    },
+    {
+      "symbol": "sh605058",
+      "date": "2026-11-18",
+      "time": "15:34:59",
+      "name": "澳弘电子",
+      "close": 40.31,
+      "previous_close": 41.17
+    },
+    {
+      "symbol": "sh605488",
+      "date": "2026-11-18",
+      "time": "15:34:59",
+      "name": "福莱新材",
+      "close": 44.0,
+      "previous_close": 47.97
+    },
+    {
+      "symbol": "sh688147",
+      "date": "2026-11-18",
+      "time": "15:34:59",
+      "name": "微导纳米",
+      "close": 54.8,
+      "previous_close": 54.0
+    },
+    {
+      "symbol": "sh688300",
+      "date": "2026-11-18",
+      "time": "15:34:59",
+      "name": "联瑞新材",
+      "close": 74.1,
+      "previous_close": 71.28
+    },
+    {
+      "symbol": "sh688502",
+      "date": "2026-11-18",
+      "time": "15:34:59",
+      "name": "茂莱光学",
+      "close": 427.0,
+      "previous_close": 441.0
+    },
+    {
+      "symbol": "sz002913",
+      "date": "2026-11-18",
+      "time": "15:35:15",
+      "name": "奥士康",
+      "close": 54.09,
+      "previous_close": 53.94
+    },
+    {
+      "symbol": "sz002959",
+      "date": "2026-11-18",
+      "time": "15:35:30",
+      "name": "小熊电器",
+      "close": 41.52,
+      "previous_close": 39.9
+    },
+    {
+      "symbol": "sz300779",
+      "date": "2026-11-18",
+      "time": "15:35:30",
+      "name": "惠城环保",
+      "close": 25.25,
+      "previous_close": 25.06
+    },
+    {
+      "symbol": "sz300881",
+      "date": "2026-11-18",
+      "time": "15:35:15",
+      "name": "盛德鑫泰",
+      "close": 23.56,
+      "previous_close": 23.83
+    },
+    {
+      "symbol": "sz301059",
+      "date": "2026-11-18",
+      "time": "15:35:15",
+      "name": "金三江",
+      "close": 10.49,
+      "previous_close": 10.66
+    },
+    {
+      "symbol": "sz301132",
+      "date": "2026-11-18",
+      "time": "15:35:45",
+      "name": "满坤科技",
+      "close": 44.33,
+      "previous_close": 44.43
+    }
+  ],
+  "retrieved_at": "2026-11-18T15:19:43.790556+00:00",
+  "source": "https://hq.sinajs.cn/list="
+}

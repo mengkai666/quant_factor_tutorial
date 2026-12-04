@@ -15,7 +15,6 @@ def test_standalone_files_exist():
         OUTPUT_DIR / "本地导航入口.html",
         OUTPUT_DIR / "主线强度追踪.html",
         OUTPUT_DIR / "今日复盘与明日预案_最新.html",
-        OUTPUT_DIR / "强势板块回调跟踪_最新.html",
         OUTPUT_DIR / "zhao个股追踪_最新.html",
     ]
     for p in expected_local:
@@ -26,12 +25,8 @@ def test_standalone_files_exist():
         SITE_DIR / "reports" / "2026-09-28.html",
         SITE_DIR / "dashboards" / "latest.html",
         SITE_DIR / "dashboards" / "2026-09-28.html",
-        SITE_DIR / "dragon" / "latest.html",
-        SITE_DIR / "dragon" / "2026-09-28.html",
         SITE_DIR / "plan" / "latest.html",
         SITE_DIR / "plan" / "2026-09-28.html",
-        SITE_DIR / "pullback" / "latest.html",
-        SITE_DIR / "pullback" / "2026-09-28.html",
         SITE_DIR / "zhao" / "latest.html",
         SITE_DIR / "zhao" / "2026-09-28.html",
     ]
@@ -45,21 +40,16 @@ def test_no_dead_relative_links_in_pages():
         OUTPUT_DIR / "本地导航入口.html",
         OUTPUT_DIR / "主线强度追踪.html",
         OUTPUT_DIR / "今日复盘与明日预案_最新.html",
-        OUTPUT_DIR / "强势板块回调跟踪_最新.html",
         OUTPUT_DIR / "zhao个股追踪_最新.html",
         SITE_DIR / "index.html",
         SITE_DIR / "latest.html",
         SITE_DIR / "reports" / "2026-09-28.html",
         SITE_DIR / "plan" / "latest.html",
         SITE_DIR / "plan" / "2026-09-28.html",
-        SITE_DIR / "pullback" / "latest.html",
-        SITE_DIR / "pullback" / "2026-09-28.html",
         SITE_DIR / "zhao" / "latest.html",
         SITE_DIR / "zhao" / "2026-09-28.html",
         SITE_DIR / "dashboards" / "latest.html",
         SITE_DIR / "dashboards" / "2026-09-28.html",
-        SITE_DIR / "dragon" / "latest.html",
-        SITE_DIR / "dragon" / "2026-09-28.html",
         OUTPUT_DIR / "9月底板块大洗牌与房地产战法深研.html",
         SITE_DIR / "research" / "september_regime_and_real_estate_study.html",
     ]
@@ -88,8 +78,6 @@ def test_unified_top_nav_bar_symmetry():
         (SITE_DIR / "reports" / "2026-09-28.html", "主线追踪大报告"),
         (SITE_DIR / "dashboards" / "latest.html", "决策看板"),
         (SITE_DIR / "plan" / "latest.html", "今日复盘与明日预案"),
-        (SITE_DIR / "pullback" / "latest.html", "强势板块回调跟踪"),
-        (SITE_DIR / "dragon" / "latest.html", "龙头接替谱系"),
         (SITE_DIR / "research" / "september_regime_and_real_estate_study.html", "9月专题深研"),
         (SITE_DIR / "zhao" / "latest.html", "属于zhao的个股追踪"),
     ]
@@ -127,27 +115,6 @@ def test_plan_page_interactive_and_mobile_ux():
         assert "P3 风险熔断" in content_archive
         assert "P-Black 禁买雷区" in content_archive
         assert "新华传媒" in content_archive
-
-
-def test_pullback_page_quant_structure():
-    """验证强势板块回调跟踪独立页面符合量化标准且无教科书冗余废话."""
-    pb_html_path = SITE_DIR / "pullback" / "latest.html"
-    assert pb_html_path.exists()
-    content = pb_html_path.read_text(encoding="utf-8")
-
-    # 1. 核心看板指标
-    assert "相对大盘强弱比 RS" in content or "RS ≥ 115%" in content
-    assert "Level A" in content
-    assert "规则四 · 分时执行与风控熔断规则" in content or "分时操盘执行量化表" in content
-
-    # 2. 标的覆盖
-    assert "AI算力硬件" in content or "中际旭创" in content
-    assert "新华传媒" in content
-
-    # 3. 100% 杜绝教科书冗余废话
-    forbidden_terms = ["深度机理解析", "量化机理", "历史回测真值", "盘面机理"]
-    for term in forbidden_terms:
-        assert term not in content, f"发现冗余教科书废话词汇: {term}"
 
 
 def test_zhao_tracker_page_features():

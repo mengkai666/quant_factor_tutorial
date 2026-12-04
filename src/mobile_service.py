@@ -15,6 +15,7 @@ from data_sources.kaipanla_client import KaiPanLaClient
 from data_sources.cls_client import CLSClient
 from dingpan_service import DingpanAggregator
 from paths import BASE_DIR, OUTPUT_DIR
+from runtime_state import atomic_json
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +37,7 @@ class MobileDataAggregator:
         logger.info("Fetching KaiPanLa data...")
         zdt_counts = self.kaipanla.get_zdt_count()
         tianti_data = self.kaipanla.get_zhangting_tianti()
-        plate_resumption = self.kaipanla.get_plate_resumption(st=30)
+        plate_resumption = self.kaipanla.get_plate_resumption(st=80)
         panmian_timeline = self.kaipanla.get_panmian_timeline(st=15)
 
         # 2. 抓取财联社数据
@@ -87,8 +88,9 @@ class MobileDataAggregator:
         }
 
         # 4. 聚合 Tab 2：抱团主线与风口
-        # 读取本地已有抱团分析结果（若有）
+        # 读取本地已有抱团分析与新版异动监控结果（含三赛道、高溢价T+0转债与股债共振池）
         local_crowding = self._load_local_crowding()
+        monitor_tracks = self._load_monitor_tracks()
 
         crowding_module = {
             "mainline_desc": cls_mainline.get("desc", "追踪资金主线聚焦点与题材发酵度"),
@@ -96,10 +98,11 @@ class MobileDataAggregator:
             "tuyeres": cls_tuyere,
             "fund_heat": cls_fund_heat,
             "local_cycles": local_crowding,
+            "monitor_tracks": monitor_tracks,
         }
 
         # 5. 先聚合 Tab 4：复盘推演预案（提取真实主线板块、龙头与抱团趋势锚）
-        strategy_module = self._build_strategy_plan(degree, degree_status, tianti_data.get("stocks", []), today_str, mood_module.get("dt_count", 0))
+        strategy_module = self._build_strategy_plan(degree, degree_status, tianti_data.get("stocks", []), today_str, mood_module.get("dt_count", 0), mood_data=mood_module, crowd_data=crowding_module)
 
         # 6. 聚合 Tab 3：核心自选池 (Focus Pool) 与高标异动监控样本
         focus_stocks = self._build_focus_pool(tianti_data.get("stocks", []), strategy_module)
@@ -134,6 +137,21 @@ class MobileDataAggregator:
         logger.info("Building dingpan module...")
         dingpan_module = self.dingpan.build(date=today_str)
 
+        # 8. 融合个股板块、概念、涨停原因与财联社电报新闻催化（开盘啦 + 财联社双源）
+        try:
+            from mobile_stock_catalysts import enrich_mobile_bundle_stock_catalysts
+            enrich_mobile_bundle_stock_catalysts(
+                cls_client=self.cls,
+                plate_resumption=plate_resumption,
+                dingpan_module=dingpan_module,
+                mood_module=mood_module,
+                focus_stocks=focus_stocks,
+                strategy_module=strategy_module,
+                report_date=strategy_module.get("report_date") or today_str,
+            )
+        except Exception as exc:
+            logger.warning(f"Enrich stock catalysts warning: {exc}")
+
         bundle = {
             "meta": {
                 "version": "1.3.0",
@@ -154,21 +172,22 @@ class MobileDataAggregator:
 
         # 持久化输出
         bundle_file = self.output_dir / "bundle.json"
-        with open(bundle_file, "w", encoding="utf-8") as f:
-            json.dump(bundle, f, ensure_ascii=False, indent=2)
+        atomic_json(bundle_file, bundle)
         logger.info(f"Saved mobile bundle to {bundle_file}")
 
         # 同步写入 site/api/ 供静态部署
         site_api_dir = Path(OUTPUT_DIR) / "site" / "api"
         site_api_dir.mkdir(parents=True, exist_ok=True)
-        with open(site_api_dir / "bundle.json", "w", encoding="utf-8") as f:
-            json.dump(bundle, f, ensure_ascii=False, indent=2)
+        atomic_json(site_api_dir / "bundle.json", bundle)
 
         # 同步到本地 mobile_app/ 目录
         mobile_app_dir = Path(BASE_DIR) / "mobile_app"
         if mobile_app_dir.exists():
-            with open(mobile_app_dir / "bundle.json", "w", encoding="utf-8") as f:
-                json.dump(bundle, f, ensure_ascii=False)
+            atomic_json(mobile_app_dir / "bundle.json", bundle)
+
+        from operations_service import OperationsService
+        from paths import DATA_DIR
+        OperationsService(Path(BASE_DIR), data_dir=Path(DATA_DIR)).export()
 
         # 同步完整移动端 Web 站点到 output/site/mobile/ 供 GitHub Pages 部署
         import shutil
@@ -203,6 +222,40 @@ class MobileDataAggregator:
         except Exception as e:
             logger.warning(f"Could not load local crowding json: {e}")
         return []
+
+    def _load_monitor_tracks(self) -> Dict[str, Any]:
+        """从最新主线抱团与异动监控 JSON 提取多赛道龙头、趋势中军、高溢价T+0与股债共振池。"""
+        try:
+            output_path = Path(OUTPUT_DIR)
+            mon_files = sorted(output_path.glob("主线抱团与异动监控_????-??-??.json"), reverse=True)
+            if not mon_files:
+                return {}
+            data = json.loads(mon_files[0].read_text(encoding="utf-8"))
+            dec = (data.get("tomorrow") or {}).get("decision") or {}
+            return {
+                "report_date": data.get("report_date") or "",
+                "baseline_date": data.get("baseline_date") or "",
+                "sectors_ranked": [
+                    {
+                        "name": s.get("name"),
+                        "sector_type": s.get("sector_type"),
+                        "max_height": s.get("max_height"),
+                        "count": s.get("count"),
+                        "continuation_count": s.get("continuation_count"),
+                        "sector_up_ratio_pct": s.get("sector_up_ratio_pct"),
+                        "composite_score": s.get("composite_score"),
+                    }
+                    for s in ((data.get("tomorrow") or {}).get("sectors") or [])[:6]
+                ],
+                "space_dragons": dec.get("space_dragon_rows") or [],
+                "trend_cores": dec.get("trend_core_rows") or [],
+                "broken_recovery": dec.get("broken_recovery_rows") or [],
+                "speculative_bonds": dec.get("speculative_bond_rows") or [],
+                "cb_stock_resonance": dec.get("cb_stock_resonance_rows") or [],
+            }
+        except Exception as e:
+            logger.warning(f"Could not load monitor tracks json: {e}")
+            return {}
 
     def _build_focus_pool(self, tianti_stocks: List[Dict[str, Any]], strategy_module: Dict[str, Any] = None) -> List[Dict[str, Any]]:
         """构建关注池标的列表（融合 focus_pool.csv、预案主线风向标与梯队前排龙头）"""
@@ -292,7 +345,29 @@ class MobileDataAggregator:
                 "is_custom": False
             })
 
-        # 3. 为自选池标的批量装载真实历史 K 线行情 (BaoStock)
+        # 补充本地监控池中的前排空间高标，确保盘前/离线不漏核心股
+        monitor_tracks = ((crowd_data or {}) if 'crowd_data' in locals() else {}) or {}
+        if len(pool) < 9:
+            for item in (self._load_monitor_tracks().get("space_dragons") or [])[:4]:
+                if len(pool) >= 9:
+                    break
+                s_name = str(item.get("name") or "").strip()
+                s_code = str(item.get("code") or "").strip()
+                if not s_name or any(p["name"] == s_name for p in pool):
+                    continue
+                pool.append({
+                    "name": s_name,
+                    "code": s_code,
+                    "sector": item.get("sector") or "空间连板",
+                    "pool_type": f"【{item.get('limit_streak', 2)}板空间龙】",
+                    "entry_rule": item.get("tactics") or "关注分歧承接与MA5支撑",
+                    "defense_rule": item.get("invalidation") or "跌破MA5止损",
+                    "height": item.get("limit_streak", 2),
+                    "status": "green",
+                    "is_custom": False,
+                })
+
+        # 3. 为自选池标的批量装载真实历史 K 线行情 (BaoStock + 本地缓存兜底)
         self._batch_enrich_klines(pool)
 
         return pool
@@ -428,16 +503,97 @@ class MobileDataAggregator:
         except Exception as e:
             logger.warning(f"Error enriching klines: {e}")
 
+        # 离线/网络失败兜底: 对仍缺 K 线和异动雷达的自选股从本地 price_history_cache.csv 补全收盘序列与 10/30日偏离
+        missing_stocks = [s for s in pool if not s.get("candles")]
+        if missing_stocks:
+            try:
+                import math
+                import pandas as pd
+                cache_csv = Path(BASE_DIR) / "data" / "price_history_cache.csv"
+                if cache_csv.exists():
+                    ph = pd.read_csv(cache_csv, usecols=["code", "date", "close_qfq", "close_raw"])
+                    for stock in missing_stocks:
+                        raw_code = str(stock.get("code") or "").lower().replace(".", "")
+                        if not raw_code:
+                            continue
+                        norm_code = raw_code if raw_code.startswith(("sh", "sz", "bj")) else (
+                            ("sh" if raw_code.startswith(("60", "68", "9")) else "bj" if raw_code.startswith(("4", "8", "92")) else "sz") + raw_code
+                        )
+                        sub = ph[ph["code"] == norm_code].sort_values("date").tail(days)
+                        if sub.empty:
+                            continue
+                        sub = sub.copy()
+                        sub["close_eff"] = pd.to_numeric(sub["close_raw"].fillna(sub["close_qfq"]), errors="coerce")
+                        sub = sub.dropna(subset=["close_eff"]).reset_index(drop=True)
+                        if sub.empty:
+                            continue
+                        sub["ema5"] = sub["close_eff"].ewm(span=5, adjust=False).mean()
+                        sub["ema20"] = sub["close_eff"].ewm(span=20, adjust=False).mean()
+                        candles = [
+                            {
+                                "time": str(r["date"])[:10],
+                                "open": round(float(r["close_eff"]), 2),
+                                "high": round(float(r["close_eff"]), 2),
+                                "low": round(float(r["close_eff"]), 2),
+                                "close": round(float(r["close_eff"]), 2),
+                                "volume": 0,
+                            }
+                            for _, r in sub.iterrows()
+                        ]
+                        stock["candles"] = candles
+                        stock["ema5"] = [{"time": str(r["date"])[:10], "value": round(float(r["ema5"]), 2)} for _, r in sub.iterrows()]
+                        stock["ema20"] = [{"time": str(r["date"])[:10], "value": round(float(r["ema20"]), 2)} for _, r in sub.iterrows()]
+                        stock["latest_close"] = candles[-1]["close"]
+                        num_code = norm_code[2:]
+                        is_20cm = num_code.startswith(("30", "68"))
+                        limit_pct = 20.0 if is_20cm else 10.0
+                        limit_rate = 0.20 if is_20cm else 0.10
+                        c_now = float(sub["close_eff"].iloc[-1])
+                        ret10 = round((c_now / float(sub["close_eff"].iloc[-10]) - 1.0) * 100, 2) if len(sub) >= 10 else 0.0
+                        safety10 = round(100.0 - ret10, 2)
+                        ratio_needed = 2.0 / max(c_now / float(sub["close_eff"].iloc[-10]), 1e-6) if len(sub) >= 10 else 2.0
+                        boards10 = 0.0 if ratio_needed <= 1.0 else round(math.log(ratio_needed) / math.log(1.0 + limit_rate), 1)
+                        ret30 = round((c_now / float(sub["close_eff"].iloc[-30]) - 1.0) * 100, 2) if len(sub) >= 30 else 0.0
+                        safety30 = round(200.0 - ret30, 2)
+                        risk_level = "danger" if safety10 <= limit_pct else ("warning" if safety10 <= limit_pct * 2.2 else "safe")
+                        risk_text = "极度危险 (≤1板触线)" if risk_level == "danger" else ("警戒区 (1~2板防主动断板)" if risk_level == "warning" else f"安全垫充裕 (余{boards10}板)")
+                        stock["abnormal"] = {
+                            "is_20cm": is_20cm,
+                            "limit_rate": limit_rate,
+                            "ret10": ret10,
+                            "safety10": safety10,
+                            "boards_left": max(0.0, boards10),
+                            "ret30": ret30,
+                            "safety30": safety30,
+                            "risk_level": risk_level,
+                            "risk_text": risk_text,
+                        }
+            except Exception as exc:
+                logger.warning(f"Offline kline fallback warning: {exc}")
 
-    def _build_strategy_plan(self, degree: int, status_text: str, top_stocks: List[Dict[str, Any]], date_str: str = "", dt_count: int = 0) -> Dict[str, Any]:
+
+    def _build_strategy_plan(
+        self,
+        degree: int,
+        status_text: str,
+        top_stocks: List[Dict[str, Any]],
+        date_str: str = "",
+        dt_count: int = 0,
+        mood_data: Dict[str, Any] = None,
+        crowd_data: Dict[str, Any] = None,
+    ) -> Dict[str, Any]:
         """根据真实复盘研报或情绪温度动态提取深度实战预案作战看板"""
         try:
-            from plan_parser import get_plan_for_date
-            return get_plan_for_date(Path(__file__).resolve().parent.parent, date_str or "2026-10-22", degree, status_text, top_stocks, dt_count)
+            from plan_parser import get_plan_for_date, enrich_plan_data
+            fallback_date = date_str or datetime.now().strftime("%Y-%m-%d")
+            plan = get_plan_for_date(Path(__file__).resolve().parent.parent, fallback_date, degree, status_text, top_stocks, dt_count)
+            return enrich_plan_data(plan, top_stocks, degree, status_text, dt_count, fallback_date, mood_data=mood_data, crowd_data=crowd_data)
         except Exception as e:
             logger.warning(f"Error extracting rich plan: {e}")
-            from plan_parser import synthesize_plan
-            return synthesize_plan(date_str or "2026-10-22", degree, status_text, top_stocks, dt_count)
+            from plan_parser import synthesize_plan, enrich_plan_data
+            fallback_date = date_str or datetime.now().strftime("%Y-%m-%d")
+            plan = synthesize_plan(fallback_date, degree, status_text, top_stocks, dt_count)
+            return enrich_plan_data(plan, top_stocks, degree, status_text, dt_count, fallback_date, mood_data=mood_data, crowd_data=crowd_data)
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)

@@ -47,6 +47,7 @@ THS_FIELDS = (
 
 def _retry_session() -> requests.Session:
     session = requests.Session()
+    session.trust_env = False
     retry = Retry(
         total=2,
         connect=2,
@@ -188,7 +189,10 @@ class ThsLimitUpSource:
     URL = "https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool"
 
     def __init__(self, session=None, now=None):
-        self.session = session or requests.Session()
+        if session is None:
+            session = requests.Session()
+            session.trust_env = False
+        self.session = session
         self.now = now or (lambda: datetime.now(timezone.utc))
 
     def fetch_zt(self, date: str) -> pd.DataFrame:

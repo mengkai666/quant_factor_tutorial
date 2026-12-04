@@ -1,5 +1,6 @@
 """Read-only, dated stock research alongside (never in place of) formal pool states."""
 from __future__ import annotations
+from report_theme import themed_report
 
 import html
 import json
@@ -268,6 +269,7 @@ RESEARCH_SCRIPT = '''
 '''
 
 
+@themed_report
 def generate_stock_research_html(r: dict, *, baseline_link: str = '') -> str:
     if r['requested_date'] != '2026-10-26':
         raise ValueError('Editorial conclusions are dated 2026-10-26; a different date needs new research copy.')

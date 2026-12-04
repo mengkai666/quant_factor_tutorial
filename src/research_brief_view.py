@@ -4,6 +4,8 @@ The model owns selection, ranking and dates. This module only formats its
 public presentation fields; it never reads inputs, writes reports or publishes.
 """
 
+from report_theme import themed_report
+
 from html import escape
 from math import isfinite
 
@@ -275,6 +277,7 @@ def _recent(recent):
     return content
 
 
+@themed_report
 def render_research_brief(brief, *, embedded=False) -> str:
     """Return a standalone document or a scoped-style section, without I/O.
 

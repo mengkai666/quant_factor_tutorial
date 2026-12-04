@@ -348,6 +348,8 @@ def _load_replay_stock_metrics(html_path: Path, report_date: str) -> Dict[str, D
     candidates = [
         html_path.parent / f"抱团周期分析_{report_date}.json",
         html_path.parent.parent / "output" / f"抱团周期分析_{report_date}.json",
+        html_path.parent.parent.parent / "output" / f"抱团周期分析_{report_date}.json",
+        Path(__file__).resolve().parent.parent / "output" / f"抱团周期分析_{report_date}.json",
     ]
     for p in candidates:
         if not p.exists():
@@ -474,9 +476,13 @@ def _parse_np_plan_html(soup: BeautifulSoup, html_path: Path) -> Dict[str, Any]:
                         limit_down_rows.append(info)
 
     # 同时补充读取同日 research_brief JSON（若本地存在）获取代表股精确代码与连板高度
-    brief_path = html_path.parent / "research_briefs" / f"research_brief_{report_date}.json"
-    if not brief_path.exists():
-        brief_path = html_path.parent.parent / "output" / "research_briefs" / f"research_brief_{report_date}.json"
+    brief_candidates = [
+        html_path.parent / "research_briefs" / f"research_brief_{report_date}.json",
+        html_path.parent.parent / "output" / "research_briefs" / f"research_brief_{report_date}.json",
+        html_path.parent.parent.parent / "output" / "research_briefs" / f"research_brief_{report_date}.json",
+        Path(__file__).resolve().parent.parent / "output" / "research_briefs" / f"research_brief_{report_date}.json",
+    ]
+    brief_path = next((bp for bp in brief_candidates if bp.exists()), brief_candidates[0])
     if brief_path.exists():
         try:
             b_data = json.loads(brief_path.read_text(encoding="utf-8-sig"))
@@ -958,8 +964,8 @@ def _parse_np_plan_html(soup: BeautifulSoup, html_path: Path) -> Dict[str, Any]:
             high_warn_names.append(f"{nm}(10日{r10_v:+.1f}%)")
             ceil_px = cl_v * (1.0 + max(0.01, saf10 / 200.0)) if cl_v else 0.0
             judg = f"10日已涨 {r10_v:+.1f}%，距100%严重异动停牌线仅余 {saf10:.1f}%，严防冲高兑现。"
-            buy_t = f"⛔ 严禁追高打板！持仓者早盘冲高 {ceil_px:.2f}元 附近分批止盈。"
-            stop_t = f"冲高滞涨或跌破 {cl_v*0.95:.2f}元 立即止盈撤退。"
+            buy_t = f"⛔ 严禁追高打板！持仓者早盘冲高 {ceil_px:.2f}元 附近分批止盈。" if ceil_px else "⛔ 严禁追高打板！持仓者早盘冲高分批止盈。"
+            stop_t = f"冲高滞涨或跌破 {cl_v*0.95:.2f}元 立即止盈撤退。" if cl_v else "冲高滞涨或跌破分时均线立即止盈撤退。"
         elif ma5_v and ma5_gap is not None and abs(ma5_gap) <= 3.0:
             low_buy_names.append(f"{nm}(回踩MA5 {ma5_v:.2f}元)")
             judg = f"连续支持 {s.get('support_days', 5)} 日后首阴缩量回踩 MA5，盈亏比极佳。"
@@ -968,8 +974,16 @@ def _parse_np_plan_html(soup: BeautifulSoup, html_path: Path) -> Dict[str, Any]:
         else:
             low_buy_names.append(f"{nm}(收{cl_v:.2f}元)" if cl_v else nm)
             judg = f"强势突破延续标的，无监管异动压制，承接高位溢出资金。"
-            buy_t = f"回踩分时黄线（{cl_v*0.975:.2f}元）企稳后 0.5~1.0成 跟随。"
-            stop_t = f"跌破 {cl_v*0.95:.2f}元 或失守 MA5 坚决止损。"
+            buy_t = (
+                f"回踩分时黄线（{cl_v*0.975:.2f}元）企稳后 0.5~1.0成 跟随。"
+                if cl_v
+                else "回踩分时黄线或 MA5 企稳后 0.5~1.0成 跟随。"
+            )
+            stop_t = (
+                f"跌破 {cl_v*0.95:.2f}元 或失守 MA5 坚决止损。"
+                if cl_v
+                else "跌破分时均线或失守 MA5 坚决止损。"
+            )
         c3_stock_details.append({
             "name": nm,
             "code": cd,
@@ -1298,13 +1312,17 @@ def parse_plan_html(html_path: Path) -> Dict[str, Any]:
     if badge_el:
         slogan = badge_el.get_text(strip=True)
 
-    pos_match = re.search(r"仓位上限[:：\s]*([^\n<]+)", content)
-    if pos_match:
-        rec_pos = pos_match.group(1).strip()
-    elif is_melt:
-        rec_pos = "0 ~ 1 成极度防守"
+    pos_val_el = soup.find(lambda tag: tag.name in ["div", "span"] and "明日仓位上限" in tag.get_text(strip=True))
+    if pos_val_el and pos_val_el.find_next_sibling():
+        rec_pos = _clean_spaces(pos_val_el.find_next_sibling().get_text())
     else:
-        rec_pos = "3 ~ 5 成轮动试错"
+        pos_match = re.search(r"明日仓位上限[:：\s]*([^\n<]{1,24})", content)
+        if pos_match:
+            rec_pos = pos_match.group(1).strip()
+        elif is_melt:
+            rec_pos = "0 ~ 1 成极度防守"
+        else:
+            rec_pos = "3 ~ 5 成轮动试错"
 
     morning_card = ""
     card_m = re.search(r"function copyMorningPlanDigest\(\)\s*\{\s*const text = `([\s\S]+?)`;\s*if \(navigator\.clipboard", content)
@@ -1396,6 +1414,13 @@ def parse_plan_html(html_path: Path) -> Dict[str, Any]:
                 txt = it.get_text(" ", strip=True)
                 if txt:
                     avoid_list.append(txt)
+        if not avoid_list:
+            tbl_el = avoid_sec.find_next("table")
+            if tbl_el:
+                for tr in tbl_el.select("tbody tr")[:12]:
+                    tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+                    if len(tds) >= 2:
+                        avoid_list.append(f"{tds[0]}（{tds[1]}）" + (f"：{tds[3]}" if len(tds) > 3 else ""))
 
     iron_rules = [
         {
@@ -1792,12 +1817,14 @@ def get_plan_for_date(
     iso_d = _iso_date(date_str) or date_str
     clean_date = iso_d.replace("-", "")
 
-    # 1. 精确匹配报告收盘日 == date_str 的预案 HTML
+    # 1. 精确匹配报告收盘日 == date_str 的预案 HTML（优先新版 np-plan 格式的抱团研究与明日预案）
     exact_candidates = [
-        project_root / "output" / f"今日复盘与明日预案_{iso_d}.html",
-        project_root / "output" / f"今日复盘与明日预案_{clean_date}.html",
+        project_root / "output" / f"抱团研究与明日预案_{iso_d}.html",
+        project_root / "output" / f"抱团研究与明日预案_{clean_date}.html",
         project_root / "mobile_app" / "reports" / f"plan_{iso_d}.html",
         project_root / "mobile_app" / "reports" / f"plan_{clean_date}.html",
+        project_root / "output" / f"今日复盘与明日预案_{iso_d}.html",
+        project_root / "output" / f"今日复盘与明日预案_{clean_date}.html",
     ]
     for c in exact_candidates:
         if c.exists():
@@ -1808,6 +1835,9 @@ def get_plan_for_date(
     # 2. 检查最新预案或近期预案是否目标交易日 (data-target-date) 恰好指向 date_str，
     #    或者处于周末/盘前窗口（0 <= date_str - report_date <= 5 天）
     recent_files: List[Path] = []
+    for p in sorted(project_root.glob("output/抱团研究与明日预案_*.html"), reverse=True)[:6]:
+        if p not in recent_files:
+            recent_files.append(p)
     latest_file = project_root / "output" / "今日复盘与明日预案_最新.html"
     if latest_file.exists():
         recent_files.append(latest_file)
@@ -1826,3 +1856,100 @@ def get_plan_for_date(
 
     # 3. 历史旧日期无独立 HTML 时，基于该日真实梯队数据合成，绝不拿最新月份的股票串味覆盖旧月份
     return synthesize_plan(iso_d, degree, status_text, top_stocks, dt_count)
+
+
+def enrich_plan_data(
+    plan: Dict[str, Any],
+    top_stocks: List[Dict[str, Any]] = None,
+    degree: int = 50,
+    status_text: str = "",
+    dt_count: int = 0,
+    date_str: str = "",
+    mood_data: Dict[str, Any] = None,
+    crowd_data: Dict[str, Any] = None,
+) -> Dict[str, Any]:
+    """用当日真实情绪、监控赛道与避雷明细补齐预案字段，确保移动端零硬编码兜底。"""
+    if not isinstance(plan, dict):
+        return {}
+    out = dict(plan)
+    mood = mood_data or {}
+    crowd = crowd_data or {}
+    tracks = crowd.get("monitor_tracks") or {}
+
+    # 1. 补齐 avoid_broken_stocks，供前端避雷池直接渲染
+    if not out.get("avoid_broken_stocks"):
+        av = list(out.get("avoid_list") or [])
+        for br in (tracks.get("broken_recovery") or []):
+            nm = str(br.get("name") or "").strip()
+            cd = str(br.get("code") or "").strip()
+            sec = str(br.get("sector") or "").strip()
+            if nm and not any(nm in x for x in av):
+                av.append(f"{nm}({cd})：{sec or '高位断板/异动退潮'}，未企稳前严禁抄底")
+        out["avoid_broken_stocks"] = av
+
+    # 2. 补齐 action_timeline，统一分时段检查表字段
+    if not out.get("action_timeline"):
+        out["action_timeline"] = out.get("checklist") or []
+
+    # 3. 补齐主线板块矩阵 (仅在需要时使用真实数据，不使用硬编码模板)
+    if not out.get("mainline_matrix") and tracks.get("sectors_ranked"):
+        ml_matrix = []
+        for idx, s in enumerate(tracks.get("sectors_ranked")[:3]):
+            ml_matrix.append({
+                "name": s.get("name") or "主线板块",
+                "score": round(float(s.get("composite_score") or 0), 1),
+                "stage": s.get("sector_type") or "主线跟踪",
+                "tier": "核心强主线" if idx == 0 else "分支协同",
+                "count": s.get("count") or 0,
+                "lead": f"最高 {s.get('max_height') or 1} 板 · 涨停 {s.get('count') or 0} 家 · 晋级 {s.get('continuation_count') or 0} 家",
+                "guide": "聚焦板块前排放量换手活口与均线承接，淘汰后排掉队跟风。",
+            })
+        out["mainline_matrix"] = ml_matrix
+
+    # 4. 为缺少 stock_details 的历史/降级卡片补齐逐股明细，防止前端渲染空白
+    for card in out.get("baotuan_stock_targets") or []:
+        if not isinstance(card, dict) or card.get("stock_details"):
+            continue
+        is_black = card.get("tag") == "avoid_black" or "禁买" in str(card.get("role", ""))
+        targets = card.get("targets") or []
+        if targets:
+            card["stock_details"] = [
+                {
+                    "name": t.get("name") or card.get("name") or "",
+                    "code": t.get("code") or "",
+                    "badge": t.get("tag") or t.get("sector") or card.get("sector") or "",
+                    "judgment": card.get("logic") or "",
+                    "buy_trigger": card.get("action") or "",
+                    "stop_loss": card.get("stop") or "",
+                    "risk_tag": "danger" if is_black else "safe",
+                    "is_primary": idx == 0,
+                }
+                for idx, t in enumerate(targets)
+            ]
+        elif card.get("name"):
+            card["stock_details"] = [{
+                "name": str(card.get("name")),
+                "code": str(card.get("code") or ""),
+                "badge": str(card.get("sector") or ""),
+                "judgment": str(card.get("logic") or ""),
+                "buy_trigger": str(card.get("action") or ""),
+                "stop_loss": str(card.get("stop") or ""),
+                "risk_tag": "danger" if is_black else "safe",
+                "is_primary": True,
+            }]
+
+    # 5. 补齐 index_analysis（采用真实 mood 数据，绝不伪造固定数字）
+    if not out.get("index_analysis"):
+        out["index_analysis"] = {
+            "market_status": f"{mood.get('status_text') or status_text or '实时研判'} · 情绪 {mood.get('degree', degree)}度",
+            "turnover": mood.get("turnover", "--"),
+            "turnover_change": mood.get("turnover_change", ""),
+            "up_count": mood.get("up_count", 0),
+            "down_count": mood.get("down_count", 0),
+            "zt_count": mood.get("zt_count", 0),
+            "dt_count": mood.get("dt_count", dt_count),
+            "broken_ratio": mood.get("broken_ratio", 0.0),
+            "scenarios": out.get("scenarios") or [],
+        }
+
+    return out

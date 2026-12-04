@@ -1,6 +1,8 @@
 """抱团研究与次日条件预案的共用视图；只消费快照，不访问行情服务。"""
 from __future__ import annotations
 
+from report_theme import themed_report
+
 from html import escape
 import math
 
@@ -218,7 +220,8 @@ def _candidates(plan):
     selected = [c for c in decision.get('candidates',[]) if c.get('candidate_eligible') is True
                 and c.get('scenario_candidate_eligible') is True and c.get('mainline_match') is True]
     if not selected:
-        return '<p class="np-muted">当前无通过候选筛选的规则观察标的，抱团研究榜单不自动补位。</p>' + _observation_beacons(plan)
+        note = '<p class="np-muted">当前无通过候选筛选的规则观察标的，抱团研究榜单不自动补位。</p>'
+        return note if plan.get('consolidated') else note + _observation_beacons(plan)
     cards = []
     for c in selected[:3]:
         x = c.get('execution') or {}
@@ -254,7 +257,7 @@ def _conditional_matrix(plan):
             if isinstance(r10, (int, float)) and r10 >= 80:
                 high_reg_names.append(f'{nm}(10日{pct(r10)})')
     anchors = '、'.join(s_refs[:2]) or '同日股票观察对象'
-    reg_warn = f'；其中 {"、".join(high_reg_names)} 临近100%异动红线严禁追高' if high_reg_names else ''
+    reg_warn = f'；其中 {"、".join(high_reg_names)} 近期涨幅较大，需另外核对异常波动口径与公司公告' if high_reg_names else ''
 
     top_bonds = '、'.join(f'{b.get("name")}(收{number(b.get("close"),2)})' for b in bond_rows[:2] if b.get('name')) or '活跃可转债'
     avoid_names = '、'.join(str(a.get('name')) for a in avoid_rows[:3] if a.get('name')) or '高位断板股'
@@ -329,7 +332,7 @@ def _research_judgments(plan):
     high_r10 = [r for r in stocks if r.get('role') != 'risk' and isinstance(r.get('r10'), (int, float)) and r['r10'] >= 80]
     if high_r10:
         hr = max(high_r10, key=lambda r: r['r10'])
-        stock_text += f'⚠️{hr["name"]} 10日累计 {pct(hr["r10"])}（距100%异动线仅余 {number(100-hr["r10"],2,"%")}），谨防触线前兑现。'
+        stock_text += f'{hr["name"]} 10日累计 {pct(hr["r10"])}；近期涨幅较大，异常波动状态需另按公告核验。'
     risk = next((r for r in stocks if r.get('role') == 'risk'), None)
     if risk:
         stock_text += f'{risk["name"]}当日 {pct(risk.get("r1"))}，连续支持仍为 {number(risk.get("support_streak"),0)} 日；价格反弹与跟踪资格恢复分开判断。'
@@ -344,6 +347,23 @@ def _research_judgments(plan):
     return '<div class="np-grid" style="margin-top:16px">'+''.join(
         f'<article class="np-card"><h3>{e(title)}</h3><p>{e(text)}</p></article>' for title,text in [
             ('板块 / 扩散与收缩',sector_text),('股票 / 核心与旧团',stock_text),('转债 / 延续与反弹',bond_text)])+'</div>'
+
+
+def _evolution(block):
+    if not block:
+        return ''
+    if block.get('status') != 'ok':
+        return '<div class="np-section" id="np-evolution"><h2>周期演进与新旧抱团</h2><p class="np-muted">缺少对应报告日的周期研究，历史状态暂不并入当前判断。</p></div>'
+    groups = ''.join(f'<tr><td><b>{e(r.get("name"))}</b></td><td>{e(r.get("stage"))}</td><td>{e(r.get("reason"))}</td><td>{e(r.get("next_condition"))}</td></tr>' for r in block.get('groups', []))
+    cycles = ''.join(f'<tr><td>{e(r.get("start"))} → {e(r.get("end"))}</td><td>{e(r.get("name"))}<br><span class="np-code">{e(r.get("code"))}</span></td><td>{e(r.get("confirmed_on") or "待确认")}</td><td>{e(r.get("status"))}</td></tr>' for r in block.get('cycles', []))
+    segments = ' → '.join(f'{r.get("start")} {r.get("stage")}' for r in block.get('segments', [])[-5:])
+    return (f'<div class="np-section" id="np-evolution"><h2>周期演进与新旧抱团</h2>'
+            f'<p><b>当前价格阶段：{e(block.get("stage") or "待核验")}</b> · {e(block.get("as_of"))}</p><p>{e(block.get("reason"))}</p>'
+            f'<p class="np-muted">最近阶段：{e(segments or "待核验")}</p>'
+            '<div class="np-scroll"><table class="np-sector-table"><thead><tr><th>原有研究篮子</th><th>同日状态</th><th>依据</th><th>下一验证条件</th></tr></thead><tbody>' + groups + '</tbody></table></div>'
+            '<details><summary>历史核心代理与接替记录</summary><p class="np-muted">保留原有周期沿革；历史核心不自动成为当前候选，代理切换也不代表机构资金迁移。</p>'
+            '<div class="np-scroll"><table><thead><tr><th>研究区间</th><th>当时核心代理</th><th>确认日</th><th>记录状态</th></tr></thead><tbody>' + cycles + '</tbody></table></div></details>'
+            '<p class="np-muted">新团试错、旧团修复和高标分歧可以并存。上述状态来自同日价格研究，不能推断真实资金出清、机构持仓或转债避险资金流入。</p></div>')
 
 
 def render_panel(plan, *, is_site_mode=False):
@@ -380,13 +400,19 @@ def render_panel(plan, *, is_site_mode=False):
     nav=(f'<a href="../reports/{e(day)}.html">返回同日主报告</a><a href="../index.html">报告索引</a>' if is_site_mode else '<a href="本地导航入口.html">本地导航入口</a>')
     avoid=plan.get('avoid') or []
     avoid_text='、'.join(f'{r.get("name")}（昨{r.get("height")}板）' for r in avoid[:12]) if avoid else '同日未形成可核验的断板名单；不等于市场没有风险。'
+    title = '抱团研究与明日预案' if plan.get('consolidated') else '今日深度复盘 · 明日实战预案'
+    evolution_nav = '<a href="#np-evolution">看周期演进</a>' if plan.get('evolution') else ''
+    if plan.get('consolidated'):
+        nav += (f'<a href="../crowding/{e(day)}.html">完整周期证据</a><a href="../cb_baotuan/{e(day)}.html">转债完整数据</a><a href="../plan/{e(day)}.html">今日完整复盘</a>' if is_site_mode else
+                f'<a href="主线强度追踪.html">返回主线报告</a><a href="抱团周期分析_{e(day)}.html">完整周期证据</a><a href="可转债抱团复盘与追踪_{e(day)}.html">转债完整数据</a><a href="site/plan/{e(day)}.html">今日完整复盘</a>')
     return f'''<style>{CSS}</style><section class="np-plan" data-report-date="{e(day)}" data-target-date="{e(target)}">
       <div class="np-topline"><span>主线强度追踪 / 抱团研究与操作预案</span><span>收盘 {e(day)} → 预案 {e(target)}</span></div>
-      <div class="np-eyebrow">收盘证据 · 次日条件 · 失效边界</div><h1>今日深度复盘 · 明日实战预案</h1>
+      <div class="np-eyebrow">收盘证据 · 次日条件 · 失效边界</div><h1>{title}</h1>
       <p class="np-lead">规则主线：<b>{e(mainline)}</b>。先看板块扩散，再核验抱团持续性与债股联动。</p>
       <div class="np-status"><strong>{state}</strong><p>{e(reason)}</p><p class="np-muted">行情：{e((readiness.get('data') or {}).get('label') or '待核验')} · 策略：{e((readiness.get('strategy') or {}).get('label') or '待核验')} · 盘中：{e((readiness.get('signal') or {}).get('label') or '等待次日数据')}。研究对象不自动成为交易候选。</p></div>
-      <nav class="np-nav"><a href="#np-sectors">看板块强弱</a><a href="#np-stocks">看抱团个股</a><a href="#np-bonds">看抱团转债</a><a href="#np-execution">看操作条件</a></nav>
+      <nav class="np-nav">{evolution_nav}<a href="#np-sectors">看板块强弱</a><a href="#np-stocks">看抱团个股</a><a href="#np-bonds">看抱团转债</a><a href="#np-execution">看操作条件</a></nav>
       <div class="np-section"><h2>今日盘面事实</h2><p class="np-muted">{e(day)} 收盘快照 · {e(plan.get('micro_cycle'))} · 未知字段显示为 —</p><div class="np-kpis">{''.join(kpis)}</div>{_research_judgments(plan)}<p class="np-muted">以上是收盘研究判断。抱团个股可能跨题材，不能把它们统一归入规则主线。</p></div>
+      {_evolution(plan.get('evolution'))}
       <div class="np-section" id="np-sectors"><div class="np-section-title"><h2>01 / 抱团板块 · 扩散与收缩</h2><span class="np-muted">{_block_status(sectors)}</span></div>{_summary_html(sectors.get('summary'))}{_sectors(sectors,mainline)}</div>
       <div class="np-section" id="np-stocks"><div class="np-section-title"><h2>02 / 抱团个股 · 延续与分歧</h2><span class="np-muted">{_block_status(stocks)}</span></div>{_summary_html(stocks.get('summary'))}{_stocks(stocks)}</div>
       <div class="np-section" id="np-bonds"><div class="np-section-title"><h2>03 / 抱团转债 · 债股与溢价</h2><span class="np-muted">{_block_status(bonds)}</span></div>{_summary_html(bonds.get('summary'))}{_bonds(bonds)}</div>
@@ -400,8 +426,10 @@ def render_panel(plan, *, is_site_mode=False):
     </section>'''
 
 
+@themed_report
 def render_document(plan, *, is_site_mode=True):
+    title = '抱团研究与明日预案' if plan.get('consolidated') else '今日深度复盘 · 明日实战预案'
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>{e(plan.get("report_date"))} 今日深度复盘 · 明日实战预案</title>'
+            f'<meta name="report-date" content="{e(plan.get("report_date"))}"><meta name="target-trade-date" content="{e(plan.get("target_date"))}"><title>{e(plan.get("report_date"))} {title}</title>'
             '<style>body{margin:0;background:#090e15;color:#e6edf3}</style></head><body>'
             + render_panel(plan,is_site_mode=is_site_mode) + '</body></html>')

@@ -28,6 +28,8 @@ python tools/check_strategy_qualification.py --audit output/audit/2026-09-04.jso
 
 输出当前策略ID、期望的规则指纹、所需数据、验证文件状态与具体阻断项。命令不会建立批准记录、修改报表或伪造回测。
 
+移动端设置的“运行与数据状态”现也提供只读证据检查：运行 `python tools/export_operations.py` 后打开 `mobile_app/operations.html#strategy-evidence`。它核对 `data/report_audit/<预案基准日>.json` 的内容指纹及日期，展示规则变化、证据过期或撤销和原预案的历史许可记录；未保留机器规则的文字场景显示“未绑定”。公开快照不包含原始样本或私有证据路径，详情见 [参考项目改进说明](reference-project-improvements.md)。
+
 ### 验证记录格式
 
 顶层必须是 `{"schema_version":"strategy-validation-set/v1","records":[...]}`。每份记录来自已经独立评估的策略研究，包含：

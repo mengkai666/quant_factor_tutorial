@@ -1,0 +1,278 @@
+{
+  "rows": [
+    {
+      "symbol": "sh603129",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "春风动力",
+      "close": 326.3,
+      "previous_close": 307.0
+    },
+    {
+      "symbol": "sh603220",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "中贝通信",
+      "close": 16.78,
+      "previous_close": 15.25
+    },
+    {
+      "symbol": "sh603270",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "金帝股份",
+      "close": 26.58,
+      "previous_close": 24.88
+    },
+    {
+      "symbol": "sh603306",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "华懋科技",
+      "close": 43.57,
+      "previous_close": 39.61
+    },
+    {
+      "symbol": "sh603466",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "风语筑",
+      "close": 17.54,
+      "previous_close": 16.45
+    },
+    {
+      "symbol": "sh603500",
+      "date": "2026-11-30",
+      "time": "15:00:02",
+      "name": "祥和实业",
+      "close": 10.48,
+      "previous_close": 9.53
+    },
+    {
+      "symbol": "sh603730",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "岱美股份",
+      "close": 9.38,
+      "previous_close": 8.63
+    },
+    {
+      "symbol": "sh605058",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "澳弘电子",
+      "close": 46.9,
+      "previous_close": 45.94
+    },
+    {
+      "symbol": "sh605488",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "福莱新材",
+      "close": 56.97,
+      "previous_close": 54.29
+    },
+    {
+      "symbol": "sh688002",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "睿创微纳",
+      "close": 134.48,
+      "previous_close": 133.29
+    },
+    {
+      "symbol": "sh688092",
+      "date": "2026-11-30",
+      "time": "15:00:02",
+      "name": "爱科科技",
+      "close": 19.94,
+      "previous_close": 19.55
+    },
+    {
+      "symbol": "sh688147",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "微导纳米",
+      "close": 62.6,
+      "previous_close": 53.23
+    },
+    {
+      "symbol": "sh688150",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "莱特光电",
+      "close": 28.73,
+      "previous_close": 26.95
+    },
+    {
+      "symbol": "sh688200",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "华峰测控",
+      "close": 253.6,
+      "previous_close": 223.55
+    },
+    {
+      "symbol": "sh688300",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "联瑞新材",
+      "close": 91.22,
+      "previous_close": 83.19
+    },
+    {
+      "symbol": "sh688502",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "茂莱光学",
+      "close": 496.77,
+      "previous_close": 427.2
+    },
+    {
+      "symbol": "sh688686",
+      "date": "2026-11-30",
+      "time": "15:34:58",
+      "name": "奥普特",
+      "close": 162.06,
+      "previous_close": 148.88
+    },
+    {
+      "symbol": "sz002913",
+      "date": "2026-11-30",
+      "time": "15:35:15",
+      "name": "奥士康",
+      "close": 74.49,
+      "previous_close": 69.27
+    },
+    {
+      "symbol": "sz003036",
+      "date": "2026-11-30",
+      "time": "15:35:15",
+      "name": "泰坦股份",
+      "close": 29.45,
+      "previous_close": 27.19
+    },
+    {
+      "symbol": "sz300054",
+      "date": "2026-11-30",
+      "time": "15:35:00",
+      "name": "鼎龙股份",
+      "close": 66.8,
+      "previous_close": 62.05
+    },
+    {
+      "symbol": "sz300378",
+      "date": "2026-11-30",
+      "time": "15:35:15",
+      "name": "鼎捷数智",
+      "close": 35.97,
+      "previous_close": 33.46
+    },
+    {
+      "symbol": "sz300553",
+      "date": "2026-11-30",
+      "time": "15:35:00",
+      "name": "集智股份",
+      "close": 34.09,
+      "previous_close": 32.14
+    },
+    {
+      "symbol": "sz300556",
+      "date": "2026-11-30",
+      "time": "15:35:45",
+      "name": "丝路视觉",
+      "close": 25.16,
+      "previous_close": 20.97
+    },
+    {
+      "symbol": "sz300567",
+      "date": "2026-11-30",
+      "time": "15:35:30",
+      "name": "精测电子",
+      "close": 120.53,
+      "previous_close": 100.44
+    },
+    {
+      "symbol": "sz300663",
+      "date": "2026-11-30",
+      "time": "15:35:45",
+      "name": "科蓝软件",
+      "close": 7.97,
+      "previous_close": 6.64
+    },
+    {
+      "symbol": "sz300779",
+      "date": "2026-11-30",
+      "time": "15:35:45",
+      "name": "惠城环保",
+      "close": 29.99,
+      "previous_close": 26.08
+    },
+    {
+      "symbol": "sz300870",
+      "date": "2026-11-30",
+      "time": "15:35:00",
+      "name": "欧陆通",
+      "close": 100.45,
+      "previous_close": 93.22
+    },
+    {
+      "symbol": "sz300881",
+      "date": "2026-11-30",
+      "time": "15:35:30",
+      "name": "盛德鑫泰",
+      "close": 22.93,
+      "previous_close": 22.94
+    },
+    {
+      "symbol": "sz300953",
+      "date": "2026-11-30",
+      "time": "15:35:30",
+      "name": "震裕科技",
+      "close": 107.61,
+      "previous_close": 95.45
+    },
+    {
+      "symbol": "sz301000",
+      "date": "2026-11-30",
+      "time": "15:35:45",
+      "name": "肇民科技",
+      "close": 35.15,
+      "previous_close": 32.78
+    },
+    {
+      "symbol": "sz301059",
+      "date": "2026-11-30",
+      "time": "15:35:30",
+      "name": "金三江",
+      "close": 12.19,
+      "previous_close": 12.12
+    },
+    {
+      "symbol": "sz301127",
+      "date": "2026-11-30",
+      "time": "15:35:45",
+      "name": "武汉天源",
+      "close": 11.35,
+      "previous_close": 10.83
+    },
+    {
+      "symbol": "sz301132",
+      "date": "2026-11-30",
+      "time": "15:35:00",
+      "name": "满坤科技",
+      "close": 61.3,
+      "previous_close": 58.78
+    },
+    {
+      "symbol": "sz301499",
+      "date": "2026-11-30",
+      "time": "15:35:30",
+      "name": "维科精密",
+      "close": 24.5,
+      "previous_close": 21.46
+    }
+  ],
+  "retrieved_at": "2026-11-30T16:15:48.004384+00:00",
+  "source": "https://hq.sinajs.cn/list="
+}

@@ -104,9 +104,10 @@ def export_plan_standalone_reports(report_date, output_dir=None, site_dir=None, 
     (site / f'{day.replace("-", "")}.html').write_text(site_html, encoding='utf-8')
     if local_update:
         local_latest.write_text(local_html, encoding='utf-8')
-        standalone_page.write_text(local_html, encoding='utf-8')
     if site_update:
         site_latest.write_text(site_html, encoding='utf-8')
+    from crowding_report_hub import export_consolidated_report
+    consolidated = export_consolidated_report(day, output_dir=base, site_dir=site.parent, plan_data=plan_data)
     return {'local_latest': str(local_latest), 'local_dated': str(local_dated), 'site_latest': str(site_latest),
             'site_dated': str(site_dated), 'standalone_page': str(standalone_page),
-            'latest_updated': local_update and site_update}
+            'consolidated_page': consolidated, 'latest_updated': local_update and site_update}

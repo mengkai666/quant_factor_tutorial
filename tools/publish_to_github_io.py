@@ -40,10 +40,19 @@ def sync_and_publish():
     shutil.copytree(MOBILE_APP_DIR, TARGET_APP_DIR, dirs_exist_ok=True, copy_function=_copy_fn)
     print("   ✔ 移动端文件同步完成。")
 
+    _no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     print("2. 正在提交并推送到 GitHub Pages ...")
     try:
         # git add
-        subprocess.run(["git", "-C", str(GITHUB_IO_DIR), "add", "app"], check=True)
+        subprocess.run(
+            ["git", "-C", str(GITHUB_IO_DIR), "add", "app"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=_no_window,
+            check=True,
+        )
         # git commit
         res = subprocess.run(
             ["git", "-C", str(GITHUB_IO_DIR), "commit", "-m", "同步移动端明日预案板块个股锚点、转债快照与异动安全雷达"],
@@ -51,6 +60,7 @@ def sync_and_publish():
             text=True,
             encoding="utf-8",
             errors="replace",
+            creationflags=_no_window,
         )
         stdout_txt = res.stdout or ""
         if "nothing to commit" in stdout_txt:
@@ -66,6 +76,7 @@ def sync_and_publish():
             text=True,
             encoding="utf-8",
             errors="replace",
+            creationflags=_no_window,
             check=True
         )
         print("   ✔ 推送成功！")

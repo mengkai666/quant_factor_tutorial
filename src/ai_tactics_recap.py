@@ -1,7 +1,7 @@
 """
 AI 战法复盘与对账模块 (ai_tactics_recap.py)
 
-利用 Google Gemini API (主力模型: gemini-3.8-flash, 备用: gemini-2.5-flash)
+利用 Google Gemini API (主力模型: gemini-4-hydrogen；支持双/多 Key 并发竞速，先出结果优先)
 每日自动生成:
   1. 昨日对账 (yesterday_comparison): 结合昨日预案与今日真实行情对账评分
   2. 中军点评 (zhongjun_analysis): 容量核心中军量价承接与多头中枢研判
@@ -16,9 +16,12 @@ AI 战法复盘与对账模块 (ai_tactics_recap.py)
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
+import re
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -57,70 +60,284 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
-GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash").strip()
+GEMINI_API_KEY_2 = os.environ.get("GEMINI_API_KEY_2", "").strip()
+GEMINI_API_KEYS = os.environ.get("GEMINI_API_KEYS", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen").strip()
+GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3-flash-preview").strip()
 GEMINI_BASE_URL = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").rstrip("/")
 GEMINI_ENABLE = os.environ.get("GEMINI_ENABLE", "1") == "1"
 
+# 本地 CPA (CLIProxyAPI) 网关配置：与直连 AI Studio Key 并发竞速，先出结果即采用
+CPA_API_KEY = os.environ.get("CPA_API_KEY", "").strip()
+CPA_BASE_URL = os.environ.get("CPA_BASE_URL", "http://127.0.0.1:8317").strip().rstrip("/")
+CPA_MODEL = os.environ.get("CPA_MODEL", "gemini-4-hydrogen-xhigh").strip()
+CPA_ENABLE = os.environ.get("CPA_ENABLE", "1") == "1"
+
+
+def get_gemini_api_keys() -> List[str]:
+    """收集去重后的有效 Google AI Studio Key 列表（兼容单 Key 与多 Key 并发竞速）."""
+    raw_items: List[str] = [GEMINI_API_KEY, GEMINI_API_KEY_2]
+    if GEMINI_API_KEYS:
+        raw_items.extend(re.split(r"[,;\s]+", GEMINI_API_KEYS))
+    keys: List[str] = []
+    for item in raw_items:
+        val = str(item or "").strip()
+        if val and val not in keys:
+            keys.append(val)
+    return keys
+
+
+def is_cpa_available() -> bool:
+    """检查本地 CPA 通道是否已配置可用."""
+    return bool(CPA_ENABLE and CPA_BASE_URL and CPA_API_KEY and CPA_MODEL)
+
+
+def _resolve_cpa_model(requested_model: str | None) -> str:
+    """将通用 hydrogen 模型名规范映射为 CPA 侧实际注册的可用模型 ID（默认 gemini-4-hydrogen-xhigh）."""
+    req = str(requested_model or "").strip()
+    if not req or req == GEMINI_MODEL or req == "gemini-4-hydrogen":
+        return CPA_MODEL
+    return req
+
+
+_LAST_CALL_LOCK = threading.Lock()
+_LAST_CALL_META: Dict[str, Any] = {}
+
+
+def _set_last_call_meta(channel: str, model: str, elapsed_seconds: float) -> None:
+    with _LAST_CALL_LOCK:
+        _LAST_CALL_META.clear()
+        _LAST_CALL_META.update({
+            "channel": channel,
+            "model": model,
+            "elapsed_seconds": round(float(elapsed_seconds), 3),
+        })
+
+
+def _clear_last_call_meta() -> None:
+    with _LAST_CALL_LOCK:
+        _LAST_CALL_META.clear()
+
+
+def get_last_gemini_call_meta() -> Dict[str, Any]:
+    """返回最近一次成功命中的通道与实际模型信息."""
+    with _LAST_CALL_LOCK:
+        return dict(_LAST_CALL_META)
+
 
 def is_gemini_available() -> bool:
-    """检查 Gemini 是否可用 (配置了有效 Key 且处于启用状态)."""
-    return bool(GEMINI_ENABLE and GEMINI_API_KEY)
+    """检查 Gemini 通道是否可用 (直连 AI Studio Key 或本地 CPA 网关任一有效且启用)."""
+    return bool((GEMINI_ENABLE and get_gemini_api_keys()) or is_cpa_available())
+
+
+def _extract_v1beta_json(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """从 Gemini v1beta generateContent 响应中提取非思考正文并解析为 JSON."""
+    candidates = data.get("candidates") or []
+    if not candidates:
+        return None
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    texts = [
+        str(p.get("text", "")).strip()
+        for p in parts
+        if isinstance(p, dict) and not p.get("thought") and str(p.get("text", "")).strip()
+    ]
+    if not texts:
+        texts = [
+            str(p.get("text", "")).strip()
+            for p in parts
+            if isinstance(p, dict) and str(p.get("text", "")).strip()
+        ]
+    for raw_text in reversed(texts):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.I | re.S).strip()
+        if not cleaned:
+            continue
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                return parsed
+        except ValueError:
+            continue
+    return None
+
+
+def _invoke_v1beta_target(
+    label: str,
+    model_name: str,
+    url: str,
+    api_key: str,
+    payload: Dict[str, Any],
+    effective_timeout: float,
+    max_retries: int,
+    *,
+    use_header_auth: bool = False,
+) -> Optional[Dict[str, Any]]:
+    """调用单个 v1beta generateContent 端点并返回解析后的 JSON 字典."""
+    post_kwargs: Dict[str, Any] = {"json": payload, "timeout": effective_timeout}
+    if use_header_auth:
+        post_kwargs["headers"] = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+        if "127.0.0.1" in url or "localhost" in url:
+            post_kwargs["proxies"] = {"http": None, "https": None}
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            t0 = time.time()
+            resp = requests.post(url, **post_kwargs)
+            if resp.status_code == 200:
+                parsed = _extract_v1beta_json(resp.json())
+                if parsed is not None:
+                    elapsed = time.time() - t0
+                    _set_last_call_meta(label, model_name, elapsed)
+                    print(f"  ⚡ [Gemini 引擎] 成功调用 {model_name} ({label}, 耗时 {elapsed:.2f}s)")
+                    return parsed
+                print(f"  [Gemini 调度] 模型 {model_name} ({label}) 响应未包含可解析 JSON，切换通道...")
+                break
+            elif resp.status_code in (429, 500, 503):
+                if attempt < max_retries:
+                    time.sleep(0.8 * attempt)
+                    continue
+                print(f"  [Gemini 调度] 模型 {model_name} ({label}) 状态码 {resp.status_code}，切换通道...")
+                break
+            else:
+                safe_msg = resp.text.replace(api_key, "***")[:120]
+                print(f"  [Gemini 调度] 模型 {model_name} ({label}) 状态码 {resp.status_code}: {safe_msg}")
+                break
+        except Exception as e:
+            safe_err = str(e).replace(api_key, "***")
+            is_transient = isinstance(e, (requests.exceptions.Timeout, requests.exceptions.ConnectionError))
+            if is_transient and attempt < max_retries:
+                time.sleep(0.8 * attempt)
+                continue
+            print(f"  [Gemini 调度] 模型 {model_name} ({label}) 尝试失败: {safe_err}")
+            break
+    return None
+
+
+def _race_targets(
+    targets: List[Dict[str, Any]],
+    payload: Dict[str, Any],
+    timeout: int,
+    max_retries: int,
+) -> Optional[Dict[str, Any]]:
+    """并发竞速同一优先级下的一组调用目标，率先返回有效 JSON 即采用并释放慢通道."""
+    if not targets:
+        return None
+    if len(targets) == 1:
+        t = targets[0]
+        return _invoke_v1beta_target(
+            t["label"], t["model"], t["url"], t["api_key"], payload, timeout, max_retries,
+            use_header_auth=bool(t.get("use_header_auth")),
+        )
+
+    pool = ThreadPoolExecutor(max_workers=len(targets))
+    futures = [
+        pool.submit(
+            _invoke_v1beta_target,
+            t["label"], t["model"], t["url"], t["api_key"], payload,
+            timeout,
+            max_retries,
+            use_header_auth=bool(t.get("use_header_auth")),
+        )
+        for t in targets
+    ]
+    try:
+        for future in as_completed(futures):
+            try:
+                parsed = future.result()
+            except Exception:
+                parsed = None
+            if parsed is not None:
+                for pending in futures:
+                    if pending is not future:
+                        pending.cancel()
+                return parsed
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return None
 
 
 def call_gemini_json(
     prompt: str,
     system_instruction: str = "",
     model: str | None = None,
-    timeout: int = 10,
-    max_retries: int = 1,
+    timeout: int = 60,
+    max_retries: int = 2,
 ) -> Optional[Dict[str, Any]]:
-    """调用 Gemini API 生成结构化 JSON."""
-    if not is_gemini_available():
+    """调用 Gemini 生成结构化 JSON（优先并发竞速 AI Studio gemini-4-hydrogen 与 CPA gemini-4-hydrogen-xhigh）."""
+    keys = get_gemini_api_keys() if GEMINI_ENABLE else []
+    cpa_ok = is_cpa_available()
+    if not (keys or cpa_ok):
         return None
 
-    primary_model = model or GEMINI_MODEL
-    models_to_try = [primary_model]
-    if GEMINI_FALLBACK_MODEL and GEMINI_FALLBACK_MODEL != primary_model:
-        models_to_try.append(GEMINI_FALLBACK_MODEL)
+    _clear_last_call_meta()
+    target_primary = (model or GEMINI_MODEL or "gemini-4-hydrogen").strip()
 
-    for m in models_to_try:
-        url = f"{GEMINI_BASE_URL}/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
-        
-        contents = []
-        if system_instruction:
-            contents.append({"role": "user", "parts": [{"text": f"系统规则指令:\n{system_instruction}"}]})
-            contents.append({"role": "model", "parts": [{"text": "已严格遵循系统规则与游资战法体系。请提供今日盘面数据与昨日预案。"}]})
-        contents.append({"role": "user", "parts": [{"text": prompt}]})
+    contents = []
+    if system_instruction:
+        contents.append({"role": "user", "parts": [{"text": f"系统规则指令:\n{system_instruction}"}]})
+        contents.append({"role": "model", "parts": [{"text": "已严格遵循系统规则与游资战法体系。请提供今日盘面数据与昨日预案。"}]})
+    contents.append({"role": "user", "parts": [{"text": prompt}]})
 
-        payload = {
-            "contents": contents,
-            "generationConfig": {
-                "response_mime_type": "application/json",
-                "temperature": 0.2,
-            },
+    payload = {
+        "contents": contents,
+        "generationConfig": {
+            "response_mime_type": "application/json",
+            "temperature": 0.2,
+        },
+    }
+
+    # 第 1 轮（主力高优竞速）：AI Studio 直连 Key(s) × gemini-4-hydrogen 与 CPA × gemini-4-hydrogen-xhigh 并发竞速
+    primary_targets: List[Dict[str, Any]] = [
+        {
+            "label": f"Key#{idx}",
+            "model": target_primary,
+            "url": f"{GEMINI_BASE_URL}/v1beta/models/{target_primary}:generateContent?key={key}",
+            "api_key": key,
+            "use_header_auth": False,
         }
+        for idx, key in enumerate(keys, 1)
+    ]
+    if cpa_ok:
+        cpa_model_name = _resolve_cpa_model(model)
+        primary_targets.append({
+            "label": "CPA",
+            "model": cpa_model_name,
+            "url": f"{CPA_BASE_URL}/v1beta/models/{cpa_model_name}:generateContent",
+            "api_key": CPA_API_KEY,
+            "use_header_auth": True,
+        })
 
-        for attempt in range(1, max_retries + 1):
-            try:
-                resp = requests.post(url, json=payload, timeout=timeout)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                        if text:
-                            return json.loads(text)
-                elif resp.status_code in (429, 500, 503):
-                    time.sleep(1.5 * attempt)
-                    continue
-                else:
-                    print(f"  [Gemini API] 状态码 {resp.status_code}: {resp.text[:150]}")
-                    break
-            except Exception as e:
-                if attempt == max_retries:
-                    print(f"  [Gemini API] 模型 {m} 调用异常: {e}")
-                time.sleep(1.0 * attempt)
+    winner = _race_targets(primary_targets, payload, timeout, max_retries)
+    if winner is not None:
+        return winner
+
+    # 第 2 轮（仅当第 1 轮 hydrogen 双通道均失败后才触发备选模型兜底）
+    fallback_models: List[str] = []
+    for candidate in [GEMINI_FALLBACK_MODEL, "gemini-3-flash-preview", "gemini-2.5-flash"]:
+        if candidate and candidate != target_primary and candidate not in fallback_models:
+            fallback_models.append(candidate)
+    for m in fallback_models:
+        fb_targets: List[Dict[str, Any]] = [
+            {
+                "label": f"Key#{idx}",
+                "model": m,
+                "url": f"{GEMINI_BASE_URL}/v1beta/models/{m}:generateContent?key={key}",
+                "api_key": key,
+                "use_header_auth": False,
+            }
+            for idx, key in enumerate(keys, 1)
+        ]
+        if cpa_ok:
+            cpa_fb = "gemini-3-flash" if m == "gemini-3-flash-preview" else m
+            fb_targets.append({
+                "label": "CPA",
+                "model": cpa_fb,
+                "url": f"{CPA_BASE_URL}/v1beta/models/{cpa_fb}:generateContent",
+                "api_key": CPA_API_KEY,
+                "use_header_auth": True,
+            })
+        winner = _race_targets(fb_targets, payload, timeout, 1)
+        if winner is not None:
+            return winner
 
     return None
 
@@ -216,15 +433,15 @@ def generate_recap_analysis(
 === 今日真实行情事实 ({report_date}) ===
 {json.dumps(market_facts, ensure_ascii=False, indent=2)}
 
-请严格输出如下 JSON 格式：
+请严格输出如下 JSON 格式（必须基于本次输入的真实标的与数据，严禁沿用任何非本日数据）:
 {{
-  "market_qualitative": "200字以内的今日盘面简要定性（指数表现、涨跌停、主线退潮、避险方向）",
-  "zhongjun_analysis": "150字以内的中军点评（针对中际旭创、新易盛、澳弘电子等量价承接力与多头中枢）",
+  "market_qualitative": "200字以内的今日盘面简要定性（指数表现、涨跌停、主线强弱/轮动、资金防御与进攻方向）",
+  "zhongjun_analysis": "150字以内的中军点评（结合今日盘面核心主线容量中军/高标的量价承接力与多头中枢）",
   "yesterday_comparison": [
     {{
-      "point": "【P0 澳弘股债总龙】 重点推演与对账",
+      "point": "【核心锚定标的】 重点推演与对账（填写昨日预案或今日真实核心标的）",
       "yesterday_plan": "昨晚预案的关键操作指引与纪律",
-      "today_reality": "今日真实分时走势、振幅与收盘",
+      "today_reality": "今日真实盘面表现、涨跌停结构与承接强弱",
       "result_badge": "徽章文字 (如: ⚠️ 冲高止盈 / 破线止损 / ✅ 条件成立 / 🛡️ 成功避险)",
       "badge_color": "徽章颜色十六进制 (如 #3fb950 绿, #d29922 黄, #f85149 红, #58a6ff 蓝, #8b949e 灰)",
       "eval": "实战纪律执行评价"
@@ -232,8 +449,8 @@ def generate_recap_analysis(
   ],
   "auction_beacons": [
     {{
-      "beacon": "雷达 1：空间总龙晋级测试",
-      "target": "新华文轩 (601811) · 5连板",
+      "beacon": "雷达 1：空间高标竞价承接测试",
+      "target": "<填写本次输入今日真实最高连板或核心高标名称(代码) · 连板数>",
       "metric": "早盘9:25集合竞价观察指标与金额阈值",
       "judgment": "盘口含义与应对策略"
     }}
@@ -343,11 +560,13 @@ def update_tactics_recap_file(
 
     # 追加写入历史留痕 tactics_recap_history.jsonl
     try:
+        call_meta = get_last_gemini_call_meta()
         history_record = {
             "report_date": report_date,
             "target_date": target_date,
             "generated_at": datetime.now().isoformat(),
-            "model": GEMINI_MODEL,
+            "model": call_meta.get("model") or GEMINI_MODEL,
+            "channel": call_meta.get("channel") or "",
             "facts_source": "report_context",
             "yesterday_comparison": updated_data["yesterday_comparison"],
             "zhongjun_analysis": updated_today.get("zhongjun_analysis"),

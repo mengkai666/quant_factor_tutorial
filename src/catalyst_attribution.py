@@ -27,6 +27,7 @@ import re
 import json
 import time
 import random
+import threading
 import requests
 from datetime import datetime, timedelta
 
@@ -69,8 +70,44 @@ def _strip_code(code):
     return c
 
 
+def _fetch_sina_stock_news(code, page_size=10):
+    """新浪财经个股新闻列表兜底。失败返回 []。"""
+    code = _strip_code(code)
+    prefix = "sh" if code.startswith(("6", "9")) else "bj" if code.startswith(("4", "8", "92")) else "sz"
+    url = f"https://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllNewsStock/symbol/{prefix}{code}.phtml"
+    try:
+        r = _SESSION.get(url, headers={"Referer": "https://finance.sina.com.cn/"}, timeout=10)
+        if r.status_code != 200:
+            return []
+        r.encoding = "gb2312"
+        block_match = re.search(r'<div class="datelist">(.*?)</div>', r.text, re.S)
+        if not block_match:
+            return []
+        pattern = re.compile(
+            r'(\d{4}-\d{2}-\d{2})(?:&nbsp;|\s)+(\d{2}:\d{2})(?:&nbsp;|\s)*<a[^>]+href=[\'"]([^\'"]+)[\'"][^>]*>(.*?)</a>',
+            re.S,
+        )
+        rows = []
+        for day_s, hm_s, link, raw_title in pattern.findall(block_match.group(1)):
+            title = re.sub(r'<[^>]+>', '', raw_title).strip()
+            if not title:
+                continue
+            rows.append({
+                "title": title,
+                "content": "",
+                "time": f"{day_s} {hm_s}:00",
+                "source": "新浪个股资讯",
+                "url": link.strip(),
+            })
+            if len(rows) >= page_size:
+                break
+        return rows
+    except Exception:
+        return []
+
+
 def fetch_news(code, page_size=10):
-    """东财个股新闻 (JSONP)。返回列表, 失败或无数据返回 []。
+    """东财个股新闻 (JSONP)，无正文时回退新浪个股资讯。失败返回 []。
 
     坑 (SKILL 已记录):
       - 部分大陆住宅 IP 会只返回 passportWeb (股民资料) 无 cmsArticleWebOld → []
@@ -85,24 +122,26 @@ def fetch_news(code, page_size=10):
     }, separators=(',', ':'))
     params = {"cb": "jQuery_news", "param": inner}
     headers = {"Referer": "https://so.eastmoney.com/"}
+    rows = []
     try:
         r = _em_get(_NEWS_URL, params=params, headers=headers, timeout=15)
         text = r.text
         json_str = text[text.index("(") + 1: text.rindex(")")]
         d = json.loads(json_str)
+        articles = d.get("result", {}).get("cmsArticleWebOld", []) or []
+        for a in articles:
+            rows.append({
+                "title": re.sub(r'<[^>]+>', '', a.get("title", "")),
+                "content": re.sub(r'<[^>]+>', '', a.get("content", ""))[:200],
+                "time": a.get("date", ""),
+                "source": a.get("mediaName", ""),
+                "url": a.get("url", ""),
+            })
     except Exception:
-        return []
+        rows = []
 
-    articles = d.get("result", {}).get("cmsArticleWebOld", []) or []
-    rows = []
-    for a in articles:
-        rows.append({
-            "title": re.sub(r'<[^>]+>', '', a.get("title", "")),
-            "content": re.sub(r'<[^>]+>', '', a.get("content", ""))[:200],
-            "time": a.get("date", ""),
-            "source": a.get("mediaName", ""),
-            "url": a.get("url", ""),
-        })
+    if not rows:
+        rows = _fetch_sina_stock_news(code, page_size=page_size)
     return rows
 
 
@@ -111,19 +150,22 @@ def fetch_news(code, page_size=10):
 # ─────────────────────────────────────────────────────────────
 _CNINFO_URL = "https://www.cninfo.com.cn/new/hisAnnouncement/query"
 _CNINFO_ORGID_MAP = {}
+_CNINFO_ORGID_LOCK = threading.Lock()
 
 
 def _cninfo_orgid(code):
     """动态查真实 orgId。硬编码 gssx0{code} 对 601xxx 大面积失效, 必须查官方映射表。"""
     global _CNINFO_ORGID_MAP
     if not _CNINFO_ORGID_MAP:
-        try:
-            r = _SESSION.get("http://www.cninfo.com.cn/new/data/szse_stock.json",
-                             timeout=15)
-            _CNINFO_ORGID_MAP = {s["code"]: s["orgId"]
-                                 for s in r.json().get("stockList", [])}
-        except Exception:
-            pass
+        with _CNINFO_ORGID_LOCK:
+            if not _CNINFO_ORGID_MAP:
+                try:
+                    r = _SESSION.get("http://www.cninfo.com.cn/new/data/szse_stock.json",
+                                     timeout=10)
+                    _CNINFO_ORGID_MAP = {s["code"]: s["orgId"]
+                                         for s in r.json().get("stockList", [])}
+                except Exception:
+                    pass
     org = _CNINFO_ORGID_MAP.get(code)
     if org:
         return org
@@ -140,9 +182,57 @@ def _cninfo_ts_to_date(ts):
     return str(ts)[:10] if ts else ""
 
 
-def fetch_announcements(code, page_size=20):
-    """巨潮公告全文检索。失败返回 []。"""
+_EM_NOTICE_URL = "https://np-anotice-stock.eastmoney.com/api/security/ann"
+
+
+def _fetch_em_announcements(code, page_size=20):
+    """东财个股公告接口（巨潮 403 拦截时作为主用/回退公告源）。"""
     code = _strip_code(code)
+    params = {
+        "sr": -1,
+        "page_size": max(1, int(page_size)),
+        "page_index": 1,
+        "ann_type": "A",
+        "client_source": "web",
+        "stock_list": code,
+        "f_node": "0",
+        "s_node": "0",
+    }
+    headers = {"Referer": f"https://data.eastmoney.com/notices/stock/{code}.html"}
+    try:
+        r = _SESSION.get(_EM_NOTICE_URL, params=params, headers=headers, timeout=12)
+        if r.status_code != 200:
+            return []
+        items = ((r.json() or {}).get("data") or {}).get("list") or []
+    except Exception:
+        return []
+
+    rows = []
+    for a in items:
+        title = re.sub(r'<[^>]+>', '', str(a.get("title_ch") or a.get("title") or "")).strip()
+        if not title:
+            continue
+        date_raw = str(a.get("notice_date") or a.get("display_time") or "")
+        cols = [c.get("column_name", "").strip() for c in (a.get("columns") or []) if isinstance(c, dict)]
+        ann_type = "、".join(c for c in cols if c) or "公告"
+        art_code = str(a.get("art_code") or "").strip()
+        url = f"https://data.eastmoney.com/notices/detail/{code}/{art_code}.html" if art_code else ""
+        rows.append({
+            "title": title,
+            "type": ann_type,
+            "date": date_raw[:10],
+            "url": url,
+        })
+    return rows
+
+
+def fetch_announcements(code, page_size=20):
+    """个股公告检索：优先东财公告接口，空结果或失败时再尝试巨潮。"""
+    code = _strip_code(code)
+    em_rows = _fetch_em_announcements(code, page_size=page_size)
+    if em_rows:
+        return em_rows
+
     org_id = _cninfo_orgid(code)
     payload = {
         "stock": f"{code},{org_id}", "tabName": "fulltext",

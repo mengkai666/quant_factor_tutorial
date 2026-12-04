@@ -21,6 +21,7 @@
     8. /v1/roll/get_roll_list                 电报 / 直播流
 """
 
+import hashlib
 import logging
 from datetime import datetime
 from typing import Dict, Any, List, Optional
@@ -126,6 +127,9 @@ class CLSClient:
         self.sign = sign or self.DEFAULT_SIGN
         self.timeout = timeout
         self.session = requests.Session()
+        # 绕开本机代理环境，避免国内接口走代理通道引发超时卡顿。
+        self.session.trust_env = False
+        self.session.proxies = {"http": None, "https": None}
         self.session.headers.update({
             "User-Agent": "okhttp/4.9.3",
         })
@@ -512,32 +516,145 @@ class CLSClient:
         """
         raw = self._get(self.CONTENT_BASE, "/v1/roll/get_roll_list")
         rolls = (raw.get("data", {}) or {}).get("roll_data", []) or []
-        result = []
-        for r in rolls:
+        return self._normalize_roll_items(rolls)
+
+    @staticmethod
+    def _web_sign(params: Dict[str, Any]) -> str:
+        """财联社 Web 端接口动态签名算法: md5(sha1(sorted_query))。"""
+        qs = "&".join(f"{k}={params[k]}" for k in sorted(params))
+        sha1_hex = hashlib.sha1(qs.encode("utf-8")).hexdigest()
+        return hashlib.md5(sha1_hex.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _normalize_roll_items(rolls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """标准化电报列表并过滤广告及空记录。"""
+        result: List[Dict[str, Any]] = []
+        for r in rolls or []:
             if not isinstance(r, dict):
                 continue
-            # 注意: plate_list / stock_list 键存在但值为 null，不能用 get(k, []) 兜底
+            if r.get("is_ad"):
+                continue
+            title = str(r.get("title") or "").strip()
+            content = str(r.get("content") or r.get("brief") or "").strip()
+            brief = str(r.get("brief") or "").strip()
+            if not title and not content:
+                continue
+            if not title and content:
+                # 财联社部分快讯 title 为空、正文首句在【】内
+                title = content.split("】")[0].lstrip("【").strip()[:80]
             stock_list = r.get("stock_list") or []
             plate_list = r.get("plate_list") or []
+            level = str(r.get("level") or "C").strip().upper()
             result.append({
                 "id": r.get("id"),
-                "title": r.get("title") or r.get("brief") or "",
-                "content": r.get("content") or r.get("brief") or "",
+                "title": title,
+                "brief": brief or content[:140],
+                "content": content,
                 "time": r.get("ctime"),
-                "level": r.get("level"),
+                "level": level,
+                "is_red": level in ("A", "B"),
                 "reading_num": r.get("reading_num"),
                 "is_top": bool(r.get("is_top")),
                 "plate_list": [
                     {"code": p.get("code"), "name": p.get("name")}
-                    for p in plate_list if isinstance(p, dict)
+                    for p in plate_list if isinstance(p, dict) and p.get("name")
                 ],
                 "stock_list": [
                     {"code": s.get("StockID") or s.get("code"),
                      "name": s.get("name") or s.get("Name")}
-                    for s in stock_list if isinstance(s, dict)
+                    for s in stock_list if isinstance(s, dict) and (s.get("name") or s.get("Name"))
                 ],
             })
         return result
+
+    def get_telegraph_list(self, category: str = "", rn: int = 35,
+                           last_time: str = "") -> List[Dict[str, Any]]:
+        """获取财联社 Web 端电报流（支持 category='red' 专抓加红重要电报）。"""
+        params: Dict[str, Any] = {
+            "app": "CailianpressWeb",
+            "category": str(category or ""),
+            "lastTime": str(last_time or ""),
+            "os": "web",
+            "rn": str(int(rn)),
+            "sv": "8.4.6",
+        }
+        params["sign"] = self._web_sign(params)
+        try:
+            resp = self.session.get(
+                "https://www.cls.cn/v1/roll/get_roll_list",
+                params=params,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                    "Referer": "https://www.cls.cn/telegraph",
+                },
+                timeout=self.timeout,
+            )
+            resp.raise_for_status()
+            res_json = resp.json()
+            if res_json.get("errno") not in (0, 200, None):
+                logger.warning("CLS web telegraph errno=%s", res_json.get("errno"))
+                return []
+            rolls = (res_json.get("data") or {}).get("roll_data") or []
+            return self._normalize_roll_items(rolls)
+        except Exception as e:
+            logger.warning("CLS web telegraph failed (category=%s): %s", category, e)
+            return []
+
+    def get_us_market_quotes(self) -> List[Dict[str, Any]]:
+        """从腾讯实时行情接口拉取美股三大指数与核心科技/主题风向标最新报价。"""
+        targets = [
+            ("us.IXIC", "纳斯达克", "index", "AI算力/科技成长"),
+            ("us.INX", "标普500", "index", "全球风险偏好"),
+            ("us.DJI", "道琼斯", "index", "传统周期/价值"),
+            ("usNVDA", "英伟达", "stock", "GPU/算力芯片/CPO"),
+            ("usTSLA", "特斯拉", "stock", "人形机器人/智能驾驶"),
+            ("usMU", "美光科技", "stock", "存储芯片/HBM"),
+            ("usAMD", "超威半导体", "stock", "AI芯片/服务器"),
+            ("usAVGO", "博通", "stock", "光通信/高速互联/ASIC"),
+            ("usTSM", "台积电", "stock", "晶圆代工/光刻机设备"),
+            ("usAAPL", "苹果", "stock", "消费电子/端侧AI"),
+            ("usBABA", "阿里巴巴", "stock", "中概电商/国产AI云"),
+        ]
+        query = ",".join(t[0] for t in targets)
+        meta_map = {t[0]: t for t in targets}
+        try:
+            resp = self.session.get(
+                f"https://qt.gtimg.cn/q={query}",
+                timeout=self.timeout,
+            )
+            resp.raise_for_status()
+            quotes: List[Dict[str, Any]] = []
+            for raw_line in resp.text.split(";"):
+                line = raw_line.strip()
+                if not line or "=" not in line:
+                    continue
+                lhs, rhs = line.split("=", 1)
+                key = lhs.replace("v_", "").strip()
+                parts = rhs.strip().strip('"').split("~")
+                if len(parts) < 34:
+                    continue
+                meta = meta_map.get(key)
+                if not meta:
+                    continue
+                try:
+                    last_px = float(parts[3] or 0)
+                    chg_pct = float(parts[32] or 0)
+                except (TypeError, ValueError):
+                    continue
+                quotes.append({
+                    "symbol": key,
+                    "name": meta[1],
+                    "kind": meta[2],
+                    "a_theme": meta[3],
+                    "last_px": round(last_px, 2),
+                    "chg_pct": round(chg_pct, 2),
+                    "chg_str": f"{chg_pct:+.2f}%",
+                    "time": parts[30] if len(parts) > 30 else "",
+                })
+            return quotes
+        except Exception as e:
+            logger.warning("Failed fetching US market quotes: %s", e)
+            return []
 
     # ------------------------------------------------------------------
     # 5. 指数报价 / 个股排行（大盘页顶部与 C14 模块）

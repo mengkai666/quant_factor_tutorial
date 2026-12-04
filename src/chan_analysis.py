@@ -23,6 +23,8 @@ czsc 需要编译 Rust 扩展, CI 上装不上; 而且本项目原来 zhao_track
 """
 from __future__ import annotations
 
+from report_theme import themed_report
+
 import json
 import os
 import threading
@@ -668,10 +670,16 @@ def render_chan_section_html(result: dict | None, link: str | None = None) -> st
         focus = result.get('focus') or []
         tbl = (f"<div class='cs-tbl-wrap'>{_focus_table(focus, 12)}</div>" if focus else '')
         bt = result.get('backtest')
-        bt_html = (f"<div class='cs-h' style='margin-top:12px'>④ 战法历史表现 (板块指数因果回测)</div>"
+        bt_html = (f"<div class='cs-h' style='margin-top:12px'>④ 板块指数战法历史表现</div>"
                    f"<div class='cs-tbl-wrap'>{_bt_rows(bt, compact=True)}</div>"
-                   f"<div class='cs-note'>{_e(_bt_note(bt))} 个股上的战法命中是外推, 不是该股自身的回测。</div>"
                    if bt else '')
+        details_body = f"{tbl}{bt_html}".strip()
+        details_block = (
+            f"<details data-keep-collapsed='1' style='margin-top:10px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:8px 12px;'>"
+            f"<summary style='cursor:pointer;font-size:12px;color:#8ab4f8;font-weight:600;'>展开查看：焦点股缠论区间套 &amp; 板块战法历史回测明细</summary>"
+            f"<div style='margin-top:8px;'>{details_body}</div></details>"
+            if details_body else ''
+        )
         return (_CS_CSS + "<div class='chan-sec'>"
                 f"<div class='cs-title'>🧩 缠论结构分析 · 笔 / 中枢 / 买卖点 / 背驰 "
                 f"<span class=cs-note>({_e(result.get('report_date'))})</span></div>"
@@ -679,8 +687,8 @@ def render_chan_section_html(result: dict | None, link: str | None = None) -> st
                 "<div class='cs-grid'>"
                 f"{_index_col(result.get('indexes') or [])}{_sector_col(result.get('sectors') or [])}"
                 f"{_health_col(result.get('mainline_health') or [], focus)}</div>"
-                f"{tbl}{bt_html}{warns}"
-                f"<a class='cs-link' href='{_e(link)}'>完整缠论分析 (指数笔/中枢图 · 90 板块全表 · 战法库) →</a>"
+                f"{details_block}{warns}"
+                f"<a class='cs-link' href='{_e(link)}'>查看完整缠论子页 (指数笔/中枢图 · 90 板块全表) →</a>"
                 "</div>")
     except Exception:
         return ''
@@ -768,6 +776,7 @@ _METHOD_HTML = """
 """
 
 
+@themed_report
 def generate_chan_standalone_html(result: dict | None, is_site_mode: bool = True) -> str:
     """完整缠论分析子页。无结果返回 '' (publish 跳过归档, 首页不挂入口)。"""
     if not result:
@@ -776,10 +785,10 @@ def generate_chan_standalone_html(result: dict | None, is_site_mode: bool = True
     rd = result.get('report_date') or ''
     if is_site_mode:
         nav = [('../index.html', '🏠 首页'), (f'../reports/{rd}.html', '📊 主线追踪大报告'),
-               ('../dashboards/latest.html', '📈 决策看板'), ('../dragon/latest.html', '🐉 龙头接替谱系')]
+               ('../dashboards/latest.html', '📈 决策看板')]
     else:
         nav = [('本地导航入口.html', '🏠 导航门户'), ('主线强度追踪.html', '📊 主线追踪大报告'),
-               ('site/dashboards/latest.html', '📈 决策看板'), ('site/dragon/latest.html', '🐉 龙头接替谱系')]
+               ('site/dashboards/latest.html', '📈 决策看板')]
     nav_html = ''.join(f"<a href='{_e(h)}'>{t}</a>" for h, t in nav)
     charts, scripts = [], []
     for i, ix in enumerate(result.get('indexes') or []):

@@ -91,7 +91,7 @@ def _fetch_market() -> dict:
     complete = False
     pages = 0
     for page in range(1, 11):
-        response = session.get(MARKET_URL, params={"page": page, "num": 100, "sort": "amount", "asc": 0, "node": "hskzz_z"}, timeout=25)
+        response = session.get(MARKET_URL, params={"page": page, "num": 100, "sort": "amount", "asc": 0, "node": "hskzz_z"}, timeout=12)
         response.raise_for_status()
         batch = response.json()
         if not isinstance(batch, list):
@@ -111,13 +111,19 @@ def _fetch_market() -> dict:
     # endpoint, independently of the caller's desired as_of date.
     dates = {}
     symbols = [row["symbol"] for row in rows.values()]
-    for i in range(0, len(symbols), 80):
-        response = session.get(QUOTE_URL + ",".join(symbols[i:i + 80]), timeout=25)
-        response.raise_for_status()
-        for symbol, data in re.findall(r'hq_str_(\w+)="([^"]*)"', response.text):
-            fields = data.split(",")
-            if len(fields) > 30:
-                dates[symbol] = {"date": _date(fields[30]), "close": _num(fields[3]), "time": fields[31] if len(fields) > 31 else None}
+    chunks = [symbols[i:i + 80] for i in range(0, len(symbols), 80)]
+
+    def _fetch_quote_chunk(chunk):
+        r = _session().get(QUOTE_URL + ",".join(chunk), timeout=12)
+        r.raise_for_status()
+        return r.text
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, max(1, len(chunks)))) as pool:
+        for text in pool.map(_fetch_quote_chunk, chunks):
+            for symbol, data in re.findall(r'hq_str_(\w+)="([^"]*)"', text):
+                fields = data.split(",")
+                if len(fields) > 30:
+                    dates[symbol] = {"date": _date(fields[30]), "close": _num(fields[3]), "time": fields[31] if len(fields) > 31 else None}
     for row in rows.values():
         q = dates.get(row["symbol"], {})
         row["quote_date"] = q.get("date")
@@ -131,7 +137,7 @@ def _fetch_base() -> dict:
     rows = []
     for page in range(1, 8):
         response = session.get(BASE_URL, params={"reportName": "RPT_BOND_CB_LIST", "columns": "ALL", "pageSize": 500,
-                               "pageNumber": page, "sortColumns": "PUBLIC_START_DATE", "sortTypes": "-1"}, timeout=25)
+                               "pageNumber": page, "sortColumns": "PUBLIC_START_DATE", "sortTypes": "-1"}, timeout=12)
         response.raise_for_status()
         result = response.json().get("result")
         if not result:
@@ -146,7 +152,7 @@ def _fetch_base() -> dict:
 
 def _fetch_redeem() -> dict:
     session = _session()
-    response = session.post(REDEEM_URL, json={"rp": "1000"}, headers={"Referer": "https://www.jisilu.cn/data/cbnew/"}, timeout=25)
+    response = session.post(REDEEM_URL, json={"rp": "1000"}, headers={"Referer": "https://www.jisilu.cn/data/cbnew/"}, timeout=12)
     response.raise_for_status()
     rows = [item["cell"] for item in response.json().get("rows", [])]
     if not rows:

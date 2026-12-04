@@ -1,13 +1,17 @@
 import os
 import json
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / 'src'))
+from report_theme import themed_report
 OUTPUT_DIR = REPO_ROOT / "output"
 SITE_DIR = OUTPUT_DIR / "site"
 RESEARCH_DIR = SITE_DIR / "research"
 RESEARCH_DIR.mkdir(parents=True, exist_ok=True)
 
+@themed_report
 def generate_study_html(is_site: bool = True) -> str:
     """生成 9 月底板块大洗牌与房地产战法深研可视化 HTML."""
     if is_site:
@@ -15,15 +19,11 @@ def generate_study_html(is_site: bool = True) -> str:
         nav_main = "../reports/2026-09-28.html"
         nav_dash = "../dashboards/latest.html"
         nav_plan = "../plan/latest.html"
-        nav_pullback = "../pullback/latest.html"
-        nav_dragon = "../dragon/latest.html"
     else:
         nav_home = "本地导航入口.html"
         nav_main = "主线强度追踪.html"
         nav_dash = "site/dashboards/latest.html"
         nav_plan = "今日复盘与明日预案_最新.html"
-        nav_pullback = "强势板块回调跟踪_最新.html"
-        nav_dragon = "site/dragon/latest.html"
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -446,8 +446,6 @@ footer {{
       <a class="nav-btn blue" href="{nav_main}">📊 主线追踪</a>
       <a class="nav-btn blue" href="{nav_dash}">📈 决策看板</a>
       <a class="nav-btn amber" href="{nav_plan}">⚔️ 今日复盘与明日预案</a>
-      <a class="nav-btn teal" href="{nav_pullback}">🌊 强势板块回调</a>
-      <a class="nav-btn red" href="{nav_dragon}">🐉 龙头接替谱系</a>
       <a class="nav-btn active" href="#">🏛️ 9月专题深研 (当前)</a>
     </div>
   </div>

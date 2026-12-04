@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "symbol": "sh603037",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "凯众股份",
+      "close": 14.37,
+      "previous_close": 13.06
+    },
+    {
+      "symbol": "sh603466",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "风语筑",
+      "close": 15.33,
+      "previous_close": 13.94
+    },
+    {
+      "symbol": "sh605058",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "澳弘电子",
+      "close": 52.87,
+      "previous_close": 48.63
+    },
+    {
+      "symbol": "sh605488",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "福莱新材",
+      "close": 57.3,
+      "previous_close": 52.09
+    },
+    {
+      "symbol": "sh688147",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "微导纳米",
+      "close": 59.79,
+      "previous_close": 59.22
+    },
+    {
+      "symbol": "sh688300",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "联瑞新材",
+      "close": 83.23,
+      "previous_close": 80.25
+    },
+    {
+      "symbol": "sh688686",
+      "date": "2026-11-10",
+      "time": "15:34:59",
+      "name": "奥普特",
+      "close": 177.91,
+      "previous_close": 165.7
+    },
+    {
+      "symbol": "sz300556",
+      "date": "2026-11-10",
+      "time": "15:35:45",
+      "name": "丝路视觉",
+      "close": 22.25,
+      "previous_close": 18.54
+    },
+    {
+      "symbol": "sz300881",
+      "date": "2026-11-10",
+      "time": "15:35:30",
+      "name": "盛德鑫泰",
+      "close": 25.56,
+      "previous_close": 24.85
+    },
+    {
+      "symbol": "sz300911",
+      "date": "2026-11-10",
+      "time": "15:35:00",
+      "name": "亿田智能",
+      "close": 26.08,
+      "previous_close": 22.83
+    },
+    {
+      "symbol": "sz300953",
+      "date": "2026-11-10",
+      "time": "15:35:30",
+      "name": "震裕科技",
+      "close": 114.05,
+      "previous_close": 106.46
+    },
+    {
+      "symbol": "sz301132",
+      "date": "2026-11-10",
+      "time": "15:35:00",
+      "name": "满坤科技",
+      "close": 56.45,
+      "previous_close": 54.12
+    }
+  ],
+  "retrieved_at": "2026-11-10T14:20:24.231424+00:00",
+  "source": "https://hq.sinajs.cn/list="
+}

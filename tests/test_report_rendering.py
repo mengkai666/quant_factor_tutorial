@@ -2,6 +2,7 @@ from decision_dashboard import (
     _quality_html,
     _quality_public_hint,
     build_dashboard_ctx,
+    generate_dashboard_audit_html,
     generate_dashboard_html,
     generate_dashboard_section,
 )
@@ -288,7 +289,8 @@ def test_actionable_dashboard_only_renders_prediction_review_when_scored():
         "hit_rate": 1.0,
     }
 
-    assert "历史预测复盘" in generate_dashboard_section(ctx)
+    assert "历史预测复盘" not in generate_dashboard_section(ctx)
+    assert "历史预测复盘" in generate_dashboard_audit_html(ctx)
 
 
 def test_dashboard_surfaces_quality_before_research_evidence():
@@ -327,22 +329,27 @@ def test_embedded_dashboard_contains_same_quality_summary():
 
 
 def test_quality_summary_is_collapsed_and_hint_stays_inside_card():
-    html = generate_dashboard_html(_context())
+    dashboard_html = generate_dashboard_html(_context())
+    audit_html = generate_dashboard_audit_html(_context())
 
-    assert '<details class="quality-card"' in html
-    assert '<summary>' in html
-    assert '数据状态' in html
-    assert '昨日逐股反馈待补齐，以今日事实为准。' in html
-    assert html.index('昨日逐股反馈待补齐，以今日事实为准。') > html.index('<details class="quality-card"')
+    assert '<details class="quality-card"' not in dashboard_html
+    assert "查看数据问题与决策审计" in dashboard_html
+    assert '<details class="quality-card"' in audit_html
+    assert '<summary' in audit_html
+    assert '数据状态' in audit_html
+    assert '昨日逐股反馈待补齐，以今日事实为准。' in audit_html
+    assert audit_html.index('昨日逐股反馈待补齐，以今日事实为准。') > audit_html.index('<details class="quality-card"')
 
 
 def test_embedded_quality_summary_is_collapsed_too():
-    html = generate_dashboard_section(_context())
+    embedded = generate_dashboard_section(_context())
+    audit_html = generate_dashboard_audit_html(_context())
 
-    assert '<details class="dbd-quality-card"' in html
-    assert '<summary>' in html
-    assert '数据状态' in html
-    assert '昨日逐股反馈待补齐，以今日事实为准。' in html
+    assert '<details class="dbd-quality-card"' not in embedded
+    assert "查看数据问题与决策审计" in embedded
+    assert '<details class="quality-card"' in audit_html
+    assert '数据状态' in audit_html
+    assert '昨日逐股反馈待补齐，以今日事实为准。' in audit_html
 
 
 def test_observation_mode_preserves_business_scene_and_uses_compact_status_line():
@@ -653,12 +660,15 @@ def test_embedded_dashboard_omits_redundant_market_stance_card():
 
 
 def test_degraded_quality_uses_one_line_business_hint_without_internal_diagnostics():
-    html = generate_dashboard_html(_context())
+    dashboard_html = generate_dashboard_html(_context())
+    audit_html = generate_dashboard_audit_html(_context())
 
-    assert "昨日逐股反馈待补齐，以今日事实为准。" in html
-    assert "数据降级" not in html
-    assert "run_id" not in html
-    assert "来源与异常" not in html
+    assert "昨日逐股反馈待补齐，以今日事实为准。" not in dashboard_html
+    assert "查看数据问题与决策审计" in dashboard_html
+    assert "昨日逐股反馈待补齐，以今日事实为准。" in audit_html
+    assert "数据降级" not in audit_html
+    assert "run_id" not in audit_html
+    assert "来源与异常" not in audit_html
 
 
 def test_quality_public_hint_targets_known_limited_modules():
@@ -1415,8 +1425,10 @@ def test_dashboard_discloses_folded_same_day_reruns():
     }
 
     for html in (generate_dashboard_html(ctx), generate_dashboard_section(ctx)):
-        assert "历史记录 18 条" in html
-        assert "日志 73 行" in html and "同日重跑折叠 55 次" in html
+        assert "历史记录 18 条" not in html
+    audit_html = generate_dashboard_audit_html(ctx)
+    assert "历史记录 18 条" in audit_html
+    assert "日志 73 行" in audit_html and "同日重跑折叠 55 次" in audit_html
 
 
 def test_dashboard_stays_quiet_when_no_rerun_was_folded():
@@ -1427,8 +1439,10 @@ def test_dashboard_stays_quiet_when_no_rerun_was_folded():
     }
 
     for html in (generate_dashboard_html(ctx), generate_dashboard_section(ctx)):
-        assert "历史记录 18 条" in html
-        assert "同日重跑折叠" not in html and "日志 18 行" not in html
+        assert "历史记录 18 条" not in html
+    audit_html = generate_dashboard_audit_html(ctx)
+    assert "历史记录 18 条" in audit_html
+    assert "同日重跑折叠" not in audit_html and "日志 18 行" not in audit_html
 
 
 def test_outcome_reconciliation_status_is_visible_without_fake_failures():
@@ -1448,11 +1462,13 @@ def test_outcome_reconciliation_status_is_visible_without_fake_failures():
     }
 
     for html in (generate_dashboard_html(ctx), generate_dashboard_section(ctx)):
-        assert "后验回填" in html
-        assert "已回填 1 条" in html
-        assert "1 条字段不足" in html
-        assert "预测失败" not in html
-        assert "market-thesis/v1" in html
+        assert "后验回填" not in html
+    audit_html = generate_dashboard_audit_html(ctx)
+    assert "后验回填" in audit_html
+    assert "已回填 1 条" in audit_html
+    assert "1 条字段不足" in audit_html
+    assert "预测失败" not in audit_html
+    assert "market-thesis/v1" in audit_html
 
 
 def test_outcome_reconciliation_failure_is_labeled_as_backfill_failure():
@@ -1470,9 +1486,11 @@ def test_outcome_reconciliation_failure_is_labeled_as_backfill_failure():
     }
 
     for html in (generate_dashboard_html(ctx), generate_dashboard_section(ctx)):
-        assert "后验回填失败" in html
-        assert "日报仍基于已有事件" in html
-        assert "预测失败" not in html
+        assert "后验回填失败" not in html
+    audit_html = generate_dashboard_audit_html(ctx)
+    assert "后验回填失败" in audit_html
+    assert "日报仍基于已有事件" in audit_html
+    assert "预测失败" not in audit_html
 
 
 def test_action_plan_prefers_structured_scenario_position_rules():
@@ -1717,11 +1735,13 @@ def test_dashboard_keeps_trade_plan_review_separate_from_market_scenario_review(
         echelon=[], report_date="2026-09-03", report_context=context,
     )
 
-    html = generate_dashboard_section(ctx)
+    section_html = generate_dashboard_section(ctx)
+    assert "交易计划复盘" not in section_html
 
-    assert "交易计划复盘" in html
-    assert "非市场场景命中率" in html
-    assert "暂无明确成交收益结果" in html
+    audit_html = generate_dashboard_audit_html(ctx)
+    assert "交易计划复盘" in audit_html
+    assert "非市场场景命中率" in audit_html
+    assert "暂无明确成交收益结果" in audit_html
 
 
 def test_rendered_report_pins_echarts_and_warns_when_the_library_is_missing(monkeypatch, tmp_path):
@@ -1793,10 +1813,321 @@ def test_full_report_includes_tactics_war_room_panel(tmp_path, monkeypatch):
     )
 
     html = output.read_text(encoding="utf-8")
+    assert 'id="sec-tactics-recap"' in html
+    assert 'href="#sec-tactics-recap"' in html
     assert 'id="sec-tactics"' in html
     assert 'href="#sec-tactics"' in html
-    assert "游资四大核心战法精要" in html
-    assert "情绪周期极值律" in html
-    assert "今日盘面实战对账深度复盘" in html
-    assert "明日操盘实战作战预案" in html
+    assert "游资四大核心战法精要" not in html
+    assert "昨日对账与梯队复盘" in html
+    assert "明日实战操盘预案" in html
+
+
+def test_full_report_restores_classic_section_display_order(tmp_path, monkeypatch):
+    """主报告可见模块纵向展示顺序应与一周前（2026-11-26）经典排版保持一致。"""
+    import pandas as pd
+    import chan_analysis
+    import hot_theme_tracker
+    import leader_tracker
+    import phase_resonance
+    import trend_regime
+    import 主线强度追踪 as report
+
+    monkeypatch.setenv("AI_ENABLE", "0")
+    output = tmp_path / "report_order.html"
+    monkeypatch.setattr(report, "OUTPUT_HTML", str(output))
+    monkeypatch.setattr(phase_resonance, "build_phase_resonance", lambda *_a, **_kw: {"summary": {}})
+    monkeypatch.setattr(
+        phase_resonance,
+        "render_phase_resonance_html",
+        lambda _data: '<div class="phase-resonance-block">🔀 指数阶段 × 板块共振</div>',
+    )
+    monkeypatch.setattr(trend_regime, "build_trend_regime", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        trend_regime,
+        "render_trend_regime_html",
+        lambda _data: '<div class="trend-regime">🧭 趋势定性</div>',
+    )
+    monkeypatch.setattr(leader_tracker, "build_leader_tracker", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        leader_tracker,
+        "render_leader_tracker_html",
+        lambda _data: '<div class="leader-tracker">🏔️ 高标追踪</div>',
+    )
+    monkeypatch.setattr(chan_analysis, "build_chan_analysis", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        chan_analysis,
+        "render_chan_section_html",
+        lambda _data: '<div class="chan-sec">🧩 缠论结构分析</div>',
+    )
+    monkeypatch.setattr(
+        hot_theme_tracker,
+        "build_hot_theme_section",
+        lambda **_kw: '<section class="hot-theme-section">🔥 热门板块 · 关键新闻与结论</section>',
+    )
+
+    empty = pd.DataFrame()
+    sentiment = pd.DataFrame({
+        "日期": ["20260921", "20260922"],
+        "ad_mood": [48.0, 54.0],
+        "up": [2400, 2900],
+        "down": [2600, 2100],
+    })
+
+    report.generate_html(
+        ml_strength=empty, sub_strength=empty, ml_ma={}, sub_ma={},
+        ml_thresh={}, sub_thresh={}, leaders={}, dates=["20260921", "20260922"],
+        ratings={"AI算力": "S"}, sub_ratings={"算力": ("S", "AI算力")},
+        echelon=[{
+            "height": "2连板",
+            "count": 1,
+            "primary": "AI算力100%",
+            "secondary": "/",
+            "stocks": ["测试候选"],
+            "stock_details": [{
+                "name": "测试候选",
+                "code": "sh600001",
+                "ml": "AI算力",
+                "sub": "算力",
+                "boards": 2,
+            }],
+        }],
+        top30_data={},
+        advance_decline={"up": 2900, "down": 2100, "zt": 68, "dt": 4},
+        sentiment_df=sentiment, classified_df=empty, price_df=empty,
+        wc_data={
+            "hot_stock_b64": "data:image/png;base64,eA==",
+            "plate_b64": "data:image/png;base64,eA==",
+        },
+        market_state={
+            "publication_mode": "decision",
+            "title": "分歧修复",
+            "allow_strong_conclusion": True,
+        },
+        report_context={
+            "publication_mode": "decision",
+            "quality": {"status": "ok", "publication_mode": "decision"},
+        },
+    )
+
+    html = output.read_text(encoding="utf-8")
+    body = html.split('<div class="wrapper">', 1)[1]
+    dbd_pos = body.find('<section class="dbd-wrap')
+    recap_pos = body.find('id="sec-tactics-recap-section"')
+    assert 0 <= dbd_pos < recap_pos
+
+    # 验证盘面因子明细已从主报告决策看板去除
+    dbd_end = body.find('</section>', dbd_pos)
+    dbd_slice = body[dbd_pos:dbd_end]
+    assert 'dbd-evidence' not in dbd_slice
+    assert '数据佐证 · 盘面因子明细' not in dbd_slice
+
+    # 在决策看板之外的正文区检验展示顺序：核心复盘与预案靠前，外置卡片与入口统一收拢至末尾
+    after_dbd = body[recap_pos:]
+    markers = [
+        'id="sec-tactics-recap-section"',
+        'id="sec-tactics-section"',
+        'class="daily-fupan-section"',
+        'class="trend-regime"',
+        'class="phase-resonance-block"',
+        'class="summary-grid"',
+        'class="rating-bar"',
+        'class="ad-stats"',
+        '🧭 反弹分类复盘',
+        'id="sentimentChart"',
+        '🌟 热点股票',
+        'class="hot-theme-section"',
+        'id="lianbanChart"',
+        'class="leader-tracker"',
+        'class="chan-sec"',
+        '🏆 涨停梯队属性梳理',
+        '📊 主线方向状态',
+        '📊 大主线强度走势',
+        '📡 细分板块热力矩阵',
+        'id="sec-war-room-hub"',
+        'id="sec-baotuan-focus"',
+    ]
+    positions = []
+    for marker in markers:
+        pos = after_dbd.find(marker)
+        assert pos != -1, f"缺少预期模块标记: {marker}"
+        positions.append((pos, marker))
+    assert positions == sorted(positions, key=lambda item: item[0]), f"展示顺序异常: {positions}"
+
+    # 主线方向状态与大主线强度走势应隐藏在 report-hidden-block 中
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html, "html.parser")
+    hidden_text = " ".join(node.get_text(" ", strip=True) for node in soup.select(".report-hidden-block"))
+    assert "📊 主线方向状态" in hidden_text
+    assert "📊 大主线强度走势" in hidden_text
+
+
+def test_excluded_targets_details_stays_collapsed_by_default():
+    """验证明确暂不做的对象默认保持折叠，不被主报告自动展开."""
+    from crowding_decision_view import render_decision
+    from pathlib import Path
+    import 主线强度追踪 as report
+
+    html_frag = render_decision({
+        "report_date": "2026-12-03",
+        "target_date": "2026-12-04",
+        "headline": "中性防守",
+        "stance": "仅作观察",
+        "facts": ["涨停88家"],
+        "sector_rows": [],
+        "stock_rows": [],
+        "bond_rows": [],
+        "excluded": [{"name": "卡莱特", "concept": "AI算力", "why": "异动", "action": "暂停新增"}],
+        "upgrade": "观察放量",
+        "cancel": "跌停扩大",
+        "no_trade": "条件未触发",
+        "basis": "同日证据",
+    }, compact=True)
+    assert 'data-keep-collapsed="1"' in html_frag
+    assert '<details open' not in html_frag
+    src_text = Path(report.__file__).read_text(encoding="utf-8")
+    assert "data-keep-collapsed" in src_text
+
+
+def test_consolidated_report_panels_fold_duplicate_details():
+    """验证融合模式下复盘对账与底部异动决策表将冗余明细默认折叠。"""
+    from recap_panels import render_tactics_review_panel
+    from crowding_monitor_view import render_entry
+
+    recap_html = render_tactics_review_panel(
+        report_date="2026-12-03", compact=True, show_recap=True, show_plan=False, consolidate=True,
+    )
+    assert 'data-keep-collapsed="1"' in recap_html
+    assert "展开查看：盘面定性与连板梯队摘要" in recap_html
+
+    plan_html = render_tactics_review_panel(
+        report_date="2026-12-03", compact=True, show_recap=False, show_plan=True, consolidate=True,
+    )
+    assert 'data-keep-collapsed="1"' in plan_html
+    assert "展开查看：AI 推演操作基调与观察标的附表" in plan_html
+
+    mon_html = render_entry(
+        "2026-12-03",
+        report={
+            "tomorrow": {
+                "decision": {
+                    "report_date": "2026-12-03",
+                    "target_date": "2026-12-04",
+                    "headline": "化工先核验延续",
+                    "stance": "仅回踩低吸",
+                    "facts": ["涨停88家"],
+                    "sector_rows": [],
+                    "stock_rows": [],
+                    "bond_rows": [],
+                    "excluded": [],
+                    "upgrade": "放量",
+                    "cancel": "走弱",
+                    "no_trade": "不追高",
+                    "basis": "同日",
+                }
+            }
+        },
+        collapse_decision=True,
+    )
+    assert 'data-keep-collapsed="1"' in mon_html
+    assert "展开查看明日完整决策表" in mon_html
+    assert "化工先核验延续" in mon_html
+
+    from crowding_monitor_view import render_entry_split
+    from research_subpages import add_section_toc
+
+    card_html, drawer_html = render_entry_split(
+        "2026-12-03",
+        report={
+            "tomorrow": {
+                "decision": {
+                    "report_date": "2026-12-03",
+                    "target_date": "2026-12-04",
+                    "headline": "化工先核验延续",
+                    "stance": "仅回踩低吸",
+                    "facts": ["涨停88家"],
+                    "sector_rows": [],
+                    "stock_rows": [],
+                    "bond_rows": [],
+                    "excluded": [],
+                    "upgrade": "放量",
+                    "cancel": "走弱",
+                    "no_trade": "不追高",
+                    "basis": "同日",
+                }
+            }
+        },
+    )
+    assert "展开查看明日完整决策表" not in card_html
+    assert "bottom-decision-drawer" in drawer_html
+    assert 'data-keep-collapsed="1"' in drawer_html
+    assert "main-decision-sheet" in drawer_html
+
+    toc_doc = add_section_toc(
+        '<body><h2>今日决策看板</h2><h2>热点股票</h2>'
+        '<div class="bottom-subpage-grid"><section><div>meta</div><h2>子页入口标题</h2></section></div>'
+        '</body>'
+    )
+    assert "热点股票" in toc_doc.split("<!-- section-toc:end -->")[0]
+    assert "子页入口标题" not in toc_doc.split("<!-- section-toc:end -->")[0]
+
+
+def test_subpage_conclusions_renders_real_content_and_clean_nav():
+    """验证外置专项子页结论可直接内置展示，且导航保持简洁结构。"""
+    from subpage_conclusions import (
+        render_war_room_conclusions_html,
+        render_bottom_subpage_conclusions_html,
+    )
+
+    concl = {
+        "day": "2026-12-03",
+        "zhao": {
+            "market_stance": "中立震荡",
+            "dossiers": [{
+                "config": {
+                    "name": "吉华集团", "bare_code": "603980", "core_role": "核心主仓",
+                    "defensive_support": 8.35, "stop_loss_line": 8.05,
+                    "key_resistance": 9.20, "take_profit_target": 9.60,
+                    "action_instruction": "【主仓持股锁仓，跌破8.35防守】",
+                },
+                "quote": {"price": 8.75, "change_pct": 2.34},
+                "chan": {"status": "日线延续"},
+                "action_plan": {"summary": "【主仓持股锁仓，跌破8.35防守】"},
+            }],
+        },
+        "baotuan_cycle": {
+            "automatic_phases": {"latest": {"stage": "分歧与过渡", "reason": "强弱分化"}},
+            "groups": [{"title": "9/28后试错池", "assessment": {"stage": "试错待确认", "reason": "强势成员3/4"}}],
+        },
+        "research_brief": {
+            "facts": {"summary": "涨停88家，周期资源领涨"},
+            "sectors": [{"name": "周期资源", "limit_up_count": 30, "max_height": 3, "stocks": [{"name": "红太阳", "current_height": 3}]}],
+        },
+        "crowding_plan": {"evolution": {"stage": "分歧与过渡", "reason": "高标切换"}, "crowding": {"stocks": {"rows": [{"name": "常山北明", "status": "6板", "role": "core"}]}}},
+        "crowding_opp": {"market": {"mainline": "AI算力", "phase": "分歧与过渡", "default_action": "等待确认"}, "sectors": [], "scenarios": [{"title": "旧核心修复", "action": "先止跌"}]},
+        "crowding_monitor": {"tomorrow": {"decision": {"report_date": "2026-12-03", "target_date": "2026-12-04", "headline": "化工先核验延续", "stance": "回踩低吸", "facts": ["涨停88家"], "basis": "同日", "sector_rows": [{"name": "化工", "rank": 1, "anchors": "红太阳、百合花", "verdict": "已有连续梯队", "why": "辨识度集中", "concept_reason": "同日归类", "trigger": "红太阳承接", "failure": "破昨日低点"}], "stock_rows": [], "bond_rows": [{"code": "123241", "name": "欧通转债", "concept": "算力", "concept_reason": "股债联动", "role": "第一观察", "verdict": "偏做日内回踩", "why": "股债联动", "trigger": "收回VWAP", "failure": "破回踩低点"}], "excluded": [], "upgrade": "", "cancel": "", "no_trade": ""}}},
+        "cb_resonance": {
+            "stats": {"zt_count": 4, "high_prem_count": 5, "danger_count": 10, "top_amt_total": 215.1},
+            "items": [{"stk_name": "山石网科", "stk_pct": 20.0, "cb_name": "山石转债", "tier_badge": "低溢双飞", "badge_color": "#f85149", "cb_price": 159.73, "cb_pct": 12.56, "cb_amt_yi": 82.11, "premium": 29.2, "redemption_countdown": "安全期", "stop": "均价线下方止损"}],
+        },
+        "cb_baotuan": {},
+    }
+
+    hub_html = render_war_room_conclusions_html("2026-12-03", conclusions=concl)
+    assert 'id="sec-war-room-hub"' in hub_html
+    assert "吉华集团" in hub_html
+    assert "主仓持股锁仓" in hub_html
+    assert "分歧与过渡" in hub_html
+    assert "红太阳" in hub_html
+
+    cards_html, drawer_html = render_bottom_subpage_conclusions_html("2026-12-03", conclusions=concl)
+    assert 'id="sec-baotuan-focus"' in cards_html
+    assert 'id="sec-crowding-opportunity"' in cards_html
+    assert 'id="sec-crowding-monitor"' in cards_html
+    assert 'class="report-section cb-resonance-entry"' in cards_html
+    assert "化工先核验延续" in cards_html
+    assert "红太阳、百合花" in cards_html
+    assert "欧通转债" in cards_html
+    assert "山石转债" in cards_html
+    assert "bottom-decision-drawer" in drawer_html
+
 

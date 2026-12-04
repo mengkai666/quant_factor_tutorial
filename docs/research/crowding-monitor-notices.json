@@ -1,0 +1,29 @@
+{
+  "records": [
+    {
+      "code": "sz002148",
+      "name": "北纬科技",
+      "kind": "issuer_serious",
+      "event_date": "2026-11-24",
+      "known_at": "2026-11-25T17:35:00+08:00",
+      "title": "北纬科技2026-039：股票交易严重异常波动公告",
+      "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12721998&stockid=002148",
+      "summary": "公司公告确认11月11日至24日10个交易日累计偏离100.09%；11月24日收盘11.41元。公告落款11月24日，收录公告日期11月25日；本系统于11月25日核验。",
+      "deviation_pct": 100.09,
+      "window_days": 10,
+      "evidence_level": "发行人公告全文（新浪收录）"
+    },
+    {
+      "code": "sz002148",
+      "name": "北纬科技",
+      "kind": "broker_monitor",
+      "event_date": "2026-11-24",
+      "known_at": "2026-11-25T17:35:00+08:00",
+      "valid_until": "2026-12-08",
+      "title": "财通证券11月25日北纬科技风险提示",
+      "url": "https://www.ctsec.com/news/detail/9318054",
+      "summary": "券商公开提示：11月24日触及严重异动，并列入重点监控，监控截止日期12月8日。到期后仍须复核续期或新公告，不自动标记风险解除。",
+      "evidence_level": "券商公开提示"
+    }
+  ]
+}

@@ -63,6 +63,7 @@ THS_FIELDS = (
 
 def _retry_session() -> requests.Session:
     session = requests.Session()
+    session.trust_env = False
     retry = Retry(
         total=2,
         connect=2,

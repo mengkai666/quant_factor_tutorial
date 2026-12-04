@@ -20,6 +20,8 @@
 """
 from __future__ import annotations
 
+from report_theme import themed_report
+
 import os
 import sys
 import json
@@ -958,6 +960,7 @@ def _render_chan_verdict(chan: dict[str, Any]) -> str:
     return body
 
 
+@themed_report
 def generate_zhao_standalone_html(
     report_date: str = "",
     is_site_mode: bool = False,
@@ -976,16 +979,12 @@ def generate_zhao_standalone_html(
         nav_main = f"../reports/{r_date_dash}.html"
         nav_dash = "../dashboards/latest.html"
         nav_plan = "../plan/latest.html"
-        nav_pullback = "../pullback/latest.html"
-        nav_dragon = "../dragon/latest.html"
         nav_zhao = "latest.html"
     else:
         nav_home = "本地导航入口.html"
         nav_main = "主线强度追踪.html"
         nav_dash = "site/dashboards/latest.html"
         nav_plan = "今日复盘与明日预案_最新.html"
-        nav_pullback = "强势板块回调跟踪_最新.html"
-        nav_dragon = "site/dragon/latest.html"
         nav_zhao = "zhao个股追踪_最新.html"
 
     # 1. 顶部精简矩阵卡
@@ -1332,10 +1331,6 @@ def generate_zhao_standalone_html(
       <a href="{nav_dash}" class="nav-link">📈 决策看板</a>
       <span class="sep">|</span>
       <a href="{nav_plan}" class="nav-link">⚔️ 今日复盘与明日预案</a>
-      <span class="sep">|</span>
-      <a href="{nav_pullback}" class="nav-link">🌊 强势板块回调跟踪</a>
-      <span class="sep">|</span>
-      <a href="{nav_dragon}" class="nav-link">🐉 龙头接替谱系</a>
       <span class="sep">|</span>
       <span class="nav-cur">🎯 属于zhao的个股追踪 (当前)</span>
     </div>

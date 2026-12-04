@@ -3,6 +3,10 @@ import requests  # type: ignore
 import urllib3
 from datetime import datetime
 from time_utils import get_latest_date
+try:
+    from data_sources.http_session import get_session as _get_http_session
+except ImportError:
+    _get_http_session = None
  
 # 禁用 SSL 警告 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning) 
@@ -56,23 +60,32 @@ class FuPanZhangTingYuanYin:
             "ladder": ladder_data 
         } 
  
+    def _post(self, payload):
+        """使用绕过代理的复用会话请求开盘啦接口，避免 proxy 挂起。"""
+        if _get_http_session is not None:
+            return _get_http_session().post(self.url, data=payload, headers=self.headers, timeout=12)
+        with requests.Session() as sess:
+            sess.trust_env = False
+            sess.proxies = {"http": None, "https": None}
+            return sess.post(self.url, data=payload, headers=self.headers, timeout=12)
+
     def _fetch_reason(self, day): 
         params = self.base_params_reason.copy() 
         params["Day"] = day 
         payload = "&".join([f"{k}={v}" for k, v in params.items()]) 
         try: 
-            response = requests.post(self.url, data=payload, headers=self.headers, timeout=15)
+            response = self._post(payload)
             if response.status_code == 200: 
                 return self.optimize_reason(response.json()) 
         except Exception: 
             return None 
- 
+
     def _fetch_ladder(self, day): 
         params = self.base_params_ladder.copy() 
         params["Day"] = day 
         payload = "&".join([f"{k}={v}" for k, v in params.items()]) 
         try: 
-            response = requests.post(self.url, data=payload, headers=self.headers, timeout=15)
+            response = self._post(payload)
             if response.status_code == 200: 
                 return self.optimize_ladder(response.json()) 
         except Exception: 

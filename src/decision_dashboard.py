@@ -32,6 +32,8 @@ ctx 字段约定 (缺失字段自动降级为 '—'):
 """
 from __future__ import annotations
 
+from report_theme import themed_report
+
 import csv
 import os
 import re
@@ -755,6 +757,7 @@ def build_today_decision(
         priority['alternates'] = [enriched_by_code[row['code']] for row in priority['alternates']]
     plan = {
         **plan, 'groups': enriched_groups, 'priority': priority,
+        'report_date': str(ctx.get('date_str') or ''),
         'trading_date': ctx.get('next_trade_date') or (ctx.get('scenario_posterior') or {}).get('target_trade_date'),
         'plan_permitted': readiness['plan_permitted'], 'execution_ready': readiness['execution_ready'],
         'execution_contract': execution_contract,
@@ -819,7 +822,7 @@ def _today_three_html(ctx: dict, action_plan: dict, prefix: str = '',
         color = accents.get(str(item.get('code') or ''), '#8b949e')
         cards.append(
             f'<article class="{prefix}today-watch" style="min-width:0;padding:14px 15px;'
-            f'border-top:3px solid {color};background:rgba(22,27,34,.66);border-radius:8px">'
+            'border:1px solid rgba(48,54,61,0.85);background:rgba(22,27,34,.66);border-radius:8px">'
             f'<div style="color:{color};font-size:12px;font-weight:800;margin-bottom:6px">{_esc(item.get("title"))}</div>'
             f'<div style="color:#f0f6fc;font-size:15px;font-weight:800;line-height:1.4">{_esc(item.get("headline"))}</div>'
             f'<div style="color:#c9d1d9;font-size:12px;line-height:1.55;margin-top:6px">{_esc(item.get("detail"))}</div>'
@@ -995,7 +998,17 @@ def _compact_market_facts_html(ctx: dict, prefix: str = '') -> str:
     if isinstance(concentration, (int, float)):
         mainline_text += f' · {concentration:.0%}'
 
+    up_val, dn_val = ctx.get('up'), ctx.get('down')
+    breadth_val = ctx.get('breadth_ratio', ctx.get('ad_ratio'))
+    if isinstance(up_val, (int, float)) and isinstance(dn_val, (int, float)) and (up_val > 0 or dn_val > 0):
+        ad_summary = f'涨 {int(up_val)} / 跌 {int(dn_val)}'
+        if isinstance(breadth_val, (int, float)):
+            ad_summary += f'（{breadth_val:.0%}）'
+    else:
+        ad_summary = '涨跌待补'
+
     facts = (
+        ('市场广度', ad_summary),
         ('涨跌停', f'涨停 {_fmt(ctx.get("zt"), "0")} / 跌停 {_fmt(ctx.get("dt"), "0")}'),
         (promotion_label, promotion_text),
         ('空间结构', height_text),
@@ -1014,10 +1027,42 @@ def _compact_market_facts_html(ctx: dict, prefix: str = '') -> str:
     )
 
 
-def _action_plan_html(plan: dict, prefix: str = '') -> str:
-    groups = [group for group in plan.get('groups') or [] if isinstance(group, dict)]
-    if not groups:
-        return ''
+def _format_headline_conclusion(
+    today_decision: dict, scene: Any, judgement: dict,
+) -> tuple[str, str, str]:
+    """统一生成主/内嵌看板首屏的‘唯一操作结论’文案。"""
+    readiness = today_decision.get('readiness') or {}
+    action = readiness.get('action') or {}
+    if readiness.get('plan_permitted'):
+        pos = str(today_decision.get('position') or '').strip()
+        mainline = str(today_decision.get('mainline') or '').strip()
+        pri = ((today_decision.get('priority') or {}).get('primary') or {}).get('name') or ''
+        prefix = '可执行 · ' if readiness.get('execution_ready') else '条件计划 · '
+        if mainline and mainline != '方向待确认':
+            val = f'{prefix}主攻 {mainline}' + (f'（{pos}）' if pos else '')
+        else:
+            val = f'{prefix}计划仓位 {pos}' if pos else str(action.get('label') or '等待确认')
+        sub_parts = []
+        if pri:
+            sub_parts.append(f'首选聚焦 {pri}（盘中触发即买，不追非主线跟风）')
+        sub_parts.append(f'盘面：{scene} · {judgement.get("condition")}')
+        return '唯一操作结论', _esc(val), (
+            (_esc(sub_parts[0]) + '<br>' if len(sub_parts) > 1 else '')
+            + f'<span style="font-size:11px;color:#8b949e">{_esc(sub_parts[-1])}</span>'
+        )
+    _reason_text = _esc(action.get('reason') or '')
+    if '这不是缺行情' in _reason_text:
+        _reason_text = _reason_text.split('；这不是缺行情')[0] + '。'
+    return (
+        '唯一操作结论',
+        _esc(action.get('label') or '不开新仓'),
+        _reason_text
+        + '<br><span style="font-size:11px;color:#8b949e">盘面判断：'
+        + _esc(scene) + ' · ' + _esc(judgement.get('condition')) + '</span>',
+    )
+
+
+def _select_visible_action_codes(plan: dict) -> tuple[set, set, list[dict]]:
     all_rows = _flatten_action_plan_rows(plan)
     priority = plan.get('priority') or {}
     picks = [priority.get('primary'), *(priority.get('alternates') or [])]
@@ -1040,9 +1085,88 @@ def _action_plan_html(plan: dict, prefix: str = '') -> str:
     risk_codes = {row.get('code') for row in sorted(
         [row for row in all_rows if row.get('role') == 'risk'],
         key=lambda row: (-_height_number(row.get('height')), str(row.get('code'))))[:2]}
+    return pick_codes, risk_codes, all_rows
+
+
+def _render_execution_constraints_html(plan: dict) -> str:
+    """Render per-stock price, holding, and T+1 constraints for the standalone audit page."""
+    pick_codes, risk_codes, all_rows = _select_visible_action_codes(plan)
+    visible_codes = pick_codes | risk_codes
+    rows_html = []
+    for row in all_rows:
+        if not isinstance(row, dict) or row.get('code') not in visible_codes:
+            continue
+        execution = row.get('execution') or {}
+        ref_close = execution.get('reference_close')
+        ref_text = f'{ref_close:.2f}' if isinstance(ref_close, (int, float)) else '—'
+        rows_html.append(
+            f'<tr><td><b>{_esc(row.get("name"))}</b></td>'
+            f'<td style="font-family:monospace">{_esc(row.get("code"))}</td>'
+            f'<td>{_esc(ref_text)}</td>'
+            f'<td>{_esc(execution.get("price_note") or "价格参数不可用")}</td>'
+            f'<td>{_esc(execution.get("holding_note") or "未提供持仓")}</td>'
+            f'<td>{_esc(execution.get("t_plus_one") or "T+1约束待确认")}</td></tr>'
+        )
+    if not rows_html:
+        return ''
+    return (
+        '<section class="execution-constraints" style="margin:14px 0;padding:14px 16px;'
+        'background:#161b22;border:1px solid #30363d;border-radius:8px;font-size:12px">'
+        '<b style="color:#f0f6fc;font-size:13px">锚定标的价格参数、持仓与 T+1 约束明细</b>'
+        '<div style="overflow:auto;margin-top:8px"><table style="width:100%;text-align:left">'
+        '<thead><tr><th>标的</th><th>代码</th><th>参考收盘</th><th>价格参数说明</th><th>持仓状态</th><th>交易约束</th></tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody></table></div></section>'
+    )
+
+
+def _render_candidate_audit_html(plan: dict) -> str:
+    """Render rejected / non-selected candidate audit table for the standalone audit page."""
+    pick_codes, risk_codes, all_rows = _select_visible_action_codes(plan)
+    visible_codes = pick_codes | risk_codes
+    reasons = {'off_mainline': '非当前主线', 'risk_anchor': '仅作风险锚', 'mainline_unknown': '主线尚未确认',
+               'strategy_role': '不符合当前策略角色', 'not_tradeable': '证券资格未通过', 'attribution_missing': '缺少个股题材归因'}
+    other_rows = {str(row.get('code')): row for row in all_rows if row.get('code') not in visible_codes}
+    for row in plan.get('funnel_rejections') or []:
+        if row.get('code') not in visible_codes:
+            other_rows.setdefault(str(row.get('code')), row)
+    if not other_rows:
+        return ''
+    table = ''.join(
+        f'<tr><td>{_esc(row.get("name"))}</td><td style="font-family:monospace">{_esc(row.get("code"))}</td>'
+        f'<td>{_esc(row.get("sector"))}</td>'
+        f'<td>{_esc(reasons.get(row.get("rejection_reason"), "未进入首选/备选；仅观察"))}</td></tr>'
+        for row in other_rows.values()
+    )
+    return (
+        f'<details class="candidate-audit" style="margin:14px 0;padding:14px 16px;'
+        'background:#161b22;border:1px solid #30363d;border-radius:8px;font-size:12px">'
+        f'<summary style="cursor:pointer;font-weight:700;color:#c9d1d9">其余观察与未采用对象（{len(other_rows)}只）</summary>'
+        '<div style="overflow:auto;max-height:360px;margin-top:10px"><table style="width:100%;text-align:left">'
+        '<thead><tr><th>标的</th><th>代码</th><th>题材</th><th>未采用原因</th></tr></thead>'
+        f'<tbody>{table}</tbody></table></div></details>'
+    )
+
+
+def _action_plan_html(plan: dict, prefix: str = '') -> str:
+    groups = [group for group in plan.get('groups') or [] if isinstance(group, dict)]
+    if not groups:
+        return ''
+    pick_codes, risk_codes, _all_rows = _select_visible_action_codes(plan)
     visible_codes = pick_codes | risk_codes
     tone = {'attack': '#f85149', 'confirm': '#d29922', 'risk': '#58a6ff'}
     group_html = []
+    report_date_val = str(plan.get('report_date') or '')
+    kpl_map = {}
+    if report_date_val:
+        try:
+            from stock_evidence import build_stock_reason_text, load_kpl_stock_map
+            kpl_map = load_kpl_stock_map(report_date_val)
+        except Exception:
+            kpl_map = {}
+    else:
+        from stock_evidence import build_stock_reason_text
+
+    has_price_disclosure = False
     for group in groups:
         code = str(group.get('code') or 'confirm')
         color = tone.get(code, '#8b949e')
@@ -1056,7 +1180,30 @@ def _action_plan_html(plan: dict, prefix: str = '') -> str:
             )
             execution = row.get('execution') or {}
             ref_close = execution.get('reference_close')
+            if execution.get('price_note') or ref_close is not None or execution.get('holding_note'):
+                has_price_disclosure = True
             ref_badge = f'<span style="color:#58a6ff;font-family:monospace;font-size:11px;background:rgba(88,166,255,0.1);padding:1px 6px;border-radius:4px;border:1px solid rgba(88,166,255,0.25);">参考收盘 {ref_close:.2f}</span>' if isinstance(ref_close, (int, float)) else ''
+
+            code_6 = str(row.get('code') or '')[-6:]
+            kpl_extra = kpl_map.get(code_6) or {}
+            enriched_row = {
+                **row,
+                'concept': row.get('concept') or kpl_extra.get('concept') or row.get('sub') or '',
+                'kpl_plate': row.get('kpl_plate') or kpl_extra.get('plate') or '',
+                'leading_reason': row.get('leading_reason') or kpl_extra.get('leading_reason') or '',
+                'order_amount_yi': row.get('order_amount_yi') if row.get('order_amount_yi') is not None else kpl_extra.get('order_amount_yi'),
+            }
+            reason_summary = build_stock_reason_text(enriched_row)
+            reason_block = (
+                f'<div style="color:#e6edf3;margin-top:4px;padding-top:4px;border-top:1px dashed #21262d;">'
+                f'<b style="color:#79c0ff;">💡 概念与领涨原因：</b>{_esc(reason_summary)}</div>'
+                if reason_summary else ''
+            )
+            display_action = str(row.get('action') or '')
+            if plan.get('plan_permitted') and display_action == '等待确认，未触发不执行':
+                cond_act = str(row.get('conditional_action') or '').strip()
+                display_action = f'达标即买：{cond_act}' if cond_act else '达标触发介入'
+
             rows.append(
                 '<article class="candidate-card" style="min-width:0;padding:12px 14px;margin-top:10px;background:#0d1117;border:1px solid #21262d;border-radius:8px;">'
                 f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">'
@@ -1065,47 +1212,36 @@ def _action_plan_html(plan: dict, prefix: str = '') -> str:
                 f'<span style="color:{color};background:{color}1a;border:1px solid {color}4d;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;">{marker}</span></div>'
                 f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;">'
                 f'<span style="color:#8b949e;">高度：<b style="color:#c9d1d9;">{_esc(row.get("height"))}板</b> · 板块：<b style="color:#c9d1d9;">{_esc(row.get("sector"))}</b></span>'
-                f'<span style="color:{color};font-weight:700;">{_esc(row.get("action"))}</span></div>'
-                '<div style="font-size:12px;line-height:1.6;overflow-wrap:anywhere;background:rgba(22,27,34,0.7);padding:8px 10px;border-radius:6px;border-left:2px solid ' + color + ';">'
+                f'<span style="color:{color};font-weight:700;">{_esc(display_action)}</span></div>'
+                '<div style="font-size:12px;line-height:1.6;overflow-wrap:anywhere;background:rgba(22,27,34,0.7);padding:8px 10px;border-radius:6px;border:1px solid rgba(48,54,61,0.75);">'
                 f'<div style="color:#c9d1d9;"><b style="color:#3fb950;">触发条件：</b>{_esc(row.get("trigger"))}</div>'
                 f'<div style="color:#c9d1d9;margin-top:3px;"><b style="color:#f85149;">失效底线：</b>{_esc(row.get("invalid"))}</div>'
-                f'<details style="margin-top:4px;font-size:11px;color:#8b949e;"><summary style="cursor:pointer;color:#6e7681;user-select:none;">交易风控与T+1约束说明</summary>'
-                f'<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #21262d;">'
-                f'<div><b>价格：</b>{_esc(execution.get("price_note") or "价格参数不可用")}</div>'
-                f'<div><b>持仓：</b>{_esc(execution.get("holding_note") or "未提供持仓")}</div>'
-                f'<div>{_esc(execution.get("t_plus_one") or "T+1约束待确认")}</div></div></details></div></article>'
+                f'{reason_block}'
+                '</div></article>'
             )
         if rows:
             group_html.append(
-                f'<section class="{prefix}action-group" style="min-width:0;border:1px solid #30363d;border-top:3px solid {color};border-radius:10px;padding:14px 16px;background:rgba(22,27,34,0.85);box-shadow:0 4px 12px rgba(0,0,0,0.2);">'
+                f'<section class="{prefix}action-group" style="min-width:0;border:1px solid #30363d;border-radius:10px;padding:14px 16px;background:rgba(22,27,34,0.85);box-shadow:0 4px 12px rgba(0,0,0,0.2);">'
                 f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid #21262d;">'
                 f'<b style="color:{color};font-size:13px">{_esc(group.get("label"))}</b> '
                 f'<span style="font-size:11px;color:#8b949e;background:#0d1117;padding:2px 8px;border-radius:4px;border:1px solid #21262d;">{_esc(group.get("position"))}</span></div>'
                 + ''.join(rows) + '</section>'
             )
-    reasons = {'off_mainline': '非当前主线', 'risk_anchor': '仅作风险锚', 'mainline_unknown': '主线尚未确认',
-               'strategy_role': '不符合当前策略角色', 'not_tradeable': '证券资格未通过', 'attribution_missing': '缺少个股题材归因'}
-    other_rows = {str(row.get('code')): row for row in all_rows if row.get('code') not in visible_codes}
-    for row in plan.get('funnel_rejections') or []:
-        if row.get('code') not in visible_codes:
-            other_rows.setdefault(str(row.get('code')), row)
-    audit = ''
-    if other_rows:
-        table = ''.join(f'<tr><td>{_esc(row.get("name"))}</td><td>{_esc(row.get("code"))}</td><td>{_esc(row.get("sector"))}</td>'
-                        f'<td>{_esc(reasons.get(row.get("rejection_reason"), "未进入首选/备选；仅观察"))}</td></tr>' for row in other_rows.values())
-        audit = f'<details class="candidate-audit" style="display:none !important;margin-top:10px;font-size:12px"><summary style="cursor:pointer">其余观察与未采用对象（{len(other_rows)}只）</summary>'
-        audit += '<div style="overflow:auto;max-height:280px"><table style="width:100%;text-align:left"><thead><tr><th>标的</th><th>代码</th><th>题材</th><th>未采用原因</th></tr></thead>' + f'<tbody>{table}</tbody></table></div></details>'
     if plan.get('plan_permitted'):
-        position_label = '条件确认后的计划仓位' if plan.get('execution_ready') else '待触发的条件仓位'
-        position_note = f"{position_label} {_esc(plan.get('position'))}；仍须执行前复核"
+        position_label = '条件确认后计划仓位' if plan.get('execution_ready') else '待触发条件仓位'
+        position_note = f"{position_label} {_esc(plan.get('position'))}"
     else:
         position_note = f"防守观察（当前未授权新增开仓） · 模型参考区间 {_esc(plan.get('position'))}"
+    disclosure_note = (
+        '<div style="font-size:11px;color:#8b949e;margin-top:10px;line-height:1.5">'
+        '注：参考收盘为报告日未复权收盘参考，当前未提供持仓且受A股T+1约束。</div>'
+        if has_price_disclosure else ''
+    )
     return (f'<section class="{prefix}action-plan" style="margin:18px 0;padding:16px 18px;background:rgba(22,27,34,0.6);border:1px solid #30363d;border-radius:12px;">'
-            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px;">'
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">'
             '<div style="color:#f0f6fc;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;"><span style="display:inline-block;width:4px;height:15px;background:#f85149;border-radius:2px;"></span>🎯 明日执行计划与锚定标的</div>'
             f'<div style="color:#e3b341;font-size:12px;font-weight:600;background:rgba(227,179,65,0.1);border:1px solid rgba(227,179,65,0.3);padding:3px 10px;border-radius:6px;">{position_note}</div></div>'
-            '<div style="font-size:11px;color:#8b949e;margin:4px 0 12px">最多1只首选、2只备选；其余保留核查。条件未确认不执行，失效即撤销。</div>'
-            f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">{"".join(group_html)}</div>{audit}</section>')
+            f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">{"".join(group_html)}</div>{disclosure_note}</section>')
 
 
 def _win_rate_color(wr: float | None) -> str:
@@ -1326,18 +1462,16 @@ def _scenario_plan_rows(plans: Any) -> list[dict]:
             for value in values or ():
                 text = str(value or "").strip()
                 if text:
-                    items.append(f"{label}：{text}")
-        roles = [str(x).strip() for x in (plan.get("observation_roles") or ()) if str(x).strip()]
-        observation_pool = [str(x.get("name", x.get("股票", x))) if isinstance(x, dict) else str(x)
-                            for x in (plan.get("observation_pool") or ())]
+                    entry = text if text.startswith((f"{label}：", f"{label}:", label)) else f"{label}：{text}"
+                    if entry not in items:
+                        items.append(entry)
         candidates = [str(x.get("name", x.get("股票", x))) if isinstance(x, dict) else str(x)
                       for x in (plan.get("trade_candidates") or ())]
-        if roles:
-            items.append("角色：" + "、".join(roles))
-        if observation_pool:
-            items.append("观察池：" + "、".join(x for x in observation_pool if x))
+        candidates = [x for x in candidates if x]
         if candidates:
-            items.append("交易候选：" + "、".join(x for x in candidates if x))
+            preview = "、".join(candidates[:3])
+            suffix = f" 等{len(candidates)}只" if len(candidates) > 3 else ""
+            items.append(f"核心候选：{preview}{suffix}")
         conditional_probability = plan.get("probability")
         prior_probability = plan.get("prior_probability")
         try:
@@ -1461,23 +1595,12 @@ def _scen_card(s: dict) -> str:
     base_badge = '<span class="scen-base-badge">先验参考</span>' if s.get('is_base') else ''
     compact_public = bool(s.get('compact_public'))
     hide_stat = bool(s.get('hide_stat')) or compact_public
-    stat_html = '' if hide_stat else f'<div class="scen-stat">{_esc(_scenario_stat_text(s))}</div>'
+    stat_text = '' if hide_stat else _scenario_stat_text(s)
+    stat_html = f'<div class="scen-stat">{_esc(stat_text)}</div>' if stat_text else ''
     items_html = '' if not items else f'<ul>{items}</ul>'
 
-    s_name = str(s.get("name") or "")
-    s_id = str(s.get("scenario_id") or "")
-    tactic_tag = ""
-    if any(k in s_name or k in s_id for k in ["repair", "修复", "反包"]):
-        tactic_tag = ' <span class="scen-tactic-tag" style="font-size:10.5px;padding:1px 5px;border-radius:3px;background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3);vertical-align:middle;">战法B/铁律1</span>'
-    elif any(k in s_name or k in s_id for k in ["retreat", "退潮", "分化", "杀跌"]):
-        tactic_tag = ' <span class="scen-tactic-tag" style="font-size:10.5px;padding:1px 5px;border-radius:3px;background:rgba(245,72,84,0.15);color:#f85149;border:1px solid rgba(245,72,84,0.3);vertical-align:middle;">战法E/铁律2</span>'
-    elif any(k in s_name or k in s_id for k in ["diffusion", "扩散", "低位", "轮动"]):
-        tactic_tag = ' <span class="scen-tactic-tag" style="font-size:10.5px;padding:1px 5px;border-radius:3px;background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3);vertical-align:middle;">战法C/铁律3</span>'
-    elif any(k in s_name or k in s_id for k in ["breakout", "突破", "主升"]):
-        tactic_tag = ' <span class="scen-tactic-tag" style="font-size:10.5px;padding:1px 5px;border-radius:3px;background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3);vertical-align:middle;">战法A/铁律2</span>'
-
     return (f'<div class="scen-card {s.get("kind", "moderate")}{base_cls}">'
-            f'<div class="head"><span class="name">{_esc(s.get("name", ""))}{base_badge}{tactic_tag}</span>'
+            f'<div class="head"><span class="name">{_esc(s.get("name", ""))}{base_badge}</span>'
             f'<span class="prob">{_esc(s.get("prob", ""))}</span></div>'
             f'{stat_html}'
             f'{items_html}'
@@ -1486,7 +1609,7 @@ def _scen_card(s: dict) -> str:
 
 
 def _scenario_stat_text(s: dict) -> str:
-    """把场景的历史样本与区间压成一行可读摘要。"""
+    """把场景的历史样本与区间压成一行可读摘要；无样本时不显示占位废话。"""
     sample_size = s.get('sample_size')
     try:
         sample_size = int(sample_size or 0)
@@ -1494,9 +1617,9 @@ def _scenario_stat_text(s: dict) -> str:
         sample_size = 0
     ci_text = str(s.get('confidence_interval_text') or '').strip()
     if sample_size <= 0:
-        return '样本不足 · 暂无置信区间'
+        return ''
     if not ci_text or ci_text == '样本不足':
-        return f'样本 {sample_size} · 暂无置信区间'
+        return f'样本 {sample_size}'
     estimated = ' · 由历史比例反推' if s.get('confidence_interval_estimated') else ''
     return f'样本 {sample_size} · {ci_text}{estimated}'
 
@@ -1511,9 +1634,9 @@ def _win_rate_stat_text(ctx: dict, win_rate: Any) -> str:
     ci = ctx.get('win_rate_confidence_interval')
     ci_text = ci.get('text') if isinstance(ci, dict) else None
     if not isinstance(win_rate, (int, float)):
-        return '样本不足 · 暂无置信区间'
+        return '—'
     if not ci_text:
-        return f'样本 {sample_size} · 暂无置信区间' if sample_size else '暂无置信区间'
+        return f'样本 {sample_size}' if sample_size else ''
     return f'样本 {sample_size} · {ci_text}'
 
 
@@ -2387,8 +2510,8 @@ def _overall_judgement(ctx: dict, state: dict) -> dict[str, str]:
     }
 
 
-def _quality_html(ctx: dict, prefix: str = '') -> str:
-    """渲染默认收起的数据状态卡，不暴露内部质量诊断。"""
+def _quality_status_summary(ctx: dict) -> tuple[str, str, str, str]:
+    """Return (summary_status, note, hint, css_suffix) for data status views."""
     quality = _quality_view(ctx)
     status = str(quality.get('status') or 'unknown').lower()
     total = quality.get('market_total')
@@ -2396,24 +2519,25 @@ def _quality_html(ctx: dict, prefix: str = '') -> str:
     state = ctx.get('market_state') if isinstance(ctx.get('market_state'), dict) else build_market_state(quality)
     mode = str(state.get('publication_mode') or ctx.get('publication_mode') or '').lower()
     if status in {'blocked', 'non_trading_day'} or mode == 'facts_only':
-        title = '基础事实有限'
-        summary_status = '仅展示已确认内容'
-        note = '当前仅展示已确认的基础事实。'
-        hint = ''
-        css_class = f'{prefix}quality-card {prefix}quality-card-blocked'
+        return '仅展示已确认内容', '当前仅展示已确认的基础事实。', '', ' quality-card-blocked'
+    hint = _quality_public_hint(quality, state, mode)
+    summary_status = '部分内容待补齐' if hint else '数据已更新'
+    scope = _esc(quality.get('market_scope') or '沪深北全A')
+    if covered is not None and total is not None:
+        note = f'{scope} · 覆盖 {_esc(str(covered))} / {_esc(str(total))} 只'
     else:
-        hint = _quality_public_hint(quality, state, mode)
-        title = '部分内容待补齐' if hint else '数据已更新'
-        summary_status = '部分内容待补齐' if hint else '数据已更新'
-        scope = _esc(quality.get('market_scope') or '沪深北全A')
-        if covered is not None and total is not None:
-            note = f'{scope} · 覆盖 {_esc(str(covered))} / {_esc(str(total))} 只'
-        else:
-            note = f'{scope} · 已完成收盘数据更新'
-        css_class = f'{prefix}quality-card'
+        note = f'{scope} · 已完成收盘数据更新'
+    return summary_status, note, hint, ''
+
+
+def _quality_html(ctx: dict, prefix: str = '', *, open_details: bool = False) -> str:
+    """渲染数据状态卡；默认折叠，在独立审计页可默认展开。"""
+    summary_status, note, hint, blocked_suffix = _quality_status_summary(ctx)
+    css_class = f'{prefix}quality-card' + (f' {prefix}quality-card-blocked' if blocked_suffix else '')
+    open_attr = ' open' if open_details else ''
     hint_html = f'<div class="{prefix}quality-hint">{_esc(hint)}</div>' if hint else ''
     return f'''
-    <details class="{css_class}">
+    <details class="{css_class}"{open_attr}>
       <summary class="{prefix}quality-summary">
         <span class="{prefix}quality-title">数据状态</span>
         <span class="{prefix}quality-summary-status">{summary_status}</span>
@@ -2421,6 +2545,21 @@ def _quality_html(ctx: dict, prefix: str = '') -> str:
       <div class="{prefix}quality-note">{note}</div>
       {hint_html}
     </details>'''
+
+
+def _diagnostics_entry_html(ctx: dict, *, href: str, prefix: str = '') -> str:
+    """Render a compact 1-line link in the dashboard pointing to the separate data/audit page."""
+    summary_status, _note, hint, blocked_suffix = _quality_status_summary(ctx)
+    is_warn = bool(blocked_suffix or hint)
+    tone = '#d29922' if is_warn else '#3fb950'
+    badge_text = '基础事实有限' if blocked_suffix else summary_status
+    return (
+        f'<div class="{prefix}diagnostics-entry" style="display:none !important;" aria-hidden="true">'
+        f'<span>数据状态：<b style="color:{tone};">{_esc(badge_text)}</b> · '
+        '数据质量、门禁审计、决策留痕与未采用清单已移至独立页</span>'
+        f'<a href="{_esc(href)}" style="color:#58a6ff;text-decoration:none;'
+        'font-weight:600;white-space:nowrap;">查看数据问题与决策审计 →</a></div>'
+    )
 
 def _ratio_text(value: Any, *, inf_text: str = '∞') -> str:
     if isinstance(value, (int, float)):
@@ -3113,6 +3252,7 @@ def _stance_detail_html(ctx: dict, prefix: str = '') -> str:
     </div>'''
 
 
+@themed_report
 def generate_dashboard_html(ctx: dict) -> str:
     """把 ctx 渲染成一份完整的看板 HTML (single-file, 无外部依赖)."""
     ctx = _refresh_scoped_context(ctx)
@@ -3146,6 +3286,8 @@ def generate_dashboard_html(ctx: dict) -> str:
         color = ctx.get('color') or state.get('color') or '#d29922'
         position = ''
         win_rate = None
+        desc = judgement['summary']
+    else:
         desc = judgement['summary']
 
     curr_h = int(ctx.get('curr_h', 0) or 0)
@@ -3212,20 +3354,11 @@ def generate_dashboard_html(ctx: dict) -> str:
     action_plan = _build_action_plan(ctx, judgement)
     today_decision = build_today_decision(ctx, action_plan)
     action_plan = today_decision['action_plan']
-    readiness_html = render_decision_readiness(today_decision['readiness'])
-    strategy_qualification_html = render_strategy_qualification(
-        {**(ctx.get('data_quality') or {}), 'strategy_qualification': today_decision.get('strategy_qualification')},
-        phase_confirmation=today_decision['readiness'].get('phase_confirmation'),
-    )
-    scenario_checkpoint_html = '' if blocked else render_scenario_checkpoint(ctx, today_decision['readiness'])
-    decision_changes_html = render_decision_changes(ctx.get('decision_changes'))
-    limit_event_html = render_limit_event_coverage(ctx.get('limit_event_snapshot'))
     today_three_html = '' if blocked else _today_three_html(ctx, action_plan, decision=today_decision)
     action_plan_html = '' if blocked else _action_plan_html(action_plan)
     compact_market_facts_html = _compact_market_facts_html(ctx)
-    quality_html = _quality_html(ctx)
-    review_closure_html = _review_closure_html(ctx)
-    trade_plan_review_html = _trade_plan_review_html(ctx)
+    diagnostics_href = str(ctx.get('diagnostics_href') or f'../diagnostics/{date_str}.html')
+    diagnostics_entry_html = _diagnostics_entry_html(ctx, href=diagnostics_href)
     historical_outcomes_only = _historical_outcomes_only(ctx)
     if historical_outcomes_only:
         scenario_heading = '当前策略 · 历史结果对照'
@@ -3274,14 +3407,9 @@ def generate_dashboard_html(ctx: dict) -> str:
     else:
         headline_label, headline_value, headline_sub = f'重点 · 明日基准情形 {base_prob}', base_name, f'{base_first} · 建议仓位 {base_pos}'
     if not policy['facts_only']:
-        headline_label = '唯一操作结论'
-        headline_value = _esc(today_decision['readiness']['action']['label'])
-        _reason_text = _esc(today_decision['readiness']['action']['reason'])
-        if '这不是缺行情' in _reason_text:
-            _reason_text = _reason_text.split('；这不是缺行情')[0] + '。'
-        headline_sub = (_reason_text
-                        + '<br><span style="font-size:11px;color:#8b949e">盘面判断：'
-                        + _esc(scene) + ' · ' + _esc(judgement.get('condition')) + '</span>')
+        headline_label, headline_value, headline_sub = _format_headline_conclusion(
+            today_decision, scene, judgement,
+        )
     pick_html = ''  # Candidate priorities are displayed only in the canonical plan cards.
     _leader = ctx.get('leader') or {}
     leader_tag = ''
@@ -3479,22 +3607,6 @@ def generate_dashboard_html(ctx: dict) -> str:
       font-size: 11px; margin-top: 2px; }
     .gauge-mood { font-size: 13px; margin-top: 6px; font-weight: 700; }
 
-    /* Legacy playbook styles (not rendered as an instruction channel) */
-    .playbook { margin-bottom: 22px; }
-    .pb-title { font-size: 14px; font-weight: 700; color: #ffcc00;
-      margin-bottom: 10px; padding-left: 10px; border-left: 4px solid #ffcc00; }
-    .pb-title .pb-sub { font-size: 11px; font-weight: 400; color: #8b949e; margin-left: 8px; }
-    .pb-cmd { display: flex; align-items: flex-start; gap: 10px;
-      background: rgba(22,27,34,0.7); border: 1px solid rgba(48,54,61,0.8);
-      border-left-width: 3px; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px;
-      font-size: 13.5px; line-height: 1.5; color: #e6edf3; }
-    .pb-icon { font-size: 16px; flex-shrink: 0; line-height: 1.4; }
-    .pb-cmd.pb-hot { border-left-color: #ff4444; }
-    .pb-cmd.pb-cold { border-left-color: #58a6ff; }
-    .pb-cmd.pb-warn { border-left-color: #ff8800; }
-    .pb-cmd.pb-ok { border-left-color: #3fb950; }
-    .pb-cmd.pb-neutral { border-left-color: #6e7681; }
-
     .section-title {
       font-size: 18px; font-weight: 700; color: #ffcc00;
       margin: 28px 0 14px; padding-left: 10px;
@@ -3610,7 +3722,6 @@ def generate_dashboard_html(ctx: dict) -> str:
                   color: #0d1117; background: #d29922; padding: 1px 7px;
                   border-radius: 4px; margin-bottom: 3px; }
     .fp-cat-text { color: #c9d1d9; font-size: 11.5px; line-height: 1.45; }
-    .candidate-audit, .quality-card, .audit-collapsible-wrapper { display: none !important; }
 
     footer {
       margin-top: 40px; padding-top: 20px; text-align: center;
@@ -3642,11 +3753,9 @@ def generate_dashboard_html(ctx: dict) -> str:
       <span style="color:#30363d">|</span>
       <span style="color:#58a6ff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:4px;background:rgba(88,166,255,0.18);padding:3px 10px;border-radius:12px;border:1px solid rgba(88,166,255,0.35)">📈 决策看板 (当前)</span>
       <span style="color:#30363d">|</span>
+      <a href="{_esc(diagnostics_href)}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🛡️ 数据与审计</a>
+      <span style="color:#30363d">|</span>
       <a href="../plan/latest.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">⚔️ 今日复盘与明日预案</a>
-      <span style="color:#30363d">|</span>
-      <a href="../pullback/latest.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🌊 强势板块回调跟踪</a>
-      <span style="color:#30363d">|</span>
-      <a href="../dragon/latest.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🐉 龙头接替谱系</a>
     </div>
     <div style="font-size:12px;color:#8b949e">数据基准日：{_esc(date_str)}</div>
   </div>
@@ -3667,31 +3776,9 @@ def generate_dashboard_html(ctx: dict) -> str:
 
   {action_plan_html}
 
-  {scenario_block}
+  <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">{scenario_block}</div>
 
-  <details id="audit-panel" class="audit-collapsible-wrapper" style="display:none !important;">
-    <summary style="display:none !important;">
-      <span>🛡️ <b>系统数据门禁与策略资格审计</b> · <span style="color:#3fb950">核心行情正常通过</span> · <span style="color:#d29922">盘后阶段防守观察</span></span>
-      <span style="font-size:11px;color:#58a6ff">[点击展开门禁日志与详细指标]</span>
-    </summary>
-    <div style="padding:10px 14px 14px 14px;border-top:1px solid #21262d">
-      {readiness_html}
-      {strategy_qualification_html}
-      {scenario_checkpoint_html}
-      {decision_changes_html}
-      {limit_event_html}
-    </div>
-  </details>
-
-  {quality_html}
-
-  {review_closure_html}
-
-  {trade_plan_review_html}
-
-  {playbook_html}
-
-  <details class="evidence">
+  <details class="evidence" open>
     <summary>数据佐证 · 盘面因子明细 与 历史同型样本</summary>
     <div class="evidence-body">
       {kpi_html}
@@ -3710,6 +3797,8 @@ def generate_dashboard_html(ctx: dict) -> str:
       </table>
     </div>
   </details>
+
+  {diagnostics_entry_html}
 
   <footer>
     连板情绪分析 · 6 场景数据驱动模型 · 每日自动跑批生成
@@ -3767,6 +3856,8 @@ def generate_dashboard_section(ctx: dict) -> str:
         color = ctx.get('color') or state.get('color') or '#d29922'
         position = ''
         win_rate = None
+        desc = judgement['summary']
+    else:
         desc = judgement['summary']
 
     curr_h = int(ctx.get('curr_h', 0) or 0)
@@ -3838,7 +3929,8 @@ def generate_dashboard_section(ctx: dict) -> str:
         base_badge = '<span class="dbd-scen-base-badge">先验参考</span>' if s.get('is_base') else ''
         compact_public = bool(s.get('compact_public'))
         hide_stat = bool(s.get('hide_stat')) or compact_public
-        stat_html = '' if hide_stat else f'<div class="dbd-scen-stat">{_esc(_scenario_stat_text(s))}</div>'
+        stat_text = '' if hide_stat else _scenario_stat_text(s)
+        stat_html = f'<div class="dbd-scen-stat">{_esc(stat_text)}</div>' if stat_text else ''
         items_html = '' if not items else f'<ul>{items}</ul>'
         return (f'<div class="dbd-scen dbd-{kind}{base_cls}">'
                 f'<div class="dbd-scen-head"><span class="dbd-scen-name">{_esc(s.get("name", ""))}{base_badge}</span>'
@@ -3900,20 +3992,11 @@ def generate_dashboard_section(ctx: dict) -> str:
     action_plan = _build_action_plan(ctx, judgement)
     today_decision = build_today_decision(ctx, action_plan)
     action_plan = today_decision['action_plan']
-    readiness_html = render_decision_readiness(today_decision['readiness'])
-    strategy_qualification_html = render_strategy_qualification(
-        {**(ctx.get('data_quality') or {}), 'strategy_qualification': today_decision.get('strategy_qualification')},
-        phase_confirmation=today_decision['readiness'].get('phase_confirmation'),
-    )
-    scenario_checkpoint_html = '' if blocked else render_scenario_checkpoint(ctx, today_decision['readiness'])
-    decision_changes_html = render_decision_changes(ctx.get('decision_changes'))
-    limit_event_html = render_limit_event_coverage(ctx.get('limit_event_snapshot'))
     today_three_html = '' if blocked else _today_three_html(ctx, action_plan, prefix='dbd-', decision=today_decision)
     action_plan_html = '' if blocked else _action_plan_html(action_plan, prefix='dbd-')
     compact_market_facts_html = _compact_market_facts_html(ctx, prefix='dbd-')
-    quality_html = _quality_html(ctx, prefix='dbd-')
-    review_closure_html = _review_closure_html(ctx, prefix='dbd-')
-    trade_plan_review_html = _trade_plan_review_html(ctx, prefix='dbd-')
+    diagnostics_href = str(ctx.get('diagnostics_href') or '数据问题与决策审计_最新.html')
+    diagnostics_entry_html = _diagnostics_entry_html(ctx, href=diagnostics_href, prefix='dbd-')
     historical_outcomes_only = _historical_outcomes_only(ctx)
     if historical_outcomes_only:
         scenario_heading = '当前策略 · 历史结果对照'
@@ -3958,14 +4041,9 @@ def generate_dashboard_section(ctx: dict) -> str:
     else:
         headline_label, headline_value, headline_sub = f'重点 · 明日基准情形 {base_prob}', base_name, f'{base_first} · 建议仓位 {base_pos}'
     if not policy['facts_only']:
-        headline_label = '唯一操作结论'
-        headline_value = _esc(today_decision['readiness']['action']['label'])
-        _reason_text = _esc(today_decision['readiness']['action']['reason'])
-        if '这不是缺行情' in _reason_text:
-            _reason_text = _reason_text.split('；这不是缺行情')[0] + '。'
-        headline_sub = (_reason_text
-                        + '<br><span style="font-size:11px;color:#8b949e">盘面判断：'
-                        + _esc(scene) + ' · ' + _esc(judgement.get('condition')) + '</span>')
+        headline_label, headline_value, headline_sub = _format_headline_conclusion(
+            today_decision, scene, judgement,
+        )
     pick_html = ''  # Candidate priorities are displayed only in the canonical plan cards.
     _leader = ctx.get('leader') or {}
     leader_tag = ''
@@ -4117,22 +4195,6 @@ def generate_dashboard_section(ctx: dict) -> str:
     .dbd-kpi.dbd-yellow {{ color: #ffcc00; }}
     .dbd-kpi.dbd-blue {{ color: #58a6ff; }}
     .dbd-hint {{ color: #8b949e; font-size: 11px; margin-top: 3px; }}
-    .candidate-audit, .dbd-quality-card, .dbd-audit-collapsible-wrapper {{ display: none !important; }}
-    .dbd-quality-card {{ margin: 10px 0 18px; padding: 0 14px; border: 1px solid rgba(48,54,61,0.8);
-      border-radius: 9px; background: rgba(22,27,34,0.6); }}
-    .dbd-quality-summary {{ display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 0; cursor: pointer; list-style: none; color: #c9d1d9; font-size: 12px; }}
-    .dbd-quality-summary::-webkit-details-marker {{ display: none; }}
-    .dbd-quality-summary::after {{ content: '展开'; color: #8b949e; font-size: 10px; }}
-    .dbd-quality-card[open] .dbd-quality-summary::after {{ content: '收起'; }}
-    .dbd-quality-title {{ color: #c9d1d9; font-size: 12px; font-weight: 700; }}
-    .dbd-quality-summary-status {{ color: #8b949e; font-size: 10px; }}
-    .dbd-quality-title b {{ color: #3fb950; }}
-    .dbd-quality-note {{ padding: 0 0 7px; color: #8b949e; font-size: 10px; }}
-    .dbd-quality-hint {{ color: #8b949e; font-size: 11px; margin-top: 4px; line-height: 1.4; }}
-    .dbd-quality-items {{ display: flex; flex-wrap: wrap; gap: 6px 14px; color: #8b949e; font-size: 11px; }}
-    .dbd-quality-layers {{ display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 6px; color: #c9d1d9; font-size: 11px; }}
-    .dbd-quality-issues {{ margin-top: 6px; color: #d29922; font-size: 11px; line-height: 1.45; }}
     .dbd-section-title {{
       font-size: 15px; font-weight: 700; color: #ffcc00;
       margin: 20px 0 10px; padding-left: 9px;
@@ -4243,40 +4305,139 @@ def generate_dashboard_section(ctx: dict) -> str:
 
   {action_plan_html}
 
-  {scenario_block}
+  <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">{scenario_block}</div>
 
-  <details id="dbd-audit-panel" class="dbd-audit-collapsible-wrapper" style="display:none !important;">
-    <summary style="display:none !important;">
-      <span>🛡️ <b>系统数据门禁与策略资格审计</b> · <span style="color:#3fb950">核心行情正常通过</span> · <span style="color:#d29922">盘后阶段防守观察</span></span>
-      <span style="font-size:11px;color:#58a6ff">[点击展开门禁日志与详细指标]</span>
-    </summary>
-    <div style="padding:10px 14px 14px 14px;border-top:1px solid #21262d">
-      {readiness_html}
-      {strategy_qualification_html}
-      {scenario_checkpoint_html}
-      {decision_changes_html}
-      {limit_event_html}
-    </div>
-  </details>
-
-  {quality_html}
-
-  {review_closure_html}
-
-  {trade_plan_review_html}
-
-  {playbook_html}
-
-  <details class="dbd-evidence">
-    <summary>数据佐证 · 盘面因子明细</summary>
-    <div class="dbd-evidence-body">
-      {kpi_html}
-      <div class="dbd-section-title">场景判定 · 三因子交叉</div>
-      <table class="dbd-factor">
-        <thead><tr><th>因子</th><th>当前读数</th><th>是否达标</th><th>辅助说明</th></tr></thead>
-        <tbody>{factor_rows}</tbody>
-      </table>
-    </div>
-  </details>
+  {diagnostics_entry_html}
 </section>'''
+    return sanitize_html_for_policy(html, mode)
+
+
+@themed_report
+def generate_dashboard_audit_html(ctx: dict, *, is_site_mode: bool = True) -> str:
+    """Render all non-conclusion data issues, gate audits, journals, and rejected candidates on a standalone page."""
+    ctx = _refresh_scoped_context(ctx)
+    date_str = ctx.get('date_str') or datetime.now().strftime('%Y-%m-%d')
+    state = ctx.get('market_state') if isinstance(ctx.get('market_state'), dict) else build_market_state(ctx.get('data_quality'))
+    policy = _publication_policy(ctx)
+    mode = str(policy['mode'])
+    blocked = bool(policy['facts_only'])
+    judgement = _overall_judgement(ctx, state)
+
+    action_plan = _build_action_plan(ctx, judgement)
+    today_decision = build_today_decision(ctx, action_plan)
+    action_plan = today_decision['action_plan']
+
+    quality_html = _quality_html(ctx, open_details=True)
+    credibility_ctx = {**ctx, 'show_quality_diagnostics': True} if (ctx.get('data_credibility') or ctx.get('data_quality')) else ctx
+    credibility_html = _data_credibility_html(credibility_ctx)
+    readiness_html = render_decision_readiness(today_decision['readiness'])
+    strategy_qualification_html = render_strategy_qualification(
+        {**(ctx.get('data_quality') or {}), 'strategy_qualification': today_decision.get('strategy_qualification')},
+        phase_confirmation=today_decision['readiness'].get('phase_confirmation'),
+    )
+    scenario_checkpoint_html = '' if blocked else render_scenario_checkpoint(ctx, today_decision['readiness'])
+    decision_changes_html = render_decision_changes(ctx.get('decision_changes'))
+    limit_event_html = render_limit_event_coverage(ctx.get('limit_event_snapshot'))
+    review_closure_html = _review_closure_html(ctx)
+    trade_plan_review_html = _trade_plan_review_html(ctx)
+    constraints_html = '' if blocked else _render_execution_constraints_html(action_plan)
+    candidate_audit_html = '' if blocked else _render_candidate_audit_html(action_plan)
+
+    if is_site_mode:
+        nav_home = '../index.html'
+        nav_main = f'../reports/{_esc(date_str)}.html'
+        nav_dash = f'../dashboards/{_esc(date_str)}.html'
+        nav_plan = '../plan/latest.html'
+    else:
+        nav_home = '本地导航入口.html'
+        nav_main = '主线强度追踪.html'
+        nav_dash = 'site/dashboards/latest.html'
+        nav_plan = '今日复盘与明日预案_最新.html'
+
+    css = '''
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117; color: #e6edf3;
+      font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+      padding: 24px; line-height: 1.6; min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .audit-header { margin: 12px 0 24px; padding-bottom: 18px; border-bottom: 1px solid #30363d; }
+    .audit-header h1 { font-size: 26px; font-weight: 800; color: #f0f6fc; margin-bottom: 6px; }
+    .audit-header p { color: #8b949e; font-size: 13px; }
+    .audit-section { margin-top: 26px; }
+    .audit-section-title {
+      font-size: 16px; font-weight: 700; color: #f0f6fc;
+      margin-bottom: 12px; padding-left: 10px; border-left: 3px solid #58a6ff;
+    }
+    .quality-card {
+      margin: 10px 0 14px; padding: 12px 16px; border: 1px solid #30363d;
+      border-radius: 8px; background: #161b22;
+    }
+    .quality-summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .quality-summary-status { color: #d29922; font-size: 12px; }
+    .quality-note, .quality-hint { color: #8b949e; font-size: 12px; margin-top: 6px; }
+    .quality-metrics {
+      margin: 12px 0; padding: 14px 16px; border: 1px solid #30363d;
+      border-radius: 8px; background: #161b22; font-size: 12px;
+    }
+    .metric-title { font-size: 13px; font-weight: 700; color: #f0f6fc; margin-bottom: 8px; }
+    .metric-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; color: #c9d1d9; }
+    .metric-note { color: #8b949e; margin-top: 8px; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #21262d; text-align: left; }
+    th { color: #8b949e; background: #1c232d; font-weight: 600; }
+    footer {
+      margin-top: 40px; padding-top: 18px; text-align: center;
+      color: #6e7681; font-size: 12px; border-top: 1px solid #30363d;
+    }
+    '''
+
+    section_1 = '\n'.join(x for x in (quality_html, credibility_html) if x)
+    section_2 = '\n'.join(x for x in (readiness_html, strategy_qualification_html, limit_event_html) if x)
+    section_3 = '\n'.join(x for x in (scenario_checkpoint_html, decision_changes_html, review_closure_html, trade_plan_review_html) if x)
+    section_4 = '\n'.join(x for x in (constraints_html, candidate_audit_html) if x)
+
+    html = f'''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="report-date" content="{_esc(date_str)}">
+<title>{_esc(date_str)} 数据问题与决策审计</title>
+<style>{css}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-nav" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px;padding:10px 16px;background:rgba(22,27,34,0.85);border:1px solid #30363d;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,0.25)">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <a href="{nav_home}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🏠 导航门户</a>
+      <span style="color:#30363d">|</span>
+      <a href="{nav_main}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📊 主线追踪大报告</a>
+      <span style="color:#30363d">|</span>
+      <a href="{nav_dash}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📈 决策看板</a>
+      <span style="color:#30363d">|</span>
+      <span style="color:#58a6ff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:4px;background:rgba(88,166,255,0.18);padding:3px 10px;border-radius:12px;border:1px solid rgba(88,166,255,0.35)">🛡️ 数据问题与决策审计 (当前)</span>
+      <span style="color:#30363d">|</span>
+      <a href="{nav_plan}" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">⚔️ 今日复盘与明日预案</a>
+    </div>
+    <div style="font-size:12px;color:#8b949e">数据基准日：{_esc(date_str)}</div>
+  </div>
+
+  <header class="audit-header">
+    <h1>数据问题与决策审计</h1>
+    <p>集中展示数据质量诊断、系统门禁、策略资格、阶段校验、决策留痕与未采用候选观察池，使主看板聚焦核心结论与论据。</p>
+  </header>
+
+  {f'<section class="audit-section"><h2 class="audit-section-title">数据状态与可信度</h2>{section_1}</section>' if section_1 else ''}
+  {f'<section class="audit-section"><h2 class="audit-section-title">系统数据门禁与策略资格</h2>{section_2}</section>' if section_2 else ''}
+  {f'<section class="audit-section"><h2 class="audit-section-title">阶段验证、计划变更与复盘留痕</h2>{section_3}</section>' if section_3 else ''}
+  {f'<section class="audit-section"><h2 class="audit-section-title">执行风控参数与未采用观察池</h2>{section_4}</section>' if section_4 else ''}
+
+  <footer>
+    量化投研决策审计页 · 报告日期 {_esc(date_str)}
+  </footer>
+</div>
+</body>
+</html>'''
     return sanitize_html_for_policy(html, mode)

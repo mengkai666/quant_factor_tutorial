@@ -1,6 +1,8 @@
 """只读同日转债数据，生成事实对照与条件观察预案。"""
 from __future__ import annotations
 
+from report_theme import themed_report
+
 import html
 import json
 import re
@@ -93,10 +95,13 @@ def _plans(rows: list[dict]) -> str:
     cards = []
     for row in rows:
         conversion = row.get("conversion_start") or "待核对"
-        cards.append(f'<article class="cb-plan"><div class="cb-kind">{_e(row["classification"])}</div><h3>{_e(row["name"])}</h3>'
+        red_txt = row.get("redemption_countdown") or row.get("redemption_status") or "待核对"
+        prem = row.get("premium_pct")
+        prem_tag = " · 高溢价纯筹码T+0" if (isinstance(prem, (int, float)) and prem >= 100) else ""
+        cards.append(f'<article class="cb-plan"><div class="cb-kind">{_e(row["classification"])}{_e(prem_tag)}</div><h3>{_e(row["name"])}</h3>'
                      f'<div class="cb-muted">{_e(row["code"])} · 正股 {_e(row["stock_name"] or "待核对")}</div><p>{_e(row["reason"])}</p>'
                      f'<dl><dt>下一交易日观察</dt><dd>{_e(row["watch"])}</dd><dt>失效情形</dt><dd>{_e(row["invalidation"])}</dd></dl>'
-                     f'<footer><p>转股起始：{_e(conversion)}</p><p>{_e(row["redemption_status"])}</p></footer></article>')
+                     f'<footer><p>转股起始：{_e(conversion)}</p><p>{_e(red_txt)}</p></footer></article>')
     return '<div class="cb-plans">' + ''.join(cards) + '</div>'
 
 
@@ -131,6 +136,7 @@ def render_cb_teaser_card_html(report_date: str = "", is_site_mode: bool = False
             + f'<a href="{_e(href)}">查看同日转债与下一交易日观察条件 →</a></section><!-- cb-tracking-teaser:end -->')
 
 
+@themed_report
 def generate_cb_standalone_html(report_date: str = "", *, output_dir=None, data_dir=None) -> str:
     """保留逐债预案速查功能；所有股票名称与市场数据均来自同日记录。"""
     data = _load(report_date, output_dir=output_dir, data_dir=data_dir)

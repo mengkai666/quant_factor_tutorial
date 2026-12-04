@@ -14,6 +14,9 @@
 
 调首页样式/文案只改本文件。
 """
+
+from report_theme import themed_report
+from report_theme import restyle_reports, strip_report_theme
 import os
 import re
 import shutil
@@ -88,7 +91,10 @@ def _same_report_content(left, right):
     if left == right:
         return True
     try:
-        return remove_main_entry(remove_research_entry(left.decode('utf-8'))) == remove_main_entry(remove_research_entry(right.decode('utf-8')))
+        from mainline_report_layout import normalize_layout_navigation
+        def normalized(value):
+            return normalize_layout_navigation(remove_main_entry(remove_research_entry(strip_report_theme(value.decode('utf-8')))))
+        return normalized(left) == normalized(right)
     except UnicodeError:
         return False
 
@@ -214,12 +220,6 @@ def _render_dashboard_entry(dashboard_date):
   </a>'''
 
 
-def _render_dragon_entry(dragon_date):
-    """已根据需求下线龙头接替卡片。"""
-    return ''
-
-
-
 def _render_plan_entry(plan_date):
     """明日预案子页入口卡 (site/plan/latest.html)。plan_date 为空则不挂, 避免死链。"""
     if not plan_date:
@@ -230,18 +230,6 @@ def _render_plan_entry(plan_date):
             f'<div class="de-title">优先级作战手册 (P0~P3 &amp; 黑名单) · 三大情景推演 · 昨日对账</div>'
             f'<div class="de-sub">基于 {day} 真实盘面数据 · 结合微观博弈与游资战法 · 每日自动更新</div></div>'
             f'<div class="de-right" style="color:#58a6ff">查看预案 →</div></a>')
-
-
-def _render_pullback_entry(pullback_date):
-    """强势板块放量主升回调一笔量化作战室入口卡 (site/pullback/latest.html)。"""
-    if not pullback_date:
-        return ''
-    day = _esc(pullback_date)
-    return (f'<a class="dragon-entry" href="pullback/latest.html" style="background:linear-gradient(135deg,#0e2428,#132f35);border-left-color:#39c5bb">'
-            f'<div class="de-left"><div class="de-label" style="color:#39c5bb">强势板块回调跟踪 · 量化战法作战室</div>'
-            f'<div class="de-title">二波主升蓄势甄别 · 健康缩量回调一笔 · 三级健康度与战法匹配</div>'
-            f'<div class="de-sub">基于 {day} 真实盘面数据 · 算力PCB/传媒AI/机器人汽配实战对账 · 固化四维量化红线</div></div>'
-            f'<div class="de-right" style="color:#39c5bb">查看作战室 →</div></a>')
 
 
 def _render_september_study_entry():
@@ -303,24 +291,25 @@ def _rebase_main_nav_links(html: str, target_depth: str) -> str:
         return html
     if target_depth == 'reports':
         replacements = [
+            ('href="抱团研究与明日预案.html"', 'href="../crowding_plan/latest.html"'),
+            ('href="股债共振双飞天梯池_最新.html"', 'href="../cb_resonance/latest.html"'),
+            ('href="细分板块强势轨迹_最新.html"', 'href="../sub_tracks/latest.html"'),
             ('href="本地导航入口.html"', 'href="../index.html"'),
             ('href="site/dashboards/latest.html"', 'href="../dashboards/latest.html"'),
+            ('href="数据问题与决策审计_最新.html"', 'href="../diagnostics/latest.html"'),
             ('href="今日复盘与明日预案_最新.html"', 'href="../plan/latest.html"'),
-            ('href="强势板块回调跟踪_最新.html"', 'href="../pullback/latest.html"'),
             ('href="zhao个股追踪_最新.html"', 'href="../zhao/latest.html"'),
+            ('href="缠论结构分析_最新.html"', 'href="../chan/latest.html"'),
             ('href="抱团周期分析_最新.html"', 'href="../crowding/latest.html"'),
-            ('href="site/dragon/latest.html"', 'href="../dragon/latest.html"'),
             ('href="site/baotuan/latest.html"', 'href="../baotuan/latest.html"'),
             ('href="site/cb_baotuan/latest.html"', 'href="../cb_baotuan/latest.html"'),
             ('href="cb_baotuan/latest.html"', 'href="../cb_baotuan/latest.html"'),
             ('href="可转债抱团复盘与追踪.html"', 'href="../cb_baotuan/latest.html"'),
             ('href="baotuan/latest.html"', 'href="../baotuan/latest.html"'),
             ('href="site/plan/latest.html"', 'href="../plan/latest.html"'),
-            ('href="site/pullback/latest.html"', 'href="../pullback/latest.html"'),
             ('href="site/zhao/latest.html"', 'href="../zhao/latest.html"'),
             ('href="site/crowding/latest.html"', 'href="../crowding/latest.html"'),
             ("href='./今日复盘与明日预案_最新.html'", "href='../plan/latest.html'"),
-            ("href='./强势板块回调跟踪_最新.html'", "href='../pullback/latest.html'"),
             ("href='./zhao个股追踪_最新.html'", "href='../zhao/latest.html'"),
             ('href="annual_height_research.html"', 'href="../research/annual_height_research.html"'),
             ("href='annual_height_research.html'", "href='../research/annual_height_research.html'"),
@@ -329,22 +318,23 @@ def _rebase_main_nav_links(html: str, target_depth: str) -> str:
         ]
     elif target_depth == 'site':
         replacements = [
+            ('href="抱团研究与明日预案.html"', 'href="crowding_plan/latest.html"'),
+            ('href="股债共振双飞天梯池_最新.html"', 'href="cb_resonance/latest.html"'),
+            ('href="细分板块强势轨迹_最新.html"', 'href="sub_tracks/latest.html"'),
             ('href="本地导航入口.html"', 'href="index.html"'),
             ('href="site/dashboards/latest.html"', 'href="dashboards/latest.html"'),
+            ('href="数据问题与决策审计_最新.html"', 'href="diagnostics/latest.html"'),
             ('href="今日复盘与明日预案_最新.html"', 'href="plan/latest.html"'),
-            ('href="强势板块回调跟踪_最新.html"', 'href="pullback/latest.html"'),
             ('href="zhao个股追踪_最新.html"', 'href="zhao/latest.html"'),
+            ('href="缠论结构分析_最新.html"', 'href="chan/latest.html"'),
             ('href="抱团周期分析_最新.html"', 'href="crowding/latest.html"'),
-            ('href="site/dragon/latest.html"', 'href="dragon/latest.html"'),
             ('href="site/baotuan/latest.html"', 'href="baotuan/latest.html"'),
             ('href="site/cb_baotuan/latest.html"', 'href="cb_baotuan/latest.html"'),
             ('href="可转债抱团复盘与追踪.html"', 'href="cb_baotuan/latest.html"'),
             ('href="site/plan/latest.html"', 'href="plan/latest.html"'),
-            ('href="site/pullback/latest.html"', 'href="pullback/latest.html"'),
             ('href="site/zhao/latest.html"', 'href="zhao/latest.html"'),
             ('href="site/crowding/latest.html"', 'href="crowding/latest.html"'),
             ("href='./今日复盘与明日预案_最新.html'", "href='plan/latest.html'"),
-            ("href='./强势板块回调跟踪_最新.html'", "href='pullback/latest.html'"),
             ("href='./zhao个股追踪_最新.html'", "href='zhao/latest.html'"),
             ('href="annual_height_research.html"', 'href="research/annual_height_research.html"'),
             ("href='annual_height_research.html'", "href='research/annual_height_research.html'"),
@@ -355,6 +345,24 @@ def _rebase_main_nav_links(html: str, target_depth: str) -> str:
         return html
 
     out = html
+    if target_depth in ('reports', 'site'):
+        plan_prefix = '../crowding_plan/' if target_depth == 'reports' else 'crowding_plan/'
+        out = re.sub(r'href="抱团研究与明日预案_(\d{4}-\d{2}-\d{2})\.html"',
+                     lambda match: f'href="{plan_prefix}{match.group(1)}.html"', out)
+        opportunity_prefix = '../crowding_opportunity/' if target_depth == 'reports' else 'crowding_opportunity/'
+        out = re.sub(r'href="主线抱团增强研究_(\d{4}-\d{2}-\d{2})\.html"',
+                     lambda match: f'href="{opportunity_prefix}{match.group(1)}.html"', out)
+        monitor_prefix = '../crowding_monitor/' if target_depth == 'reports' else 'crowding_monitor/'
+        out = re.sub(r'href="主线抱团与异动监控_(\d{4}-\d{2}-\d{2})\.html"',
+                     lambda match: f'href="{monitor_prefix}{match.group(1)}.html"', out)
+        cb_res_prefix = '../cb_resonance/' if target_depth == 'reports' else 'cb_resonance/'
+        out = re.sub(r'href="股债共振双飞天梯池_(\d{4}-\d{2}-\d{2})\.html"',
+                     lambda match: f'href="{cb_res_prefix}{match.group(1)}.html"', out)
+        tracks_prefix = '../sub_tracks/' if target_depth == 'reports' else 'sub_tracks/'
+        out = re.sub(r'href="细分板块强势轨迹_(\d{4}-\d{2}-\d{2})\.html"',
+                     lambda match: f'href="{tracks_prefix}{match.group(1)}.html"', out)
+        if target_depth == 'reports':
+            out = out.replace('href="research_briefs/', 'href="../research_briefs/')
     for src, dst in replacements:
         out = out.replace(src, dst)
     return out
@@ -370,8 +378,9 @@ def _render_research_entry(research_date):
             f'每板块3只重点股 · 近期多板轨迹 · {day}</div></a></div>')
 
 
-def _render_index(reports, updated_at, summary=None, dashboard_date=None, dragon_date=None, research_date=None,
-                  plan_date=None, pullback_date=None, zhao_date=None, chan_date=None, baotuan_date=None, crowding_date=None):
+@themed_report
+def _render_index(reports, updated_at, summary=None, dashboard_date=None, research_date=None,
+                  plan_date=None, zhao_date=None, chan_date=None, baotuan_date=None, crowding_date=None):
     """生成首页 HTML。reports: [(date_str, filename)] 已按日期倒序。
 
     dashboard_date: 提供后在首页顶部插入"当日决策看板"卡片入口。
@@ -520,7 +529,6 @@ def _render_index(reports, updated_at, summary=None, dashboard_date=None, dragon
   {_render_baotuan_entry(baotuan_date)}
   {_render_zhao_entry(zhao_date)}
   {_render_plan_entry(plan_date)}
-  {_render_pullback_entry(pullback_date)}
   {_render_chan_entry(chan_date)}
 
   {_render_crowding_entry(crowding_date)}
@@ -544,8 +552,8 @@ def _render_index(reports, updated_at, summary=None, dashboard_date=None, dragon
 
 
 def publish(output_html, site_dir, report_date=None, summary=None, dashboard_html=None,
-            dragon_html=None, research_html=None, plan_html=None, pullback_html=None, zhao_html=None,
-            chan_html=None, baotuan_html=None, crowding_html=None):
+            diagnostics_html=None, research_html=None, plan_html=None,
+            zhao_html=None, chan_html=None, baotuan_html=None, crowding_html=None):
     """把 output_html 归档进 site_dir 并重建首页。
 
     Args:
@@ -555,10 +563,7 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
         summary:        可选结论 dict (择时档位 + 数据可信度), 渲染到首页首屏; 缺失则首页为纯归档索引。
         dashboard_html: 可选决策看板 HTML 字符串; 提供后归档到 dashboards/YYYY-MM-DD.html
                         并生成 dashboards/latest.html, 首页顶部加入口。
-        dragon_html:    可选龙头接替·监管周期子页 HTML 字符串; 提供后归档到 dragon/YYYY-MM-DD.html
-                        并生成 dragon/latest.html, 首页看板卡下加入口。为空 (无周期) 则不归档、不挂入口。
         plan_html:      可选明日预案子页 HTML; 提供后归档到 plan/YYYY-MM-DD.html 并生成 plan/latest.html, 首页挂入口。
-        pullback_html:  可选强势板块回调跟踪独立页 HTML; 提供后归档到 pullback/YYYY-MM-DD.html 并生成 pullback/latest.html, 首页挂入口。
         zhao_html:      可选属于zhao的个股追踪独立页 HTML; 提供后归档到 zhao/YYYY-MM-DD.html 并生成 zhao/latest.html, 首页挂入口。
         chan_html:      可选缠论结构分析子页 HTML; 提供后归档到 chan/YYYY-MM-DD.html 并生成 chan/latest.html, 首页挂入口。
         baotuan_html:   可选抱团周期演进与新周期试错子页 HTML; 提供后归档到 baotuan/YYYY-MM-DD.html 并生成 baotuan/latest.html, 首页挂入口。
@@ -602,9 +607,8 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
                     Path(site_dir) / 'latest.html', Path(site_dir) / 'index.html']
     for enabled, directory, filename in (
             (dashboard_html, 'dashboards', f'{date_str}.html'),
-            (dragon_html, 'dragon', f'{date_str}.html'),
+            (diagnostics_html, 'diagnostics', f'{date_str}.html'),
             (plan_html, 'plan', f'{date_str}.html'),
-            (pullback_html, 'pullback', f'{date_str}.html'),
             (zhao_html, 'zhao', f'{date_str}.html'),
             (chan_html, 'chan', f'{date_str}.html'),
             (crowding_html, 'crowding', f'{date_str}.html'),
@@ -637,7 +641,12 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
     archived_document, latest_document = package_annual_study(
         main_document, Path(output_html).parent, site_dir
     )
-    if research_date:
+    focused_report = 'data-report-layout="review-plan-v1"' in main_document
+    if focused_report:
+        from mainline_report_layout import package_report_pages
+        archived_document, latest_document = package_report_pages(
+            main_document, Path(output_html).parent, site_dir, date_str)
+    if research_date and not focused_report:
         child_name = f'research_brief_{date_str}.html'
         archived_document = add_research_entry(archived_document, f'../research_briefs/{child_name}', report_date=date_str)
         latest_document = add_research_entry(latest_document, f'research_briefs/{child_name}', report_date=date_str)
@@ -645,14 +654,22 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
     archived_document = _rebase_main_nav_links(archived_document, 'reports')
     latest_document = _rebase_main_nav_links(latest_document, 'site')
     package_playbooks(Path(output_html).parent, site_dir, date_str)
-    archived_document = add_main_entry(archived_document, Path(output_html).parent, date_str, '../')
-    latest_document = add_main_entry(latest_document, Path(output_html).parent, date_str)
+    if not focused_report:
+        archived_document = add_main_entry(archived_document, Path(output_html).parent, date_str, '../')
+        latest_document = add_main_entry(latest_document, Path(output_html).parent, date_str)
 
     reports_dir = os.path.join(site_dir, 'reports')
     os.makedirs(reports_dir, exist_ok=True)
     archived = os.path.join(reports_dir, f'{date_str}.html')
     with open(archived, 'w', encoding='utf-8', newline='') as target:
         target.write(archived_document)
+    reports_latest = os.path.join(reports_dir, 'latest.html')
+    existing_report_dates = [
+        p.stem for p in Path(reports_dir).glob('????-??-??.html')
+    ]
+    if not existing_report_dates or date_str >= max(existing_report_dates):
+        with open(reports_latest, 'w', encoding='utf-8', newline='') as target:
+            target.write(archived_document)
     with open(os.path.join(site_dir, 'latest.html'), 'w', encoding='utf-8', newline='') as target:
         target.write(latest_document)
 
@@ -678,21 +695,17 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
         dashboard_date = date_str
         print(f"  [publish] 已归档决策看板 {date_str} → {dash_archived}")
 
-    # === 龙头接替·监管周期子页归档 (镜像看板归档) ===
-    dragon_date = None
-    if dragon_html:
-        dragon_dir = os.path.join(site_dir, 'dragon')
-        os.makedirs(dragon_dir, exist_ok=True)
-        dragon_archived = os.path.join(dragon_dir, f'{date_str}.html')
-        with open(dragon_archived, 'w', encoding='utf-8') as f:
-            f.write(dragon_html)
-        # dragon/latest.html: 固定链接, 始终等于最新一期谱系页
-        with open(os.path.join(dragon_dir, 'latest.html'), 'w', encoding='utf-8') as f:
-            f.write(dragon_html)
-        dragon_date = date_str
-        print(f"  [publish] 已归档龙头接替谱系 {date_str} → {dragon_archived}")
+    if diagnostics_html:
+        diagnostics_dir = os.path.join(site_dir, 'diagnostics')
+        os.makedirs(diagnostics_dir, exist_ok=True)
+        diag_archived = os.path.join(diagnostics_dir, f'{date_str}.html')
+        with open(diag_archived, 'w', encoding='utf-8') as f:
+            f.write(diagnostics_html)
+        with open(os.path.join(diagnostics_dir, 'latest.html'), 'w', encoding='utf-8') as f:
+            f.write(diagnostics_html)
+        print(f"  [publish] 已归档数据审计页 {date_str} → {diag_archived}")
 
-    # === 明日预案子页归档 (镜像龙头接替子页) ===
+    # === 明日预案子页归档 ===
     plan_date = None
     if plan_html:
         plan_dir = os.path.join(site_dir, 'plan')
@@ -702,17 +715,6 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
                 f.write(plan_html)
         plan_date = date_str
         print(f"  [publish] 已归档明日预案 {date_str} → {os.path.join(plan_dir, f'{date_str}.html')}")
-
-    # === 强势板块回调跟踪子页归档 ===
-    pullback_date = None
-    if pullback_html:
-        pullback_dir = os.path.join(site_dir, 'pullback')
-        os.makedirs(pullback_dir, exist_ok=True)
-        for name in (f'{date_str}.html', 'latest.html'):
-            with open(os.path.join(pullback_dir, name), 'w', encoding='utf-8') as f:
-                f.write(pullback_html)
-        pullback_date = date_str
-        print(f"  [publish] 已归档强势板块回调跟踪 {date_str} → {os.path.join(pullback_dir, f'{date_str}.html')}")
 
     # === 属于zhao的个股追踪子页归档 ===
     zhao_date = None
@@ -762,8 +764,8 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
     index_path = os.path.join(site_dir, 'index.html')
     with open(index_path, 'w', encoding='utf-8') as f:
         f.write(_render_index(reports, updated_at, summary, dashboard_date=dashboard_date,
-                              dragon_date=dragon_date, research_date=research_date, plan_date=plan_date,
-                              pullback_date=pullback_date, zhao_date=zhao_date, chan_date=chan_date,
+                              research_date=research_date, plan_date=plan_date,
+                              zhao_date=zhao_date, chan_date=chan_date,
                               baotuan_date=baotuan_date, crowding_date=crowding_date))
 
     # 允许搜索引擎抓取本站量化投研报告
@@ -778,17 +780,15 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
         local_nav_alias = os.path.join(local_nav_dir, 'index.html')
         _local_index_html = _render_index(
             reports, updated_at, summary, dashboard_date=dashboard_date,
-            dragon_date=dragon_date, research_date=research_date, plan_date=plan_date,
-            pullback_date=pullback_date, zhao_date=zhao_date, chan_date=chan_date,
+            research_date=research_date, plan_date=plan_date,
+            zhao_date=zhao_date, chan_date=chan_date,
             baotuan_date=baotuan_date, crowding_date=crowding_date
         )
         _local_index_html = _local_index_html.replace('href="dashboards/', 'href="site/dashboards/')
         _local_index_html = _local_index_html.replace('href="chan/', 'href="site/chan/')
         _local_index_html = _local_index_html.replace('href="crowding/', 'href="site/crowding/')
-        _local_index_html = _local_index_html.replace('href="dragon/', 'href="site/dragon/')
         _local_index_html = _local_index_html.replace('href="baotuan/', 'href="site/baotuan/')
         _local_index_html = _local_index_html.replace('href="plan/', 'href="今日复盘与明日预案_最新.html" data-orig="plan/')
-        _local_index_html = _local_index_html.replace('href="pullback/', 'href="强势板块回调跟踪_最新.html" data-orig="pullback/')
         _local_index_html = _local_index_html.replace('href="zhao/', 'href="zhao个股追踪_最新.html" data-orig="zhao/')
         _local_index_html = _local_index_html.replace('href="research/september_regime_and_real_estate_study.html"', 'href="9月底板块大洗牌与房地产战法深研.html"')
         _local_index_html = _local_index_html.replace('href="reports/', 'href="site/reports/')
@@ -800,6 +800,7 @@ def publish(output_html, site_dir, report_date=None, summary=None, dashboard_htm
     except Exception as _e:
         pass
 
+    restyle_reports(output_dir=Path(output_html).parent, site_dir=site_dir)
     print(f"  [publish] 已归档 {date_str} → {archived}")
     print(f"  [publish] 首页已重建 ({len(reports)} 期) → {index_path}")
     return archived, index_path

@@ -28,6 +28,9 @@ class KaiPanLaClient:
         self.device_id = device_id or str(uuid.uuid4())
         self.timeout = timeout
         self.session = requests.Session()
+        # 绕开本机代理环境，避免开盘啦域名走代理挂起。
+        self.session.trust_env = False
+        self.session.proxies = {"http": None, "https": None}
         self.session.headers.update({
             "User-Agent": "okhttp/3.12.13",
             "Content-Type": "application/x-www-form-urlencoded"

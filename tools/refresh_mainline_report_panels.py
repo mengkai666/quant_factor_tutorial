@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""刷新主线强度追踪报告中内嵌的复盘、明日预案、可转债与抱团面板 UI 样式与同日数据。"""
+"""刷新主线报告复盘样式，并保持抱团详细分析位于同日独立综合页。"""
 import re
 import shutil
 import sys
@@ -9,11 +9,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import baotuan_cycle as bc
 import cb_baotuan_report as cbr
 import crowding_next_day_plan as ndp
 import daily_fupan_section as fupan
+from crowding_report_hub import render_main_entry, export_consolidated_report
+from consolidate_crowding_reports import rewrite_main_document
 
 
 def replace_between(html: str, start_marker: str, end_marker: str, replacement: str) -> str:
@@ -92,7 +96,8 @@ def upgrade_legacy_tactics_panel(html: str) -> str:
 
 def refresh_reports(dates=None):
     if dates is None:
-        dates = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06"]
+        available = sorted((PROJECT_ROOT / "output" / "site" / "reports").glob("????-??-??.html"))
+        dates = [available[-1].stem] if available else []
     for d in dates:
         site_path = PROJECT_ROOT / "output" / "site" / "reports" / f"{d}.html"
         if not site_path.exists():
@@ -103,34 +108,38 @@ def refresh_reports(dates=None):
         text = replace_between(text, "<!-- daily-fupan-continuous:start -->", "<!-- daily-fupan-continuous:end -->", fupan_html.strip())
         # 2. 更新 crowding-plan-panel
         ctx = ndp.load_plan_context(d)
-        plan_data = ndp.build_next_day_plan(ctx)
-        plan_panel_site = ndp.render_plan_panel_html(plan_data, is_site_mode=True)
+        export_consolidated_report(d, report_context=ctx, output_dir=PROJECT_ROOT / "output")
+        plan_panel_site = render_main_entry(d, report_context=ctx, is_site_mode=True, prefix="../")
         text = replace_between(text, "<!-- crowding-plan-panel:start -->", "<!-- crowding-plan-panel:end -->", plan_panel_site.strip())
         # 3. 更新 cb-tracking-teaser
-        cb_teaser_site = cbr.render_cb_teaser_card_html(d, is_site_mode=True, prefix="../")
+        cb_teaser_site = ''
         text = replace_between(text, "<!-- cb-tracking-teaser:start -->", "<!-- cb-tracking-teaser:end -->", cb_teaser_site.strip())
         # 4. 更新 baotuan-teaser
         try:
-            bt_res = bc.build_baotuan_cycle(d)
-            bt_html = bc.render_baotuan_teaser_html(bt_res).replace('href="baotuan/latest.html"', f'href="../baotuan/{d}.html"')
+            bt_html = ''
             text = re.sub(r'<section class="baotuan-teaser".*?</section>', lambda _: bt_html, text, count=1, flags=re.DOTALL)
         except Exception as exc:
             print(f"[{d}] baotuan-teaser skip: {exc}")
         # 5. 升级 dbd-action-plan 与 tactics-review-panel
         text = upgrade_legacy_dbd_action_plan(text)
         text = upgrade_legacy_tactics_panel(text)
+        text, _ = rewrite_main_document(text, d, report_context=ctx, is_site_mode=True, prefix="../")
         site_path.write_text(text, encoding="utf-8")
         print(f"✅ 已刷新主线报告 UI 与转债数据: {site_path.name}")
 
-    latest_site = PROJECT_ROOT / "output" / "site" / "reports" / "2026-11-06.html"
-    if latest_site.exists():
+    available = sorted((PROJECT_ROOT / "output" / "site" / "reports").glob("????-??-??.html"))
+    latest_site = available[-1] if available else None
+    if latest_site and latest_site.exists():
+        latest_day = latest_site.stem
         shutil.copy2(latest_site, PROJECT_ROOT / "output" / "site" / "reports" / "latest.html")
-        local_text = latest_site.read_text(encoding="utf-8")
-        plan_panel_local = ndp.render_plan_panel_html(ndp.build_next_day_plan(ndp.load_plan_context("2026-11-06")), is_site_mode=False)
-        local_text = replace_between(local_text, "<!-- crowding-plan-panel:start -->", "<!-- crowding-plan-panel:end -->", plan_panel_local.strip())
-        cb_teaser_local = cbr.render_cb_teaser_card_html("2026-11-06", is_site_mode=False, prefix="")
-        local_text = replace_between(local_text, "<!-- cb-tracking-teaser:start -->", "<!-- cb-tracking-teaser:end -->", cb_teaser_local.strip())
-        (PROJECT_ROOT / "output" / "主线强度追踪.html").write_text(local_text, encoding="utf-8")
+        local_report = PROJECT_ROOT / "output" / "主线强度追踪.html"
+        if local_report.exists():
+            local_text = local_report.read_text(encoding="utf-8")
+            found = re.search(r'<meta name="report-date" content="(\d{4}-\d{2}-\d{2})"', local_text)
+            if found and found.group(1) == latest_day:
+                local_text, _ = rewrite_main_document(local_text, latest_day,
+                    report_context=ndp.load_plan_context(latest_day), is_site_mode=False)
+                local_report.write_text(local_text, encoding="utf-8")
         print("✅ 已同步更新 output/site/reports/latest.html 与 output/主线强度追踪.html")
 
 

@@ -5,3 +5,4 @@ baostock
 wordcloud
 akshare
 pywebview
+beautifulsoup4>=4.12

@@ -323,3 +323,67 @@ def test_default_qfq_fetcher_falls_back_to_akshare_when_tencent_fails(monkeypatc
 
     assert calls == [("tencent", "sh600000"), ("akshare", "sh600000")]
     assert frame.loc[0, "source_qfq"] == "akshare_qfq"
+
+
+def test_merge_price_frames_preserves_coalescing_and_basis():
+    """向量化 merge_price_frames 需精确保留先出现非空值、空白过滤及 raw+qfq/legacy_mixed 口径。"""
+    from data_sources.price_provider import CANONICAL_PRICE_COLUMNS, merge_price_frames
+
+    base = pd.DataFrame([
+        ["2026-08-04", "sh600000", 10.0, pd.NA, pd.NA, "raw", "baostock", "2026-08-04T16:00:00"],
+        ["2026-08-05", "sh600000", 10.5, 10.5, pd.NA, "raw+qfq", "tencent", "2026-08-05T16:00:00"],
+        ["2026-08-05", "sz000001", pd.NA, pd.NA, 20.0, "legacy_mixed", "   ", ""],
+    ], columns=CANONICAL_PRICE_COLUMNS)
+
+    patch = pd.DataFrame([
+        ["2026-08-04", "sh600000", 99.0, 5.2, pd.NA, "raw+qfq", "patch_src", ""],
+        ["2026-08-05", "sz000001", pd.NA, pd.NA, 21.0, "legacy_mixed", "sina_raw", "2026-08-05T17:00:00"],
+        ["2026-08-06", "bj920117", 8.0, pd.NA, pd.NA, "raw", "sina", "2026-08-06T16:00:00"],
+    ], columns=CANONICAL_PRICE_COLUMNS)
+
+    merged = merge_price_frames(base, patch).set_index(["date", "code"])
+    assert merged.loc[("2026-08-04", "sh600000"), "close_raw"] == pytest.approx(10.0)
+    assert merged.loc[("2026-08-04", "sh600000"), "close_qfq"] == pytest.approx(5.2)
+    assert merged.loc[("2026-08-04", "sh600000"), "price_basis"] == "raw+qfq"
+    assert merged.loc[("2026-08-04", "sh600000"), "source"] == "baostock"
+    assert merged.loc[("2026-08-04", "sh600000"), "source_timestamp"] == "2026-08-04T16:00:00"
+    assert merged.loc[("2026-08-05", "sz000001"), "close_legacy"] == pytest.approx(20.0)
+    assert merged.loc[("2026-08-05", "sz000001"), "price_basis"] == "legacy_mixed"
+    assert merged.loc[("2026-08-05", "sz000001"), "source"] == "sina_raw"
+    assert merged.loc[("2026-08-06", "bj920117"), "close_raw"] == pytest.approx(8.0)
+    assert merged.loc[("2026-08-06", "bj920117"), "price_basis"] == "raw"
+
+
+def test_price_provider_total_timeout_returns_partial_without_hanging(tmp_path):
+    """worker 卡死超过 total_timeout 时应快速返回 partial，不永久阻塞。"""
+    import threading
+    import time
+
+    release = threading.Event()
+
+    def slow_or_fast(code, start, end):
+        if code == "sz000001":
+            release.wait(timeout=5.0)
+            return pd.DataFrame()
+        return pd.DataFrame({
+            "date": [end], "close_raw": [10.0], "close_qfq": [10.0],
+            "trade_status": ["traded"], "source_raw": ["fast"], "source_qfq": ["fast"],
+        })
+
+    t0 = time.monotonic()
+    provider = PriceProvider(
+        fetcher=slow_or_fast,
+        status_store=FetchStatusStore(tmp_path / "status.csv"),
+        max_workers=2, retry=1, total_timeout=0.3,
+    )
+    result = provider.fetch_range(
+        pd.DataFrame({"code": ["sh600000", "sz000001"]}),
+        ["2026-08-05"],
+    )
+    elapsed = time.monotonic() - t0
+    release.set()
+
+    assert elapsed < 1.5
+    assert result.status is FetchStatus.PARTIAL
+    assert result.actual_count == 1
+

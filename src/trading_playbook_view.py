@@ -6,6 +6,8 @@ All percentages are already percentage points; no unit conversion is performed.
 """
 from __future__ import annotations
 
+from report_theme import themed_report
+
 from html import escape
 import math
 from pathlib import Path
@@ -184,6 +186,7 @@ SCRIPT = r"""
 """
 
 
+@themed_report
 def _document(title: str, body: str) -> str:
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'

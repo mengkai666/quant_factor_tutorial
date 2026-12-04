@@ -159,9 +159,29 @@ def test_build_returns_none_when_everything_missing(tmp_path):
 
 # ------------------------------------------------------------------ 发布
 
+def _make_report(tmp_path, report_date='2026-08-20'):
+    import pandas as pd
+    from report_integrity import build_report_integrity, render_report_integrity_metadata
+    payload = build_report_integrity(
+        report_date=report_date, market_date=report_date,
+        phase_result={
+            'quadrants': {'独立主线': pd.DataFrame([{'板块': '教育'}])},
+            'representatives': {'groups': {'独立主线': [{'code': 'sz003032', 'name': '传智教育'}]}},
+        },
+        quality={
+            'status': 'ok', 'critical_blocked': [],
+            'modules': {'price_raw': {'status': 'ok', 'coverage_pct': 99.0, 'source': 'price_cache'}},
+        },
+    )
+    p = tmp_path / '主线强度追踪.html'
+    p.write_text(f'<html><head><meta name="report-date" content="{report_date}">'
+                 + render_report_integrity_metadata(payload)
+                 + '</head><body>x</body></html>', encoding='utf-8')
+    return str(p)
+
+
 def test_publish_archives_chan_page_and_entry(tmp_path):
     import publish_site
-    from test_dragon_succession import _make_report
     site = str(tmp_path / 'site')
     publish_site.publish(_make_report(tmp_path), site, chan_html='<html>CHAN</html>')
     assert os.path.isfile(os.path.join(site, 'chan', '2026-08-20.html'))
@@ -172,7 +192,6 @@ def test_publish_archives_chan_page_and_entry(tmp_path):
 
 def test_publish_without_chan_html_has_no_entry(tmp_path):
     import publish_site
-    from test_dragon_succession import _make_report
     site = str(tmp_path / 'site')
     publish_site.publish(_make_report(tmp_path), site)
     assert not os.path.isdir(os.path.join(site, 'chan'))

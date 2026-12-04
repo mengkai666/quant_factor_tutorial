@@ -347,6 +347,39 @@ def build_scenario_plans(
                 probability=probabilities.get("intraday_divergence_repair"), observations=candidates, evidence=ev,
             ),
         ]
+    if state == "breadth_strong_relay_neutral":
+        high_feedback_ok = feedback in {"positive", "neutral", ""}
+        return [
+            calibrated_plan(
+                scenario_id="mainline_continuation", scenario_type="主线延续",
+                title="主线主升：普涨共振 · 聚焦核心主线延续",
+                premise=("市场广度极强", "高位反馈正向且接力中性偏暖", f"主线结构={mainline}"),
+                auction=("主线核心高开换手承接", "2-4板梯队至少有主动弱转强先锋"),
+                early=("9:35 前主线前排稳住封单且上涨家数维持强区", "高位无批量核按钮"),
+                confirmation=("10:00 前主线涨停扩散且中位至少 1~2 只换手晋级", "跌停保持低位"),
+                afternoon=("午后聚焦主线容量中军与前排换手龙", "后排杂毛脉冲只卖不追"),
+                invalidation=(*common_invalidation, "跌停快速扩张或高位核心放量炸板不回封"),
+                floor=.4 if high_feedback_ok else .25,
+                ceiling=.7 if high_feedback_ok else .5,
+                adjustments=("竞价与9:35同时确认聚焦主线前排", "只剩跟风冲高则主动降仓切回前排"),
+                roles=("observation_pool", "trade_candidates"), candidates=candidates[:3],
+                probability=probabilities.get("mainline_continuation"), observations=candidates, evidence=ev,
+            ),
+            calibrated_plan(
+                scenario_id="intraday_divergence_repair", scenario_type="高潮分化",
+                title="高潮去弱留强：普涨次日聚焦前排换手",
+                premise=("普涨极值后天然存在分化预期", "核心主线集中度高", "高标断板前不提前看空"),
+                auction=("剔除后排一字跟风，只看换手前排", "低开后排不抄底"),
+                early=("9:35 前观察资金是否向核心主线回流收敛", "避免追高非主线跟风股"),
+                confirmation=("10:00 前前排核心抗住分歧并回封", "主线保持领涨"),
+                afternoon=("午后分歧转一致再加码前排核心", "否则控制在半仓以内"),
+                invalidation=(*common_invalidation, "主线前排集体炸板且无新分支承接"),
+                floor=.25, ceiling=.5,
+                adjustments=("分歧回封聚焦唯一主线核心", "高位批量负反馈时降至3成以下"),
+                roles=("observation_pool", "trade_candidates"), candidates=candidates[:2],
+                probability=probabilities.get("intraday_divergence_repair"), observations=candidates, evidence=ev,
+            ),
+        ]
     if state == "breadth_strong_relay_weak":
         return [
             calibrated_plan(

@@ -135,6 +135,88 @@ def ai_enabled() -> bool:
     return ANTHROPIC_ENABLE and bool(ANTHROPIC_API_KEY)
 
 
+def _gemini_rebound_ready() -> bool:
+    """检查反弹研判是否可回落到 Gemini / CPA 并发竞速通道。"""
+    if os.environ.get("AI_ENABLE", "1") == "0":
+        return False
+    if os.environ.get("QF_BLOCK_NETWORK") == "1":
+        return False
+    if os.environ.get("REBOUND_USE_GEMINI", "1") != "1":
+        return False
+    try:
+        import ai_tactics_recap
+        return bool(ai_tactics_recap.is_gemini_available())
+    except Exception:
+        return False
+
+
+def _effective_rebound_model() -> str:
+    """返回当前主线研判实际启用的模型名称（用于缓存键与血缘追踪）。"""
+    if ai_enabled():
+        return ANTHROPIC_MODEL
+    if _gemini_rebound_ready():
+        try:
+            import ai_tactics_recap
+            return str(getattr(ai_tactics_recap, "GEMINI_MODEL", "") or "gemini-4-hydrogen")
+        except Exception:
+            return "gemini-4-hydrogen"
+    return ANTHROPIC_MODEL
+
+
+def _call_gemini_rebound(
+    facts: dict,
+    *,
+    publication_mode: str = "decision",
+    timeout: float | None = None,
+) -> tuple[dict | None, dict]:
+    """通过 ai_tactics_recap（AI Studio + 本地 CPA 竞速）调用 gemini-4-hydrogen 生成研判 JSON。"""
+    started = _clock()
+    import ai_tactics_recap
+
+    model_name = str(getattr(ai_tactics_recap, "GEMINI_MODEL", "") or "gemini-4-hydrogen")
+    prompt_facts = _compact_facts_for_prompt(facts)
+    prompt = _build_prompt(prompt_facts, publication_mode=publication_mode)
+    effective_timeout = timeout if timeout is not None else max(float(AI_REQUEST_TIMEOUT or 15.0), 45.0)
+    bounded_timeout = int(max(5.0, min(float(AI_TOTAL_BUDGET or 120.0), float(effective_timeout))))
+    try:
+        parsed = ai_tactics_recap.call_gemini_json(
+            prompt,
+            model=model_name,
+            timeout=bounded_timeout,
+        )
+    except Exception as exc:
+        return None, {
+            "reason": scrub_secrets(f"Gemini ({model_name}) 调用异常: {type(exc).__name__}: {exc}"),
+            "model": model_name,
+            "attempt_count": 1,
+            "http_status": None,
+            "elapsed_seconds": round(_clock() - started, 3),
+        }
+
+    elapsed = round(_clock() - started, 3)
+    meta = ai_tactics_recap.get_last_gemini_call_meta() if hasattr(ai_tactics_recap, "get_last_gemini_call_meta") else {}
+    if isinstance(parsed, dict):
+        diag = {
+            "reason": "",
+            "model": model_name,
+            "attempt_count": 1,
+            "http_status": 200,
+            "elapsed_seconds": elapsed,
+        }
+        if meta.get("channel"):
+            diag["channel"] = meta["channel"]
+        if meta.get("model"):
+            diag["resolved_model"] = meta["model"]
+        return parsed, diag
+    return None, {
+        "reason": f"Gemini ({model_name}) 未返回有效 JSON",
+        "model": model_name,
+        "attempt_count": 1,
+        "http_status": None,
+        "elapsed_seconds": elapsed,
+    }
+
+
 def _as_text(value) -> str:
     if value is None:
         return ""
@@ -335,8 +417,9 @@ def run_guarded_ai(facts: dict, policy, *, caller=None, timeout: float | None = 
     quality_fingerprint = hashlib.sha256(
         json.dumps(quality_payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
     ).hexdigest()
+    effective_model = _effective_rebound_model()
     lineage = {
-        "model": ANTHROPIC_MODEL,
+        "model": effective_model,
         "input_fingerprint": fingerprint,
         "input_quality_status": quality_payload.get("status"),
         "input_quality_fingerprint": quality_fingerprint,
@@ -348,7 +431,7 @@ def run_guarded_ai(facts: dict, policy, *, caller=None, timeout: float | None = 
         input_fingerprint=fingerprint,
         quality_fingerprint=quality_fingerprint,
         publication_mode=active.mode,
-        model=ANTHROPIC_MODEL,
+        model=effective_model,
     )
     if not active.allow_ai:
         return _stage({"status": "skipped", "reason": "发布策略禁止 AI", "output": None, "lineage": lineage})
@@ -356,9 +439,18 @@ def run_guarded_ai(facts: dict, policy, *, caller=None, timeout: float | None = 
     diagnostics = {}
     try:
         if caller is None:
-            raw, diagnostics = generate_ai_rebound(
-                payload["facts"], timeout=timeout, return_diagnostics=True,
-            )
+            if ai_enabled():
+                raw, diagnostics = generate_ai_rebound(
+                    payload["facts"], timeout=timeout, return_diagnostics=True,
+                )
+            elif _gemini_rebound_ready():
+                raw, diagnostics = _call_gemini_rebound(
+                    payload["facts"], publication_mode=active.mode, timeout=timeout,
+                )
+            else:
+                raw, diagnostics = generate_ai_rebound(
+                    payload["facts"], timeout=timeout, return_diagnostics=True,
+                )
         else:
             raw = caller(payload)
     except Exception as exc:
@@ -369,6 +461,8 @@ def run_guarded_ai(facts: dict, policy, *, caller=None, timeout: float | None = 
         return _stage({"status": "failed", "reason": reason, "output": None, "lineage": lineage})
 
     if diagnostics:
+        if diagnostics.get("model"):
+            lineage["model"] = diagnostics["model"]
         for key in ("attempt_count", "http_status", "elapsed_seconds", "budget_exhausted"):
             value = diagnostics.get(key)
             if value is not None:
@@ -498,24 +592,33 @@ def _compact_facts_for_prompt(facts: dict) -> dict:
     return compacted
 
 
-def _build_prompt(facts: dict) -> str:
+def _build_prompt(facts: dict, *, publication_mode: str = "decision") -> str:
     """把结构化事实拼成给 AI 的指令。事实以 JSON 传入, 保证 AI 不臆造数据。"""
+    mode_note = ""
+    if publication_mode != "decision":
+        mode_note = (
+            "重要约束: 当前处于观察模式(非决策模式), `observations`、`conditions`、`risks` "
+            "必须保持纯客观事实归纳与结构描述, 严禁出现任何操作/仓位/概率词汇"
+            "(如买入、卖出、加仓、减仓、空仓、建仓、止损、止盈、可追、回避、跟随、建议、胜率、概率等), "
+            "`decision` 字段必须输出空字符串 \"\"。\n\n"
+        )
     return (
         "你是一名资深 A 股游资打板复盘师。下面是今日收盘后由量化规则引擎算出的"
         "**客观事实数据**(JSON),这些硬数据(涨跌家数、各主线涨停数、连板高度)"
         "是既定事实,你**不得修改或臆造**,只能在此基础上做研判。\n\n"
         f"```json\n{json.dumps(facts, ensure_ascii=False, indent=2)}\n```\n\n"
         "请遵循用户既有的交易分类框架:\n"
-        "- 主动反弹(可追): 资金持续主动流入、有梯队支撑的主线。\n"
-        "- 跟随反弹(减亏离场): 当日有涨停但近期不持续、无梯队支撑。\n"
-        "- 高度断层(回避追高): 龙头孤悬、中间连板缺档,退潮期特征。\n\n"
+        "- 主动反弹(资金主攻方向): 资金持续主动流入、有梯队支撑的主线。\n"
+        "- 跟随反弹(弱势套利方向): 当日有涨停但近期不持续、无梯队支撑。\n"
+        "- 高度断层(结构断档风险): 龙头孤悬、中间连板缺档,退潮期特征。\n\n"
         "在按此框架研判的同时,请**自行进化**给出规则没有覆盖的独立洞察"
-        "(例如:主线间的轮动/接力关系、情绪拐点信号、明日重点跟踪对象、"
+        "(例如:主线间的轮动/接力关系、情绪拐点信号、明日重点观察维度、"
         "规则可能误判之处)。语气专业、干练,有交易语感,不说套话废话。\n\n"
+        f"{mode_note}"
         "严格只输出如下 JSON(不要 markdown 代码块、不要多余文字):\n"
         "{\n"
         '  "facts": ["只复述输入中对判断有帮助的客观事实"],\n'
-        '  "observations": ["主动主线、跟随盘、轮动或情绪变化的观察"],\n'
+        '  "observations": ["主动主线、非持续涨停盘面、轮动或情绪变化的观察"],\n'
         '  "conditions": ["明日需要验证的条件,没有则为空数组"],\n'
         '  "risks": ["梯队断层、数据不足或持续性风险,没有则为空数组"],\n'
         '  "decision": "一句话落地建议; 若发布策略不允许动作则写空字符串"\n'
@@ -729,7 +832,7 @@ def _parse_json(text: str) -> dict | None:
     return None
 
 
-_SECRET_RE = re.compile(r"sk-[A-Za-z0-9_\-]{6,}")
+_SECRET_RE = re.compile(r"(?:sk-|AQ\.)[A-Za-z0-9_\-]{6,}")
 
 
 def scrub_secrets(text) -> str:

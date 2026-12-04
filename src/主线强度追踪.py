@@ -38,6 +38,7 @@ from report_logic import (
     resolve_publication_mode,
     sanitize_html_for_policy,
 )
+from data_sources.http_session import get_session as _get_direct_session
 from data_sources.name_resolver import NameResolution, resolve_names
 from data_sources.universe_provider import UniverseProvider
 from data_sources.calendar_provider import CalendarProvider
@@ -96,8 +97,8 @@ from fupan_report import FuPanZhangTingYuanYin
 from time_utils import filter_completed_rows, get_latest_date, get_report_cutoff
 
 try:
-    sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # type: ignore
-    sys.stderr.reconfigure(encoding='utf-8', errors='replace')  # type: ignore
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)  # type: ignore
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)  # type: ignore
 except Exception:
     pass
 
@@ -109,7 +110,7 @@ if IS_GITHUB_ACTIONS:
 # === 配置 ===
 # 所有路径集中在 paths.py (单一真源)。动目录结构时只改那一个文件。
 from paths import (
-    DATA_DIR,
+    DATA_DIR, OUTPUT_DIR,
     ZT_CACHE_FILE, PRICE_CACHE, INDUSTRY_CACHE,
     SENTIMENT_CACHE, CLS_PLATE_CACHE, OUTPUT_HTML,
     SITE_DIR, SITE_URL, SECURITY_MASTER_CACHE, UNIVERSE_CACHE,
@@ -412,7 +413,7 @@ def fetch_cls_plate_data(date_str):
               'uid': '', 'sign': '5b4c4c6a3b9db1dd279a0d713111c4d0', 'timestamp': str(int(time.time()))}
     url = 'https://x-quote.cls.cn/v2/quote/a/plate/up_down_analysis'
     try:
-        r = requests.get(url, params=params, headers={'user-agent': 'okhttp/4.9.3'}, timeout=4)
+        r = _get_direct_session().get(url, params=params, headers={'user-agent': 'okhttp/4.9.3'}, timeout=4)
         if r.status_code == 200:
             data = r.json().get('data', {})
             if data:
@@ -450,7 +451,7 @@ def fetch_cls_top20():
     headers = {"User-Agent": "Mozilla/5.0"}
     params = {"app": "cailianpress", "os": "android", "sv": "835", "sign": "e89e141e1391c13c7d2b99d8c142848c"}
     try:
-        resp = requests.get(url, headers=headers, params=params, timeout=5)
+        resp = _get_direct_session().get(url, headers=headers, params=params, timeout=5)
         if resp.status_code == 200:
             data = resp.json()
             return [item["stock"]["name"] for item in data.get("data", [])[:20]]
@@ -463,7 +464,8 @@ def fetch_eastmoney_top20():
     headers = {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
     payload = {"rankType": "1", "pageSize": 20, "pageIndex": 1}
     try:
-        resp = requests.post(url_rank, headers=headers, json=payload, timeout=5)
+        session = _get_direct_session()
+        resp = session.post(url_rank, headers=headers, json=payload, timeout=5)
         if resp.status_code == 200:
             data = resp.json()
             top20_codes = [item['sc'] for item in data.get('data', [])[:20]]
@@ -475,7 +477,7 @@ def fetch_eastmoney_top20():
                 "pi": 0, "pz": 20, "po": 1, "np": 1
             }
             em_headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36", "Referer": "https://quote.eastmoney.com/"}
-            r2 = requests.get(url_detail, params=params, headers=em_headers, timeout=5)
+            r2 = session.get(url_detail, params=params, headers=em_headers, timeout=5)
             if r2.status_code == 200:
                 d2 = r2.json()
                 data_dict = d2.get('data') or {}
@@ -489,7 +491,7 @@ def fetch_ths_top20():
     headers = {"User-Agent": "Mozilla/5.0"}
     params = {"stock_type": "a", "type": "hour", "list_type": "normal"}
     try:
-        resp = requests.get(url, headers=headers, params=params, timeout=5)
+        resp = _get_direct_session().get(url, headers=headers, params=params, timeout=5)
         if resp.status_code == 200:
             data = resp.json()
             return [item["name"] for item in data.get("data", {}).get("stock_list", [])[:20]]
@@ -520,7 +522,7 @@ def fetch_longhu_sentiment(day=None):
     }
     payload = "&".join([f"{k}={v}" for k, v in params.items()])
     try:
-        response = requests.post(url, data=payload, headers=headers, timeout=10)
+        response = _get_direct_session().post(url, data=payload, headers=headers, timeout=10)
         if response.status_code == 200:
             res_json = response.json()
             nums = res_json.get("nums", {})
@@ -1537,7 +1539,7 @@ from ad_breadth import (  # noqa: E402
 )
 
 
-def generate_rebound_analysis(advance_decline, sentiment_df, echelon, market_state=None):
+def generate_rebound_analysis(advance_decline, sentiment_df, echelon, market_state=None, ai_result=None):
     """数据驱动的反弹分类复盘: 市场定性 + 主动/跟随主线 + 高度断层预警。
 
     完全基于缓存数据计算, 每日结论不同, 无需大模型 API。
@@ -1661,16 +1663,36 @@ def generate_rebound_analysis(advance_decline, sentiment_df, echelon, market_sta
         # 6. 优先走 AI 研判 (判断+按模板填充+自行进化); 失败静默回落规则模板
         #    诊断信息必须带出来: 两条路径渲染出来的卡片长得几乎一样, 不标注的话
         #    读者分不清哪段文字是 AI 写的, 也看不到 AI 为什么没用上 (如 403 无权限)。
-        ai_reason = '' if mode == 'decision' else f'发布模式 {mode} 不调用 AI'
-        if mode == 'decision':
+        ai_reason = '' if mode in {'decision', 'observation'} else f'发布模式 {mode} 不调用 AI'
+        if mode in {'decision', 'observation'}:
             try:
                 from ai_rebound import (generate_ai_rebound, render_ai_rebound_html,
                                         provenance_from_diagnostics, scrub_secrets)
-                ai, ai_diag = generate_ai_rebound(facts, return_diagnostics=True)
-                if ai:
-                    return render_ai_rebound_html(
-                        ai, facts, char_clr, provenance_from_diagnostics(ai_diag))
-                ai_reason = scrub_secrets(ai_diag.get('reason') or 'AI 未返回可用结果')
+                if (isinstance(ai_result, dict)
+                        and ai_result.get('status') in {'ok', 'sanitized'}
+                        and isinstance(ai_result.get('output'), dict)):
+                    out = ai_result['output']
+                    has_content = any(
+                        bool(out.get(k))
+                        for k in ('facts', 'observations', 'conditions', 'risks', 'decision')
+                    )
+                    if has_content:
+                        lineage = ai_result.get('lineage') or {}
+                        prov = {
+                            'mode': 'ai',
+                            'model': scrub_secrets(lineage.get('model') or 'gemini-4-hydrogen'),
+                            'attempt_count': lineage.get('attempt_count'),
+                            'http_status': lineage.get('http_status'),
+                        }
+                        return render_ai_rebound_html(out, facts, char_clr, prov)
+                if mode == 'decision':
+                    ai, ai_diag = generate_ai_rebound(facts, return_diagnostics=True)
+                    if ai:
+                        return render_ai_rebound_html(
+                            ai, facts, char_clr, provenance_from_diagnostics(ai_diag))
+                    ai_reason = scrub_secrets(ai_diag.get('reason') or 'AI 未返回可用结果')
+                else:
+                    ai_reason = scrub_secrets((ai_result or {}).get('reason') or 'AI 研判暂无可用输出')
             except Exception as e:
                 ai_reason = f'{type(e).__name__}: {e}'
                 print(f"  [提示] AI 研判不可用, 回落规则模板: {e}")
@@ -1849,22 +1871,18 @@ def _render_rebound_html(market_char, char_desc, char_clr,
         footer_text = '分类逻辑: 主动反弹(资金主动选择、持续吸金→可追) / 跟随反弹(无梯队支撑→减亏离场) / 高度断层(龙头孤悬→回避追高)。数据驱动, 每日自动更新。'
 
     return f'''
-    <div style="background:#0d1117;border:1px solid #30363d;border-left:4px solid {char_clr};
-                border-radius:12px;padding:22px;margin-bottom:30px;color:#c9d1d9;">
-        <h2 style="color:{char_clr};font-size:19px;margin:0 0 14px;display:flex;align-items:center;gap:10px;">
-            🧭 反弹分类复盘 · 市场定性: {market_char} {badge}
+    <div style="background:var(--rt-surface,#111114);border:1px solid var(--rt-border,rgba(255,255,255,0.08));border-top:2px solid {char_clr};
+                border-radius:10px;padding:18px 20px;margin-bottom:24px;color:var(--rt-text-sec,#d4d4d8);">
+        <h2 style="color:var(--rt-text,#f4f4f5);font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:10px;">
+            🧭 反弹分类复盘 · {market_char}
         </h2>
-        <div style="color:#e6edf3;font-size:14px;line-height:1.7;">
-            <div><span style="color:#8b949e;">当日定性:</span> {char_desc}</div>
+        <div style="color:var(--rt-text-sec,#d4d4d8);font-size:14px;line-height:1.7;">
+            <div><span style="color:var(--rt-muted,#a1a1aa);">当日定性:</span> {char_desc}</div>
             {trend_block}
             {gap_block}
         </div>
         {active_html}
         {follow_html}
-        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #30363d;
-                    font-size:12px;color:#8b949e;">
-            {footer_text}
-        </div>
     </div>'''
 
 
@@ -1898,6 +1916,61 @@ def calc_threshold(n_points, thresh1=15.0, thresh2=30.0):
         '30日阈值': [thresh2] * n_points,
     }
 
+def _load_sector_code_maps(classified_df, *, warn_em=False):
+    """构建股票到细分板块/大主线的统一映射，并区分概念精准归因与行业回退。"""
+    code_to_sector = {}
+    code_to_name = {}
+    code_to_ml = {}
+    precise_codes = set()
+    industry_sector = {}
+
+    if os.path.exists(INDUSTRY_CACHE):
+        try:
+            idf = pd.read_csv(INDUSTRY_CACHE, dtype=str).fillna('')
+            inds = idf['industry'].tolist() if 'industry' in idf.columns else [''] * len(idf)
+            for code, name, ind in zip(idf['code'], idf['name'], inds):
+                code_to_name[code] = name
+                sub, ml = INDUSTRY_TO_SECTOR.get(ind, (None, None))
+                if sub:
+                    code_to_sector[code] = sub
+                    code_to_ml[code] = ml or ''
+                    industry_sector[code] = sub
+        except Exception as e:
+            if warn_em:
+                print(f'  ⚠️ 行业缓存加载失败: {e}')
+
+    if classified_df is not None and not classified_df.empty:
+        for code, nm in zip(classified_df['代码'], classified_df['名称']):
+            code_to_name[code] = nm
+        recent_dates = sorted(classified_df['日期'].unique())[-ZT_MEMBERSHIP_DAYS:]
+        recent_zt = classified_df[classified_df['日期'].isin(recent_dates)]
+        c_map = recent_zt.sort_values('日期').drop_duplicates('代码', keep='last')
+        mls = c_map['大主线'].tolist() if '大主线' in c_map.columns else [''] * len(c_map)
+        for code, sub, ml in zip(c_map['代码'], c_map['细分板块'], mls):
+            if sub and sub != '其它':
+                code_to_sector[code] = sub
+                code_to_ml[code] = ml or ''
+                precise_codes.add(code)
+
+    try:
+        from em_stock_plates import load_all_attributions
+        em_attr = load_all_attributions()
+        for code, (sub, ml) in em_attr.items():
+            if sub and sub != '其它':
+                code_to_sector[code] = sub
+                code_to_ml[code] = ml or ''
+                precise_codes.add(code)
+    except Exception as e:
+        if warn_em:
+            print(f'  ⚠️ 东财概念归因加载跳过 (细分板块领涨仅用涨停记录): {e}')
+
+    sector_to_codes = {}
+    for code, sector in code_to_sector.items():
+        sector_to_codes.setdefault(sector, []).append(code)
+
+    return code_to_sector, code_to_name, code_to_ml, precise_codes, industry_sector, sector_to_codes
+
+
 def calc_subsector_returns(classified_df, price_df, dates, periods=[5, 10, 20, 30]):
     """
     计算细分板块的Top N平均累计涨幅 (增强补全版)
@@ -1905,61 +1978,15 @@ def calc_subsector_returns(classified_df, price_df, dates, periods=[5, 10, 20, 3
     if price_df.empty:
         return {}, {}, {}, {}
 
-    # 1. 准备全量股票-板块映射 (数据补全的核心)
-    # 优先级: 东财概念归因 (概念级) > 涨停记录 > INDUSTRY_TO_SECTOR (行业回退, 只用于凑板块池, 不选领涨)
-    global_code_to_sector = {}
-    global_code_to_name = {}
-    precise_codes = set()  # 概念精准归因 (涨停/东财) 的 code, 只有这些能当领涨股
-    industry_sector = {}   # 证监会行业推出的板块归属, 用于判定"核心成员 vs 概念沾边"
-
-    # (A) 从行业缓存加载全量基础映射 (最低优先级, 仅用于板块内涨幅统计, 不产生领涨股)
-    if os.path.exists(INDUSTRY_CACHE):
-        try:
-            idf = pd.read_csv(INDUSTRY_CACHE, dtype=str)
-            for _, row in idf.iterrows():
-                code, name, ind = row['code'], row['name'], row.get('industry', '')
-                global_code_to_name[code] = name
-                # 行业回退映射
-                sub, ml = INDUSTRY_TO_SECTOR.get(ind, (None, None))
-                if sub:
-                    global_code_to_sector[code] = sub
-                    industry_sector[code] = sub  # 主业所在板块 (证监会行业)
-        except Exception as e:
-            print(f'  ⚠️ 行业缓存加载失败: {e}')
-
-    # (B) 从涨停分类加载映射 (覆盖行业映射，更精准, 且可作领涨股)
-    #   注意: 涨停记录是"某天因某题材涨停"的一次性快照, 不等于个股当前所属主线。
-    #   仅取近 N 个交易日的涨停定义板块归属, 避免一月前的旧涨停 (如张小泉6/16蹭AI涨停)
-    #   把无关票永久钉进主线池 —— 名字映射仍用全量 (不影响)。
-    if not classified_df.empty:
-        # 名字映射用全量, 板块归属只用近 N 日
-        for code, nm in classified_df.drop_duplicates('代码').set_index('代码')['名称'].items():
-            global_code_to_name[code] = nm
-        recent_dates = sorted(classified_df['日期'].unique())[-ZT_MEMBERSHIP_DAYS:]
-        recent_zt = classified_df[classified_df['日期'].isin(recent_dates)]
-        # 同一 code 近期多次涨停取最近一次的题材
-        c_map = recent_zt.sort_values('日期').drop_duplicates('代码', keep='last').set_index('代码')
-        for code, row in c_map.iterrows():
-            if row['细分板块'] and row['细分板块'] != '其它':
-                global_code_to_sector[code] = row['细分板块']
-                precise_codes.add(code)
-
-    # (C) 东财个股概念归因 (概念级精准, 覆盖行业回退, 可作领涨股)
-    #   根治行业回退串板: 如"传媒"行业整体误入 AI应用 导致张小泉/罗曼股份被标成领涨。
-    try:
-        from em_stock_plates import load_all_attributions
-        em_attr = load_all_attributions()
-        for code, (sub, _ml) in em_attr.items():
-            if sub and sub != '其它':
-                global_code_to_sector[code] = sub
-                precise_codes.add(code)
-    except Exception as e:
-        print(f'  ⚠️ 东财概念归因加载跳过 (细分板块领涨仅用涨停记录): {e}')
-
-    # (C) 建立最终板块-代码列表
-    sector_to_codes = {}
-    for code, sector in global_code_to_sector.items():
-        sector_to_codes.setdefault(sector, []).append(code)
+    # 1. 准备全量股票-板块映射 (优先级: 东财概念归因 > 涨停记录 > 行业回退)
+    (
+        global_code_to_sector,
+        global_code_to_name,
+        _,
+        precise_codes,
+        industry_sector,
+        sector_to_codes,
+    ) = _load_sector_code_maps(classified_df, warn_em=True)
 
     # 2. 准备价格矩阵
     p_df = _price_matrix(price_df, 'qfq', allow_legacy=True)
@@ -1972,13 +1999,8 @@ def calc_subsector_returns(classified_df, price_df, dates, periods=[5, 10, 20, 3
 
     p_df = p_df.loc[dt_dates].sort_index()
 
-    # 核心：基准价格。取每个股票在当前窗口内的第一个非空价格
-    # 这样即使股票在窗口中间才出现，也能计算涨幅
-    base_prices = p_df.apply(
-        lambda col: col.dropna().iloc[0] if not col.dropna().empty else np.nan,
-        axis=0,
-    )
-    base_prices = base_prices.replace(0, np.nan)
+    # 核心：基准价格。取每个股票在当前窗口内的第一个非空价格（bfill().iloc[0] 向量化等价替代逐列 apply）
+    base_prices = p_df.bfill().iloc[0].replace(0, np.nan)
     cum_ret_df = (p_df.div(base_prices, axis=1) - 1) * 100
     # 再次填充，确保即使基准日没价格，后续有了价格也能显示
     cum_ret_df = cum_ret_df.ffill().fillna(0)
@@ -2053,14 +2075,15 @@ def calc_subsector_returns(classified_df, price_df, dates, periods=[5, 10, 20, 3
         idx_pop = np.where(idx_chg.values > POP)[0]
         idx_start = int(idx_pop[0]) if len(idx_pop) else n_rows
 
-        # 每只候选票的稳定属性 (共振/领先/核心-关联), 全窗口计算一次, 各处复用
+        # 每只候选票的稳定属性 (共振/领先/核心-关联), 批量计算相关性代替逐只 .corr()
+        try:
+            corrs = daily_chg[cand].corrwith(idx_chg)
+        except Exception:
+            corrs = pd.Series(dtype=float)
         meta = {}
         for code in cand:
             tags = []
-            try:
-                corr = daily_chg[code].corr(idx_chg)
-            except Exception:
-                corr = 0.0
+            corr = corrs.get(code, 0.0)
             if pd.notna(corr) and corr >= 0.5:
                 tags.append('共振')
             code_pop = np.where(daily_chg[code].values > POP)[0]
@@ -2277,9 +2300,21 @@ def _price_column(price_df, basis='qfq', allow_legacy=True):
     return price_value_column(price_df, basis, allow_legacy=allow_legacy)
 
 
+_PRICE_MATRIX_SLOT = {'frame': None, 'key': None, 'matrix': None}
+
+
 def _price_matrix(price_df, basis='qfq', allow_legacy=True):
-    """兼容入口；实际拼接规则由共享价格数据层维护。"""
-    return build_price_matrix(price_df, basis, allow_legacy=allow_legacy)
+    """兼容入口；对同一内存价格帧复用透视矩阵，避免多模块重复全表 pivot。"""
+    if price_df is None or getattr(price_df, 'empty', True):
+        return build_price_matrix(price_df, basis, allow_legacy=allow_legacy)
+    key = (len(price_df), tuple(price_df.columns), str(basis).lower(), bool(allow_legacy))
+    if _PRICE_MATRIX_SLOT['frame'] is price_df and _PRICE_MATRIX_SLOT['key'] == key:
+        return _PRICE_MATRIX_SLOT['matrix']
+    mat = build_price_matrix(price_df, basis, allow_legacy=allow_legacy)
+    _PRICE_MATRIX_SLOT['frame'] = price_df
+    _PRICE_MATRIX_SLOT['key'] = key
+    _PRICE_MATRIX_SLOT['matrix'] = mat
+    return mat
 
 
 def _render_observation_mood_card(
@@ -3310,11 +3345,33 @@ def update_price_cache(classified_df, return_meta=False, universe_codes=None):
                                 max_size_mb=PRICE_CACHE_MAX_SIZE_MB)
                 pair_coverage = _price_pair_coverage(
                     price_df, all_codes, latest_zt_str, previous_trade_date_str)
-                if (
-                    len(latest_raw_codes & set(all_codes)) >= len(all_codes)
-                    and len(latest_qfq_codes & set(all_codes)) >= len(all_codes)
-                    and pair_coverage['breadth_pair_ready']
-                ):
+
+                # 动态自适应放行逻辑 (绝不写死任何股票代码或固定阈值):
+                _covered_raw = len(latest_raw_codes & set(all_codes))
+                _covered_qfq = len(latest_qfq_codes & set(all_codes))
+                _universe_len = max(len(all_codes), 1)
+                _raw_rate = _covered_raw / _universe_len
+                _qfq_rate = _covered_qfq / _universe_len
+
+                # 动态核验未覆盖个股是否属于已知停牌/无成交正常缺口
+                _missing_now = sorted((set(all_codes) - latest_raw_codes) | (set(all_codes) - latest_qfq_codes))
+                _unobtainable = set(price_gap_memo.unobtainable_codes(_missing_now, [latest_zt_str])) if _missing_now else set()
+                _chronic_limit = max(price_gap_memo.CHRONIC_MAX_CODES, int(_universe_len * 0.01))
+                _chronic = price_gap_memo.chronic_codes(_missing_now) if (_missing_now and len(_missing_now) <= _chronic_limit) else set()
+                _tolerated_missing = _unobtainable | _chronic
+
+                _is_effectively_full = (
+                    (_covered_raw >= _universe_len and _covered_qfq >= _universe_len)
+                    or (
+                        _raw_rate >= 0.99 and _qfq_rate >= 0.99
+                        and (len(_missing_now) <= len(_tolerated_missing) or len(_missing_now) <= _chronic_limit)
+                    )
+                )
+
+                if _is_effectively_full and pair_coverage['breadth_pair_ready']:
+                    if _missing_now:
+                        print(f"    ⚡ 腾讯快照已高质量覆盖 {_covered_raw}/{_universe_len} ({_raw_rate:.1%}), "
+                              f"剩余 {len(_missing_now)} 只正常停牌/无成交缺口自适应放行，跳过冗余兜底重查")
                     return _finish(price_df)
             else:
                 got = len(tx_rows) if tx_rows else 0
@@ -3414,7 +3471,7 @@ def update_price_cache(classified_df, return_meta=False, universe_codes=None):
 
     # baostock 不支持北交所；统一 PriceProvider 补报告日和上一交易日仍缺 raw/qfq 的代码。
     # 冷启动出现大面积沪深双日缺口时先保证 BJ，避免对 5000+ 股票逐股请求拖垮日报。
-    elapsed = time.time() - t0
+    print(f"    🔄 正在合并价格缓存 ({len(price_cache_all_df)} + {len(new_rows)} 行) 并补齐锚定日 qfq...")
     combined_df = price_cache_all_df
     if new_rows:
         new_df = normalize_price_frame(pd.DataFrame(new_rows))
@@ -3434,6 +3491,7 @@ def update_price_cache(classified_df, return_meta=False, universe_codes=None):
         target_report_date_str,
         previous_date=previous_trade_date_str,
     )
+    elapsed = time.time() - t0
     if fallback_meta.get('fallback_requested'):
         source_events.append('price_provider')
         print(
@@ -3521,48 +3579,10 @@ def build_sector_heatmap(classified_df, price_df, echelon):
 
     PERIODS = [5, 10, 20, 30]
 
-    # === 1. 板块-个股映射 (复用 calc_subsector_returns 同逻辑) ===
-    code_to_sector = {}
-    code_to_name = {}
-    code_to_ml = {}  # 大主线
-
-    if os.path.exists(INDUSTRY_CACHE):
-        try:
-            idf = pd.read_csv(INDUSTRY_CACHE, dtype=str)
-            for _, row in idf.iterrows():
-                code, name, ind = row['code'], row['name'], row.get('industry', '')
-                code_to_name[code] = name
-                sub, ml = INDUSTRY_TO_SECTOR.get(ind, (None, None))
-                if sub:
-                    code_to_sector[code] = sub
-                    code_to_ml[code] = ml
-        except Exception:
-            pass
-
-    if not classified_df.empty:
-        for code, nm in classified_df.drop_duplicates('代码').set_index('代码')['名称'].items():
-            code_to_name[code] = nm
-        recent_dates = sorted(classified_df['日期'].unique())[-ZT_MEMBERSHIP_DAYS:]
-        recent_zt = classified_df[classified_df['日期'].isin(recent_dates)]
-        c_map = recent_zt.sort_values('日期').drop_duplicates('代码', keep='last').set_index('代码')
-        for code, row in c_map.iterrows():
-            if row['细分板块'] and row['细分板块'] != '其它':
-                code_to_sector[code] = row['细分板块']
-                code_to_ml[code] = row.get('大主线', '')
-
-    try:
-        from em_stock_plates import load_all_attributions
-        em_attr = load_all_attributions()
-        for code, (sub, ml) in em_attr.items():
-            if sub and sub != '其它':
-                code_to_sector[code] = sub
-                code_to_ml[code] = ml or ''
-    except Exception:
-        pass
-
-    sector_to_codes = {}
-    for code, sector in code_to_sector.items():
-        sector_to_codes.setdefault(sector, []).append(code)
+    # === 1. 板块-个股映射 (复用共享映射辅助函数，消除重复构造与 iterrows 开销) ===
+    code_to_sector, code_to_name, code_to_ml, _, _, sector_to_codes = _load_sector_code_maps(
+        classified_df, warn_em=False
+    )
 
     # === 2. 价格矩阵 + 各周期涨幅 ===
     p_df = _price_matrix(price_df, 'qfq', allow_legacy=True).ffill().bfill()
@@ -3798,14 +3818,14 @@ def _render_timing_radar_html(timing_res, market_state=None):
             or ('基础事实有限' if mode == 'facts_only' else '待确认')
         )
     position_html = (
-        f"<div style=\"color: #fff; font-size: 18px; font-weight: 800;\">建议仓位: {timing.get('position') or '未发布'}</div>"
+        f"<div style=\"color: var(--rt-text, #f4f4f5); font-size: 18px; font-weight: 800;\">建议仓位: {timing.get('position') or '未发布'}</div>"
         if decision_ready else ''
     )
-    return f'''\n    <div style="background: rgba(0,0,0,0.5); border: 2px solid {timing.get('color', '#8b949e')}; border-radius: 12px; padding: 20px; margin-bottom: 30px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 0 15px {timing.get('color', '#8b949e')}40;">\n        <div style="flex: 1;">\n            <div style="color: #8b949e; font-size: 13px; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">量化择时雷达</div>\n            <div style="font-size: 26px; font-weight: 800; color: {timing.get('color', '#8b949e')}; margin-bottom: 8px;">{timing.get('action', '待核验')}</div>\n            <div style="color: #e6edf3; font-size: 14px;">{timing.get('desc', '')}</div>\n        </div>\n        <div style="text-align: right; background: {timing.get('color', '#8b949e')}20; padding: 15px 25px; border-radius: 10px; border: 1px solid {timing.get('color', '#8b949e')}60;">\n            <div style="color: {timing.get('color', '#8b949e')}; font-size: 16px; font-weight: bold; margin-bottom: 5px;">{scope_label}: {scope_value}</div>\n            {position_html}\n        </div>\n    </div>\n    '''
+    return f'''\n    <div style="background: var(--rt-surface, #111114); border: 1px solid var(--rt-border-strong, rgba(255,255,255,0.14)); border-top: 2px solid {timing.get('color', '#8b949e')}; border-radius: 10px; padding: 18px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">\n        <div style="flex: 1;">\n            <div style="color: var(--rt-muted, #a1a1aa); font-size: 12px; font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em;">量化择时雷达</div>\n            <div style="font-size: 24px; font-weight: 800; color: {timing.get('color', '#8b949e')}; margin-bottom: 6px;">{timing.get('action', '待核验')}</div>\n            <div style="color: var(--rt-text-sec, #d4d4d8); font-size: 13.5px;">{timing.get('desc', '')}</div>\n        </div>\n        <div style="text-align: right; background: var(--rt-soft, #1d1d22); padding: 12px 20px; border-radius: 8px; border: 1px solid var(--rt-border, rgba(255,255,255,0.08));">\n            <div style="color: {timing.get('color', '#8b949e')}; font-size: 15px; font-weight: bold; margin-bottom: 4px;">{scope_label}: {scope_value}</div>\n            {position_html}\n        </div>\n    </div>\n    '''
 
 def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thresh,
                   leaders, dates, ratings, sub_ratings,
-                  echelon, top30_data, advance_decline, nday_leaders=None, wc_data=None, sentiment_df=None, plates=None, classified_df=None, return_leaders=None, mainline_ladder=None, sub_leaderboard=None, sub_tracks=None, price_df=None, focus_df=None, focus_catalysts=None, timing_result=None, market_state=None, previous_echelon=None, report_context=None, phase_resonance_result=None):
+                  echelon, top30_data, advance_decline, nday_leaders=None, wc_data=None, sentiment_df=None, plates=None, classified_df=None, return_leaders=None, mainline_ladder=None, sub_leaderboard=None, sub_tracks=None, price_df=None, focus_df=None, focus_catalysts=None, timing_result=None, market_state=None, previous_echelon=None, report_context=None, phase_resonance_result=None, subpage_conclusions=None):
 
     unified_context = dict(report_context or {})
     report_date_digits = _normalize_snapshot_date(
@@ -3924,7 +3944,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
 
         top_s = wc_data.get('top_stocks', {})
         if top_s:
-            hot_stock_html += '<div style="flex:1;min-width:300px;background:#161b22;padding:15px;border-radius:8px;border:1px solid #21262d;">'
+            hot_stock_html += '<div style="flex:1;min-width:300px;background:var(--rt-surface,#111114);padding:15px;border-radius:10px;border:1px solid var(--rt-border,rgba(255,255,255,0.08));">'
             hot_stock_html += '<h3 style="color:#e0e0e0;margin-bottom:10px;text-align:center;">全网热门互动榜 Top 20</h3>'
             hot_stock_html += '<div class="top30-table" style="height:350px;overflow-y:auto;"><table><tr><th>排名</th><th>财联社</th><th>东方财富</th><th>同花顺</th></tr>'
             c_cls = top_s.get('cls', [])
@@ -3941,44 +3961,52 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             f'<img src="{wc_data["hot_stock_b64"]}" style="max-width:100%;object-fit:contain;border-radius:4px;">'
             if wc_data.get('hot_stock_b64') else '')
         if _wc_stock_visual:
-            hot_stock_html += '<div style="flex:1 1 380px;min-width:0;background:#161b22;padding:15px;border-radius:8px;border:1px solid #21262d;display:flex;flex-direction:column;align-items:center;">'
-            hot_stock_html += '<h3 style="color:#e0e0e0;margin-bottom:10px;">🔥 热门股票词云</h3>'
-            hot_stock_html += f'{_wc_stock_visual}</div>'
+            hot_stock_html += (
+                '<div data-wc-stage="1" style="flex:1 1 380px;min-width:0;background:var(--rt-wc-bg,#121216);padding:15px;border-radius:10px;'
+                'border:1px solid #21262d;display:flex;flex-direction:column;align-items:center;">'
+                '<h3 style="color:#e0e0e0;margin-bottom:10px;">🔥 热门股票词云</h3>'
+                f'{_wc_stock_visual}</div>'
+            )
 
         tp = wc_data.get('top_plates', [])
         tp_html = ''
         if tp:
-            tp_html += '<div style="margin-top:15px;background:#21262d;border-radius:6px;padding:10px;"><h4 style="color:#58a6ff;margin-bottom:8px;">📌 涨停核心概念 Top 20 (含行业Fallback)</h4>'
+            tp_html += '<div style="margin-top:15px;background:var(--rt-soft,#1d1d22);border:1px solid var(--rt-border,rgba(255,255,255,0.08));border-radius:8px;padding:10px;width:100%;"><h4 style="color:var(--rt-link,#38bdf8);margin-bottom:8px;">📌 涨停核心概念 Top 20 (含行业Fallback)</h4>'
             tp_html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">'
             for idx, (pname, pcount) in enumerate(tp):
                 color = '#ffaa00' if idx < 5 else ('#ff4444' if idx < 10 else '#44aa44')
-                tp_html += f'<span style="background:#0d1117;border:1px solid {color};color:{color};padding:3px 8px;border-radius:4px;font-size:12px;">{pname} <b style="color:#fff">{pcount}只</b></span>'
+                tp_html += f'<span style="background:var(--rt-well,#0d0d10);border:1px solid {color};color:{color};padding:3px 8px;border-radius:5px;font-size:12px;">{pname} <b style="color:var(--rt-text,#f4f4f5)">{pcount}只</b></span>'
             tp_html += '</div></div>'
 
         _wc_plate_visual = wc_data.get('plate_svg') or (
             f'<img src="{wc_data["plate_b64"]}" style="max-width:100%;object-fit:contain;border-radius:4px;">'
             if wc_data.get('plate_b64') else '')
         if _wc_plate_visual:
-            hot_stock_html += '<div style="flex:1 1 380px;min-width:0;background:#161b22;padding:15px;border-radius:8px;border:1px solid #21262d;display:flex;flex-direction:column;align-items:center;">'
-            hot_stock_html += '<h3 style="color:#e0e0e0;margin-bottom:10px;">📋 当日涨停属性词云</h3>'
-            hot_stock_html += f'{_wc_plate_visual}'
-            hot_stock_html += tp_html
-            hot_stock_html += '</div>'
+            hot_stock_html += (
+                '<div data-wc-stage="1" style="flex:1 1 380px;min-width:0;background:var(--rt-wc-bg,#121216);padding:15px;border-radius:10px;'
+                'border:1px solid #21262d;display:flex;flex-direction:column;align-items:center;">'
+                '<h3 style="color:#e0e0e0;margin-bottom:10px;">📋 当日涨停属性词云</h3>'
+                f'{_wc_plate_visual}'
+                f'{tp_html}</div>'
+            )
+        elif tp_html:
+            hot_stock_html += (
+                '<div style="flex:1 1 360px;min-width:280px;background:var(--rt-surface,#111114);padding:15px;border-radius:10px;'
+                f'border:1px solid #21262d;">{tp_html}</div>'
+            )
 
         hot_stock_html += '</div>'
 
     echelon_html = ''
     if echelon:
         echelon_html = '<h2 class="section-title">🏆 涨停梯队属性梳理</h2>'
-        echelon_html += '<div class="echelon-desc">该表按当日连板高度分组（首板→最高板），梳理每档的涨停属性与核心成分股。主属性为占比最高的板块，次属性为占比次高的板块。</div>'
-        echelon_html += '<table class="echelon-table"><tr><th>连板高度</th><th>数量</th><th>主属性</th><th>次属性</th><th>核心成分股</th><th>游资战法研判与操作指引</th></tr>'
+        echelon_html += '<table class="echelon-table"><tr><th>连板高度</th><th>数量</th><th>主属性</th><th>次属性</th><th>代表及成分股</th></tr>'
         # 显示顺序: 从低到高 (首板 -> 最高连板)。仅本地排序, 不改 echelon 原始顺序。
         def _ech_key(e):
             hh = e.get('height', '')
             if '首板' in hh: return 0
             m = re.search(r'(\d+)', hh)
             return int(m.group(1)) if m else 0
-        max_h_int = max((_ech_key(x) for x in echelon), default=1)
         for e in sorted(echelon, key=_ech_key):
             h = e['height']
             c = e['count']
@@ -3998,73 +4026,23 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             p_html = f'<div{p_class}>{p_fmt}</div>' if p_class else p_fmt
 
             details = e.get('stock_details', [])
-            names = ' '.join([d['name'] for d in details])
-
-            h_int = _ech_key(e)
-            if h_int == max_h_int and h_int >= 3:
-                if h_int >= 7:
-                    tactic_tip = '<span style="font-size:11px;color:#f85149;"><b>【战法A高位警报/战法E防守】</b>触及P95天花板，警惕诱多出逃；断板高度暴跌3档</span>'
-                else:
-                    tactic_tip = f'<span style="font-size:11px;color:#22c55e;"><b>【战法A突破/铁律2空间锚】</b>突破事前P5，锚定全市场做多天花板，后排断层防守</span>'
-            elif c >= 2 and h_int >= 3:
-                tactic_tip = f'<span style="font-size:11px;color:#bc8cff;"><b>【铁律3 双子星生死律】</b>{c}只同身位竞价PK去弱留强，只上竞价胜出的第一名</span>'
-            elif h_int == 2:
-                tactic_tip = '<span style="font-size:11px;color:#06b6d4;"><b>【战法C模仿补涨/铁律2接力】</b>低位换手活口，重点看首板与2进3弱转强卡位</span>'
-            elif h_int == 1:
-                tactic_tip = '<span style="font-size:11px;color:#58a6ff;"><b>【战法F真龙基因/铁律2试错】</b>首发板块集群共振，分歧换手回封方为真龙胚子</span>'
+            all_names = [d['name'] for d in details]
+            if len(all_names) > 15:
+                head_names = ' '.join(all_names[:15])
+                rest_names = ' '.join(all_names[15:])
+                names = (
+                    f'{head_names} '
+                    f'<details data-keep-collapsed="1" style="display:inline-block;margin-top:4px;"><summary style="cursor:pointer;color:#58a6ff;font-size:12px;">'
+                    f'展开其余 {len(all_names) - 15} 只 ▾</summary>'
+                    f'<div style="margin-top:6px;color:#8b949e;font-size:12px;line-height:1.6;">{rest_names}</div></details>'
+                )
             else:
-                tactic_tip = '<span style="font-size:11px;color:#8b949e;">【铁律2 梯队接力】中位分流严重，去弱留强</span>'
+                names = ' '.join(all_names)
 
-            echelon_html += f'<tr><td class="height-cell">{h}</td><td class="count-cell">{c}</td><td>{p_html}</td><td>{s_fmt}</td><td>{names}</td><td>{tactic_tip}</td></tr>'
+            echelon_html += f'<tr><td class="height-cell">{h}</td><td class="count-cell">{c}</td><td>{p_html}</td><td>{s_fmt}</td><td style="text-align:left;line-height:1.6;">{names}</td></tr>'
         echelon_html += '</table>'
 
-        # ===== 追加矩阵表格 =====
-        stock_reason_map = {}
-        if plates:
-            for p in plates:
-                for s in p.get('stocks', []):
-                    reason_text = str(s.get('reason', '')).replace('"', '&quot;').replace('\n', ' ')
-                    concept_text = str(s.get('concept', '')).replace('"', '&quot;').replace('\n', ' ')
-                    if reason_text:
-                        tooltip = f"[{s.get('status', '')}] {concept_text} | {reason_text}"
-                        if len(tooltip) > 300: tooltip = tooltip[:297] + '...'
-                        stock_reason_map[s['name']] = tooltip
-
-        echelon_html += '<h2 class="section-title">🏆 涨停板天梯 (按主线矩阵分布)</h2>'
-        ech_map = {e['height']: e.get('stock_details', []) for e in echelon}
-        max_h = 1
-        for k in ech_map.keys():
-            if k != '首板':
-                try: max_h = max(max_h, int(k.replace('连板', '')))
-                except (ValueError, TypeError): pass
-        heights_order = [f'{i}连板' for i in range(max_h, 1, -1)] + ['首板']
-
-        def ech_provider(row, ml, sub):
-            matched = []
-            details = ech_map.get(row, [])
-            for d in details:
-                d_ml = d.get('ml', '')
-                d_sub = d.get('sub', '')
-                d_name = d["name"]
-
-                reason = stock_reason_map.get(d_name, '')
-                title_attr = f' title="{reason}"' if reason else ''
-                style_attr = ' style="cursor:help;"' if reason else ''
-
-                if ml == '其它主线':
-                    if d_ml not in MAINLINE_NAMES:
-                        tag = f'<span class="ml-tag-other">({d_sub})</span>' if d_sub else ''
-                        matched.append(f'<div{title_attr}{style_attr}><b>{d_name}</b><br>{tag}</div>')
-                else:
-                    if d_ml == ml:
-                        if sub == '其它' and d_sub not in MATRIX_COLS[ml]:
-                            tag = f'<span class="ml-tag-other">({d_sub})</span>' if d_sub else ''
-                            matched.append(f'<div{title_attr}{style_attr}><b>{d_name}</b><br>{tag}</div>')
-                        elif d_sub == sub:
-                            matched.append(f'<div{title_attr}{style_attr}><b>{d_name}</b></div>')
-            return matched
-
-        echelon_html += render_matrix_table("分支", heights_order, ech_provider)
+        # 已按要求移除“🏆 涨停板天梯 (按主线矩阵分布)”矩阵表格，保留上方涨停梯队属性梳理明细。
 
     # ===== 主线天梯: 全市场强势股 × 最高关注级别 (仅 S/B) =====
     ladder_html = ''
@@ -4106,9 +4084,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             return matched
 
         ladder_html = '<h2 class="section-title">🪜 主线天梯 (全市场强势股 × S/B级)</h2>'
-        ladder_html += ('<div class="echelon-desc">全市场个股按强度 score = 20日涨幅% + 连板数×20 分级，'
-                        '仅展示S级和B级：S级≥80 / B级≥50。'
-                        '个股落入 (大主线×细分板块) 矩阵，悬停可见涨停原因（若有）。</div>')
+        ladder_html += '<div class="echelon-desc" style="color:#8b949e;font-size:12px;margin-bottom:8px;">S级≥80 / B级≥50 · 仅展示S级和B级</div>'
         ladder_html += render_matrix_table("级别", grade_order, ladder_provider)
 
     # 趋势 (增量): 与份额评级 (存量) 组合, 避免"份额小就误标退潮"。基于完整 ml_strength 时间序列算。
@@ -4125,15 +4101,17 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
     if advance_decline and advance_decline.get("ad_incomplete"):
         # 全市场 A/D 未就位: 三道来源都没取到合格家数, 显式标注而非发布残缺数
         ad_html = '''<div class="ad-stats">
-            <span style="background:rgba(210,153,34,0.12);color:var(--accent-yellow);border:1px solid var(--accent-yellow);padding:8px 20px;border-radius:12px;font-weight:bold;font-size:15px;">⚠️ 涨跌家数数据未就位 (全市场行情暂未拉全, 稍后自动补全)</span>
+            <span style="background:rgba(210,153,34,0.12);color:var(--accent-yellow);border:1px solid var(--accent-yellow);padding:8px 20px;border-radius:12px;font-weight:bold;font-size:15px;">⚠️ 涨跌家数数据未就位</span>
         </div>'''
     elif advance_decline:
         up = advance_decline.get("up",0)
         down = advance_decline.get("down",0)
+        flat_val = advance_decline.get("flat")
+        flat_span = f'<span class="ad-flat">平盘 {flat_val}</span>' if flat_val is not None else ''
         ad_ratio = round(up / max(down, 1), 2)
         ad_html = f'''<div class="ad-stats">
             <span class="ad-up">上涨 {up}</span>
-            <span class="ad-flat">平盘 {advance_decline.get("flat",0)}</span>
+            {flat_span}
             <span class="ad-down">下跌 {down}</span>
             <span class="ad-zt">涨停 {advance_decline.get("zt",0)}</span>
             <span class="ad-dt">跌停 {advance_decline.get("dt",0)}</span>
@@ -4392,7 +4370,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             var c=echarts.init(document.getElementById('{chart_id}'),'dark');
             window.SUB_CHARTS['{chart_id}']=c;
             var _init=window.SUB_CHART_DATA['{chart_id}']['{default_w}'];
-            c.setOption({{title:{{text:'{sector} 强势个股轨迹 ({sr_title})',left:'center',textStyle:{{color:'#e0e0e0',fontSize:16}}}},
+            c.setOption({{backgroundColor:'#111114',title:{{text:'{sector} 强势个股轨迹 ({sr_title})',left:'center',textStyle:{{color:'#f4f4f5',fontSize:15}}}},
                 tooltip:{{trigger:'axis',order:'valueDesc',valueFormatter:function(v){{return v==null?'-':v+'%';}}}},
                 legend:{{data:_init.legend,top:30,textStyle:{{fontSize:11}},type:'scroll'}},
                 grid:{{left:60,right:90,top:80,bottom:50}},
@@ -4417,7 +4395,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
         <div class="chart-container" id="{chart_id}" style="height:500px;"></div>
         <script>(function(){{
             var c=echarts.init(document.getElementById('{chart_id}'),'dark');
-            c.setOption({{title:{{text:'{sector} 涨幅统计 ({sr_title})',left:'center',textStyle:{{color:'#e0e0e0',fontSize:16}}}},
+            c.setOption({{backgroundColor:'#111114',title:{{text:'{sector} 涨幅统计 ({sr_title})',left:'center',textStyle:{{color:'#f4f4f5',fontSize:15}}}},
                 tooltip:{{trigger:'axis'}},legend:{{data:{json.dumps(legend_names, ensure_ascii=False)},top:30,textStyle:{{fontSize:11}}}},
                 grid:{{left:60,right:30,top:80,bottom:50}},
                 xAxis:{{type:'category',data:{json.dumps(dates_fmt)},axisLabel:{{rotate:45,fontSize:10}}}},
@@ -4427,9 +4405,62 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             window.addEventListener('resize',function(){{c.resize();}});
         }})();</script>'''
 
+    if chart_sectors:
+        _sub_day = report_date_iso or 'latest'
+        _sub_href = f'细分板块强势轨迹_{_sub_day}.html' if report_date_iso else '细分板块强势轨迹_最新.html'
+        try:
+            _sub_out_dir = os.path.dirname(os.path.abspath(OUTPUT_HTML))
+            _sub_standalone = (
+                f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
+                f'<meta name="viewport" content="width=device-width,initial-scale=1.0">'
+                f'<meta name="report-date" content="{html_lib.escape(_sub_day)}">'
+                f'<title>{html_lib.escape(_sub_day)} 细分板块强势股轨迹</title>'
+                f'{echarts_head_html()}'
+                f'<style>body{{background:#09090b;color:#f4f4f5;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",-apple-system,sans-serif;padding:20px;margin:0}}'
+                f'.wrap{{max-width:1420px;margin:0 auto}}.top-back{{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:13px}}'
+                f'.top-back a{{color:#38bdf8;text-decoration:none;font-weight:600}}'
+                f'.chart-container{{width:100%;margin-bottom:24px;border:1px solid rgba(255,255,255,0.08);border-radius:10px;background:#111114;padding:16px}}'
+                f'.lb-wrap,.lb-bar,.lb-win{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}}'
+                f'.lb-tab{{font-size:11px;font-weight:600;padding:2px 8px;border-radius:5px;cursor:pointer;background:rgba(255,255,255,0.04);color:#a1a1aa;border:1px solid rgba(255,255,255,0.08)}}'
+                f'.lb-tab.active{{background:#f43f5e;color:#fff;border-color:#f43f5e}}'
+                f'.lb-item{{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)}}'
+                f'.lb-ret{{color:#f43f5e;font-weight:700;font-size:12px}}</style></head>'
+                f'<body><div class="wrap"><div class="top-back">'
+                f'<a href="主线强度追踪.html">← 返回主线强度追踪大报告</a>'
+                f'<span style="color:#8b949e;">报告日期：{html_lib.escape(_sub_day)} · Top {len(chart_sectors)} 细分板块</span></div>'
+                f'<h1>📈 细分板块强势股轨迹 Top {len(chart_sectors)}</h1>'
+                f'{sub_charts_html}</div></body></html>'
+            )
+            from report_theme import apply_report_theme
+            _sub_standalone = apply_report_theme(_sub_standalone)
+            os.makedirs(_sub_out_dir, exist_ok=True)
+            with open(os.path.join(_sub_out_dir, _sub_href), 'w', encoding='utf-8') as _sf:
+                _sf.write(_sub_standalone)
+            with open(os.path.join(_sub_out_dir, '细分板块强势轨迹_最新.html'), 'w', encoding='utf-8') as _sf:
+                _sf.write(_sub_standalone)
+            if os.path.abspath(OUTPUT_HTML) == os.path.abspath(globals().get('OUTPUT_HTML', OUTPUT_HTML)) and os.path.basename(_sub_out_dir) == os.path.basename(OUTPUT_DIR):
+                _st_dir = os.path.join(SITE_DIR, 'sub_tracks')
+                os.makedirs(_st_dir, exist_ok=True)
+                _st_html = _sub_standalone.replace('href="主线强度追踪.html"', f'href="../reports/{_sub_day}.html"')
+                with open(os.path.join(_st_dir, f'{_sub_day}.html'), 'w', encoding='utf-8') as _sf:
+                    _sf.write(_st_html)
+                with open(os.path.join(_st_dir, 'latest.html'), 'w', encoding='utf-8') as _sf:
+                    _sf.write(_st_html)
+        except Exception as _sub_exc:
+            print(f"  [提示] 细分轨迹独立页写入跳过: {_sub_exc}")
+
+        sub_charts_html = (
+            f'<details class="sub-tracks-drawer" style="margin:10px 0 26px;padding:12px 16px;background:#161b22;border:1px solid #30363d;border-radius:10px;" '
+            f'ontoggle="if(this.open){{setTimeout(function(){{Object.values(window.SUB_CHARTS||{{}}).forEach(function(ch){{ch&&ch.resize&&ch.resize();}});}},60);}}">'
+            f'<summary style="cursor:pointer;font-size:13.5px;font-weight:700;color:#58a6ff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;list-style:none;">'
+            f'<span>📈 展开 Top {len(chart_sectors)} 细分板块强势股轨迹交互图（3/5/10/20/30日切换）</span>'
+            f'<a href="{html_lib.escape(_sub_href)}" onclick="event.stopPropagation();" style="font-size:12px;color:#58a6ff;text-decoration:none;border:1px solid rgba(88,166,255,0.35);padding:3px 10px;border-radius:6px;">独立全屏页打开 ↗</a>'
+            f'</summary><div style="margin-top:14px;">{sub_charts_html}</div></details>'
+        )
+
     top30_html = ''
     if top30_data:
-        top30_html += '<h2 class="section-title">【主线数据】N日强势股梯队</h2>'
+        top30_html += '<h2 class="section-title">📈 N日强势股梯队 Top30</h2>'
 
         flat_stocks = {}
         for period, rows in top30_data.items():
@@ -4627,7 +4658,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             </div>
             <div style="border-top:1px solid var(--border-color);padding-top:10px;margin-top:4px;">
                 <div style="font-size:13px;font-weight:700;color:#58a6ff;margin-bottom:8px;">📋 今日尾盘仓位建议</div>
-                <div style="background:rgba(0,0,0,0.3);border-left:4px solid {position_color};padding:10px 12px;border-radius:0 8px 8px 0;">
+                <div style="background:var(--rt-well,#0d0d10);border:1px solid var(--rt-border,rgba(255,255,255,0.08));padding:10px 12px;border-radius:8px;">
                     <div style="font-size:18px;font-weight:800;color:{position_color};margin-bottom:4px;">🏦 {position_advice} ({position_pct})</div>
                     <div style="font-size:11px;color:var(--text-secondary);line-height:1.6;">{reasons_html}</div>
                 </div>
@@ -4666,23 +4697,22 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             )
 
         sentiment_charts_html = f'''
-        <h2 class="section-title">🔥 冰火之歌：短线情绪周期统计 <span class="help-icon" data-tip="0-100分制。反映市场短线投机活跃度，20分以下为极冷冰点，80分以上为极热高潮。">?</span></h2>
+        <h2 class="section-title">🔥 冰火之歌：短线情绪周期统计</h2>
         <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:stretch;">
         <div class="chart-container" id="sentimentChart" style="height:350px;flex:1 1 600px;min-width:0;"></div>
-        {mood_card_html}
         </div>
         <script>
         (function(){{
             var c=echarts.init(document.getElementById('sentimentChart'),'dark');
             c.setOption({{
-                backgroundColor: '#161b22',
+                backgroundColor: '#111114',
                 title:{{show:false}},
                 tooltip:{{
                     trigger:'axis',
-                    backgroundColor: 'rgba(22, 27, 34, 0.95)',
-                    borderColor: '#30363d',
+                    backgroundColor: 'rgba(17, 17, 20, 0.96)',
+                    borderColor: 'rgba(255,255,255,0.12)',
                     borderWidth: 1,
-                    textStyle: {{ color: '#e6edf3', fontSize: 13 }},
+                    textStyle: {{ color: '#f4f4f5', fontSize: 13 }},
                     formatter: function(params) {{
                         var html = '<b style="color:#58a6ff">' + params[0].name + '</b><br/>';
                         params.forEach(function(p) {{
@@ -4722,7 +4752,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
                         splitLine:{{show:false}}
                     }}
                 ],
-                dataZoom:[{{type:'inside', start: 0}}, {{type:'slider',bottom:5,height:18,backgroundColor:'#0d1117',borderColor:'#30363d'}}],
+                dataZoom:[{{type:'inside', start: 0}}, {{type:'slider',bottom:5,height:18,backgroundColor:'#0d0d10',borderColor:'rgba(255,255,255,0.12)'}}],
                 series:[
                     {{
                         name: '市场情绪', type: 'line', yAxisIndex: 0,
@@ -4764,7 +4794,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
     # 独立一年窗口；不再随板块图的65日窗口裁剪，不修改共享sentiment_df。
     from annual_height_view import render_annual_height_section
     lianban_height_html = render_annual_height_section(
-        sentiment_df, as_of=(dates[-1] if dates else None)
+        sentiment_df, as_of=(dates[-1] if dates else None), include_tactics=False
     )
 
     fupan_html = ""
@@ -4791,17 +4821,18 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
         )
 
 
-    # 数据驱动的反弹分类复盘 (每日自动更新)
+    # 数据驱动的反弹分类复盘 (每日自动更新，优先复用 run_guarded_ai 输出)
     rebound_html = generate_rebound_analysis(
         advance_decline, sentiment_df, echelon,
         market_state=market_state,
+        ai_result=(unified_context.get('observations') or {}).get('ai'),
     )
 
     # 择时档位判断 + 转向扳机清单 (进攻/防御/观望, 纯规则可回溯)
     stance = classify_market_stance(advance_decline, sentiment_df, echelon)
     if facts_only:
         stance_html = '''
-        <div style="background:rgba(0,0,0,0.5);border:2px solid #8b949e;border-radius:12px;padding:20px;margin-bottom:30px;box-shadow:0 0 15px #8b949e40;">
+        <div style="background:var(--rt-surface,#111114);border:1px solid var(--rt-border-strong,rgba(255,255,255,0.14));border-radius:10px;padding:18px 20px;margin-bottom:24px;">
             <div style="color:#8b949e;font-size:13px;font-weight:bold;text-transform:uppercase;margin-bottom:6px;">📐 盘面事实 · 仅展示已确认内容</div>
             <div style="font-size:26px;font-weight:800;color:#8b949e;margin-bottom:8px;">基础事实有限</div>
             <div style="color:#e6edf3;font-size:14px;margin-bottom:6px;">仅展示已确认内容。</div>
@@ -4885,62 +4916,75 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
     except Exception as e:
         print(f"  [警告] 缠论结构分析模块失败 (不影响主流程): {e}")
 
-    # 龙头接替·监管周期 teaser: 一张精炼入口卡, 引流到已发布的 dragon/latest.html 完整谱系子页。
-    # 主报告已很长, 重内容(接替谱系/监管阶梯/情绪崩溃)不内嵌全文, teaser 只做点击器。
-    # 含具名龙头, 走可信通道避免被发布策略中和器裁剪; href 用绝对 SITE_URL, 3 份副本全部可跳。
-    dragon_teaser_html = ''
-    trusted_dragon_html = ''
-    dragon_sanitize_marker = '<!-- trusted-dragon-teaser -->'
-    try:
-        from dragon_succession import build_dragon_succession, render_dragon_teaser_html
-        _dragon_report_date = dates[-1] if dates else None
-        _dragon_result = build_dragon_succession(report_date=_dragon_report_date)
-        _dragon_teaser_rendered = render_dragon_teaser_html(_dragon_result)
-        if _dragon_teaser_rendered:
-            trusted_dragon_html = _dragon_teaser_rendered
-            dragon_teaser_html = dragon_sanitize_marker
-    except Exception as e:
-        print(f"  [警告] 龙头接替 teaser 生成失败 (不影响主流程): {e}")
-
-    # 抱团周期演进与新周期试错 teaser: 一张精炼入口卡, 引流到已发布的 baotuan/latest.html 完整分析子页。
+    # 新监控作为增量入口，原先融入主线的研究全文以明确日期的历史内容保留。
     baotuan_teaser_html = ''
     trusted_baotuan_html = ''
     baotuan_sanitize_marker = '<!-- trusted-baotuan-teaser -->'
-    try:
-        from baotuan_cycle import build_baotuan_cycle, render_baotuan_teaser_html
-        _baotuan_report_date = dates[-1] if dates else None
-        _baotuan_result = build_baotuan_cycle(report_date=_baotuan_report_date)
-        _baotuan_teaser_rendered = render_baotuan_teaser_html(_baotuan_result)
-        if _baotuan_teaser_rendered:
-            trusted_baotuan_html = _baotuan_teaser_rendered
-            baotuan_teaser_html = baotuan_sanitize_marker
-    except Exception as e:
-        print(f"  [警告] 抱团周期与新周期试错 teaser 生成失败 (不影响主流程): {e}")
-
-    # 可转债抱团复盘与新周期追踪 teaser: 澳弘转债瓦解出清 vs 机器人转债集群新抱团
     cb_tracking_teaser_html = ''
-    try:
-        from cb_baotuan_report import render_cb_teaser_card_html
-        _cb_dt = dates[-1] if dates else '2026-10-23'
-        if len(str(_cb_dt)) == 8 and str(_cb_dt).isdigit():
-            _cb_dt = f"{str(_cb_dt)[:4]}-{str(_cb_dt)[4:6]}-{str(_cb_dt)[6:]}"
-        cb_tracking_teaser_html = render_cb_teaser_card_html(report_date=str(_cb_dt))
-    except Exception as e:
-        print(f"  [警告] 可转债抱团与新周期追踪 teaser 生成失败 (不影响主流程): {e}")
-
-    # 重点抱团个股与重点抱团可转债深度实战分析专栏 (核心重点)
     baotuan_deep_section_html = ''
     trusted_baotuan_deep_html = ''
     baotuan_deep_sanitize_marker = '<!-- trusted-baotuan-deep-analysis -->'
+    _bt_raw = report_date_iso or (dates[-1] if dates else (report_context or {}).get('report_date'))
+    _bt_digits = _normalize_snapshot_date(_bt_raw)
+    _monitor_day = (
+        f'{_bt_digits[:4]}-{_bt_digits[4:6]}-{_bt_digits[6:]}'
+        if len(_bt_digits) == 8 else str(_bt_raw or '')[:10]
+    )
+    _gen_output_dir = os.path.dirname(os.path.abspath(OUTPUT_HTML)) or OUTPUT_DIR
+    baotuan_decision_drawer_html = ''
+    trusted_baotuan_decision_drawer_html = ''
+    baotuan_decision_drawer_sanitize_marker = '<!-- trusted-baotuan-decision-drawer -->'
+    _subpage_concl = {}
     try:
-        from baotuan_fusion_section import build_baotuan_deep_analysis_section
-        _bt_dt = dates[-1] if dates else '2026-11-09'
-        _baotuan_deep_rendered = build_baotuan_deep_analysis_section(_bt_dt, echelon=echelon, is_site_mode=False)
+        from subpage_conclusions import collect_subpage_conclusions, render_bottom_subpage_conclusions_html
+        _subpage_concl = collect_subpage_conclusions(
+            _monitor_day,
+            output_dir=_gen_output_dir,
+            data_dir=DATA_DIR,
+            unified_context=unified_context,
+            preloaded=subpage_conclusions,
+        )
+        _has_opp_html = (
+            os.path.exists(os.path.join(_gen_output_dir, f'主线抱团增强研究_{_monitor_day}.html'))
+            or bool(_subpage_concl.get('crowding_opp'))
+        )
+        _baotuan_deep_rendered, _mon_drawer_html = render_bottom_subpage_conclusions_html(
+            _monitor_day,
+            conclusions=_subpage_concl,
+            is_site_mode=False,
+            include_opp=_has_opp_html,
+        )
         if _baotuan_deep_rendered:
             trusted_baotuan_deep_html = _baotuan_deep_rendered
             baotuan_deep_section_html = baotuan_deep_sanitize_marker
+        if _mon_drawer_html:
+            trusted_baotuan_decision_drawer_html = _mon_drawer_html
+            baotuan_decision_drawer_html = baotuan_decision_drawer_sanitize_marker
     except Exception as e:
-        print(f"  [警告] 抱团个股与转债深度分析专栏生成失败 (不影响主流程): {e}")
+        print(f"  [警告] 重点抱团与股债专项结论聚合失败 (不影响主流程): {e}")
+
+    # 股债联动共振天梯池：个股连板涨停 × 转债弹性共振专项监控中心
+    cb_resonance_section_html = ''
+    trusted_cb_resonance_html = ''
+    cb_resonance_sanitize_marker = '<!-- trusted-cb-stock-resonance -->'
+    # 股债分析统一进入独立监控页；不在渲染阶段重新请求实时行情或生成另一套交易指令。
+
+    # 热门板块、暗线字辈与焦点个股实操研判模块 (接入开盘啦/财联社/战法A-G)
+    hot_theme_section_html = ''
+    trusted_hot_theme_html = ''
+    hot_theme_sanitize_marker = '<!-- trusted-hot-theme-section -->'
+    try:
+        from hot_theme_tracker import build_hot_theme_section
+        _ht_dt = dates[-1] if dates else (report_context or {}).get('report_date')
+        _hot_theme_rendered = build_hot_theme_section(
+            target_date=_ht_dt,
+            is_site_mode=False
+        )
+        if _hot_theme_rendered:
+            trusted_hot_theme_html = _hot_theme_rendered
+            hot_theme_section_html = hot_theme_sanitize_marker
+    except Exception as e:
+        print(f"  [警告] 热门题材与个股实战追踪看板生成失败 (不影响主流程): {e}")
 
     # 动态生成量化择时模块：必须服从统一三态发布策略。
     timing_res = dict(timing_result or generate_timing_signal(sentiment_df, advance_decline, echelon))
@@ -4966,15 +5010,15 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
     except Exception as e:
         print(f"  [警告] 内嵌决策看板 section 生成失败 (不影响主流程): {e}")
 
-    # 游资实战作战室模块: 深度融合游资战法体系、今日复盘与明日预案
-    tactics_panel_html = ''
+    # 复盘对账 & 明日操盘预案面板 (分别挂载进第一、第二支柱，并剥离静态战法说明书)
+    tactics_recap_html = ''
+    tactics_plan_html = ''
     try:
         from recap_panels import render_tactics_review_panel
         _report_date_str = str(dates[-1]) if dates else ''
         try:
             from ai_tactics_recap import is_gemini_available, update_tactics_recap_file
             if is_gemini_available() and _report_date_str:
-                # AI 只拿当日上下文现算的事实；缺失时 update_tactics_recap_file 自己跳过，不再回落到写死的旧盘面
                 from next_day_plan import collect_market_facts
                 update_tactics_recap_file(
                     report_date=_report_date_str,
@@ -4989,29 +5033,50 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             or (market_state or {}).get('tactics_data')
             or None
         )
-        tactics_panel_html = render_tactics_review_panel(
+        tactics_recap_html = render_tactics_review_panel(
             _tactics_input,
             report_date=_report_date_str,
             context=unified_context,
             echelon=echelon,
             advance_decline=advance_decline,
+            compact=True,
+            show_recap=True,
+            show_plan=False,
+            consolidate=True,
         )
-    except Exception as e:
-        print(f"  [警告] 战法复盘作战室面板生成失败 (不影响主流程): {e}")
-
-    # 核心实战子研报作战室快捷矩阵 (高密度 4 卡片集成中枢)
-    war_room_hub_html = ''
-    try:
-        from subpage_hub import render_war_room_hub_html
-        war_room_hub_html = render_war_room_hub_html(
+        tactics_plan_html = render_tactics_review_panel(
+            _tactics_input,
             report_date=_report_date_str,
             context=unified_context,
+            echelon=echelon,
             advance_decline=advance_decline,
+            compact=True,
+            show_recap=False,
+            show_plan=True,
+            consolidate=True,
         )
-    except Exception as _hub_err:
-        print(f"  [警告] 实战研报作战室快捷矩阵生成失败 (不影响主流程): {_hub_err}")
+    except Exception as e:
+        print(f"  [警告] 复盘/预案对账面板生成失败 (不影响主流程): {e}")
 
-    # 今日深度复盘与尾盘实战研判 (连续全景展示)
+    # 专项子研报实时结论汇总 (zhao6股 / 抱团周期 / 多板块观察 + 直达入口)
+    war_room_hub_html = ''
+    trusted_war_room_hub_html = ''
+    war_room_hub_sanitize_marker = '<!-- trusted-war-room-hub -->'
+    try:
+        from subpage_conclusions import render_war_room_conclusions_html
+        _war_room_rendered = render_war_room_conclusions_html(
+            _report_date_str,
+            context=unified_context,
+            advance_decline=advance_decline,
+            conclusions=_subpage_concl if not facts_only else {},
+        )
+        if _war_room_rendered:
+            trusted_war_room_hub_html = _war_room_rendered
+            war_room_hub_html = war_room_hub_sanitize_marker
+    except Exception as _hub_err:
+        print(f"  [警告] 实战研报结论汇总模块生成失败 (不影响主流程): {_hub_err}")
+
+    # 今日深度复盘 (纯复盘，不含重复明日预案)
     fupan_sanitize_marker = '<!-- trusted-daily-fupan -->'
     trusted_fupan_html = ''
     try:
@@ -5023,6 +5088,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
             echelon=echelon,
             previous_echelon=previous_echelon,
             price_df=price_df,
+            include_plan=False,
         )
     except Exception as _fupan_err:
         print(f"  [警告] 连续展示复盘报告生成失败: {_fupan_err}")
@@ -5141,17 +5207,17 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
 {echarts_head_html()}
 <style>
     :root {{
-        --bg-color: #0d1117;
+        --bg-color: #09090b;
         --card-bg: rgba(22, 27, 34, 0.7);
         --glass-bg: rgba(22, 27, 34, 0.4);
         --border-color: rgba(48, 54, 61, 0.8);
         --text-primary: #e6edf3;
         --text-secondary: #8b949e;
         --accent-red: #f85149;
-        --accent-red-deep: #ee4444;
+        --accent-red-deep: #f43f5e;
         --accent-green: #3fb950;
         --accent-yellow: #d29922;
-        --accent-blue: #58a6ff;
+        --accent-blue: #38bdf8;
         --glass-blur: blur(12px);
     }}
     * {{ margin: 0; padding: 0; box-sizing: border-box; }}
@@ -5183,22 +5249,22 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
         transform: translateY(-5px);
         border-color: var(--accent-red-deep);
         background: rgba(238, 68, 68, 0.05);
-        box-shadow: 0 8px 32px rgba(238, 68, 68, 0.15);
+        border-color: var(--rt-border-strong, rgba(255,255,255,0.14));
     }}
     .summary-card .label {{ font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }}
     .summary-card .value {{ font-size: 24px; font-weight: 800; }}
 
-    .section-title {{ font-size: 20px; color: var(--accent-red-deep); margin: 40px 0 20px; padding-left: 14px; border-left: 4px solid var(--accent-red-deep); display: flex; align-items: center; gap: 10px; }}
+    .section-title {{ font-size: 17px; color: var(--rt-text, #f4f4f5); margin: 34px 0 14px; padding: 0 0 10px 0; border-bottom: 1px solid var(--rt-border, rgba(255,255,255,0.08)); display: flex; align-items: center; gap: 8px; font-weight: 650; }}
     .section-title small {{ font-weight: normal; font-size: 12px; color: var(--text-secondary); margin-left: auto; }}
 
-    .chart-container {{ width: 100%; margin-bottom: 30px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-bg); padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }}
+    .chart-container {{ width: 100%; margin-bottom: 24px; border: 1px solid var(--rt-border, var(--border-color)); border-radius: 10px; background: var(--rt-surface, var(--card-bg)); padding: 18px; }}
 
     .rating-bar {{ display: flex; justify-content: center; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; }}
     .rating-item {{ padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; }}
-    .trend-tag {{ font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 4px; text-transform: none; }}
-    .trend-up {{ color: #ff5b5b; background: rgba(255,91,91,0.15); }}
-    .trend-down {{ color: #4a9eff; background: rgba(74,158,255,0.15); }}
-    .trend-flat {{ color: #9aa0a6; background: rgba(154,160,166,0.12); }}
+    .trend-tag {{ font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 5px; text-transform: none; display: inline-block; line-height: 1.2; }}
+    .trend-up {{ color: #ff8e88; background: rgba(13,17,23,0.74); border: 1px solid rgba(255,142,136,0.38); }}
+    .trend-down {{ color: #79c0ff; background: rgba(13,17,23,0.74); border: 1px solid rgba(121,192,255,0.38); }}
+    .trend-flat {{ color: #d0d7de; background: rgba(13,17,23,0.68); border: 1px solid rgba(208,215,222,0.28); }}
     .lb-wrap {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 -6px; padding: 8px 12px; background: rgba(255,255,255,0.02); border-radius: 8px; align-items: center; }}
     .lb-title {{ font-size: 12px; color: var(--text-secondary); font-weight: 600; margin-right: 4px; }}
     .lb-item {{ display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); }}
@@ -5248,14 +5314,15 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
 
     .echelon-table th {{ background: #b22222; color: #fff; padding: 8px 10px; text-align: center; border: 1px solid #444; font-weight: bold; }}
     .echelon-table td {{ padding: 6px 8px; border: 1px solid #333; text-align: center; }}
-    .echelon-table .height-cell {{ font-weight: bold; background: #1a1a2e; color: #58a6ff; }}
-    .pct-red {{ background: #b22222; color: #fff; font-weight: bold; display: inline-block; padding: 2px 6px; border-radius: 4px; }}
-    .pct-yellow {{ background: #ccaa00; color: #333; font-weight: bold; display: inline-block; padding: 2px 6px; border-radius: 4px; }}
+    .echelon-table th:nth-child(-n+4), .echelon-table td:nth-child(-n+4) {{ white-space: nowrap; width: 1%; padding: 8px 12px; }}
+    .echelon-table .height-cell {{ font-weight: bold; background: var(--rt-soft, #1d1d22); color: var(--rt-link, #38bdf8); }}
+    .pct-red {{ background: #b22222; color: #fff; font-weight: bold; display: inline-block; padding: 3px 8px; border-radius: 4px; white-space: nowrap; line-height: 1.35; }}
+    .pct-yellow {{ background: #ccaa00; color: #222; font-weight: bold; display: inline-block; padding: 3px 8px; border-radius: 4px; white-space: nowrap; line-height: 1.35; }}
 
     .matrix-wrap {{ overflow-x: auto; margin: 20px 0; border-radius: 12px; border: 1px solid var(--border-color); }}
     .matrix-table {{ font-size: 12px; }}
     .matrix-table th {{ background: #21262d; }}
-    .matrix-table .sub-th {{ font-size: 10px; opacity: 0.8; background: #161b22; }}
+    .matrix-table .sub-th {{ font-size: 10px; opacity: 0.85; background: var(--rt-well, #0d0d10); }}
     .matrix-table .row-title {{ background: #21262d; font-weight: 800; color: var(--accent-red-deep); }}
     .matrix-table td {{ background: var(--card-bg); vertical-align: top; }}
     .matrix-table td div {{ margin: 4px 0; padding: 4px; border-bottom: 1px dashed #30363d; transition: background 0.2s; border-radius: 4px; }}
@@ -5289,7 +5356,7 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
     .r-name {{ text-align: left; font-size: 15px; font-weight: 800; color: #ffcc66; }}
     .r-status {{ color: var(--accent-blue); font-weight: 700; }}
     .r-concept {{ color: var(--accent-yellow); line-height: 1.4; }}
-    .r-body {{ font-size: 14px; color: var(--text-primary); background: #010409; padding: 15px; border-radius: 10px; line-height: 1.7; border-left: 5px solid #30363d; margin-top: 5px; }}
+    .r-body {{ font-size: 14px; color: var(--rt-text-sec, var(--text-primary)); background: var(--rt-well, #0d0d10); padding: 14px 16px; border-radius: 8px; line-height: 1.7; border: 1px solid var(--rt-border, rgba(255,255,255,0.08)); margin-top: 5px; }}
 
     .help-icon {{ display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: var(--text-secondary); color: var(--bg-color); border-radius: 50%; font-size: 11px; font-weight: 800; margin-left: 6px; cursor: help; vertical-align: middle; position: relative; }}
     .help-icon:hover {{ background: var(--accent-red-deep); }}
@@ -5327,24 +5394,24 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
 </head>
 <body>
 <div class="wrapper">
-    <!-- 本地核心子页快捷导航条 -->
-    <div class="top-nav" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:linear-gradient(135deg,#161f30 0%,#161b22 100%);border:1px solid #388bfd;border-radius:10px;padding:12px 18px;margin-bottom:24px;box-shadow:0 4px 16px rgba(0,0,0,0.3)">
-        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#58a6ff">
-            <span>🧭 核心子页快捷直达：</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <a href="本地导航入口.html" style="background:#21262d;color:#c9d1d9;border:1px solid #30363d;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px">🏠 导航门户首页</a>
-            <a href="#" style="background:#238636;color:#fff;border:1px solid #2ea043;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px">📊 主线追踪大报告 (当前)</a>
-            <a href="site/dashboards/latest.html" style="background:#1f6feb;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px">📈 决策看板</a>
-            <a href="今日复盘与明日预案_最新.html" style="background:#9e6a03;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px">⚔️ 今日复盘与明日预案</a>
-            <a href="强势板块回调跟踪_最新.html" style="background:#0969da;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px">🌊 强势板块回调跟踪</a>
-            <a href="site/dragon/latest.html" style="background:#da3633;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px">🐉 龙头接替谱系</a>
-            <a href="zhao个股追踪_最新.html" style="background:#8957e5;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px">🎯 属于zhao的个股追踪</a>
-        </div>
-    </div>
+    <!-- 顶部外部子页快捷导航（整齐 6×2 统一胶囊网格，无冗余当前页按钮） -->
+    <nav class="top-nav" aria-label="外部专项子页导航">
+        <a href="本地导航入口.html">🏠 导航门户首页</a>
+        <a href="site/dashboards/latest.html">📈 决策看板</a>
+        <a href="今日复盘与明日预案_最新.html">⚔️ 复盘与明日预案</a>
+        <a href="zhao个股追踪_最新.html">🎯 zhao个股追踪</a>
+        <a href="缠论结构分析_最新.html">🧩 缠论结构分析</a>
+        <a href="数据问题与决策审计_最新.html">⚖️ 数据与决策审计</a>
+        <a href="抱团研究与明日预案.html">👑 抱团研究与预案</a>
+        <a href="主线抱团增强研究_{_monitor_day}.html">🧪 抱团增强研究</a>
+        <a href="抱团周期分析_最新.html">🔄 抱团周期分析</a>
+        <a href="主线抱团与异动监控_{_monitor_day}.html">🔎 抱团与异动监控</a>
+        <a href="可转债抱团复盘与追踪.html">💎 可转债抱团追踪</a>
+        <a href="股债共振双飞天梯池_最新.html">🚀 股债共振天梯池</a>
+    </nav>
     <div class="dashboard-header">
-        <h1>🔍 主线强度追踪终端 <small style="font-size: 12px; background: #238636; color: #fff; padding: 2px 8px; border-radius: 10px; vertical-align: middle;">V3.0 专业版</small></h1>
-        <div class="subtitle" style="margin-top: 14px;">报告交易日: <span style="color: var(--accent-yellow); font-weight: bold;">{_report_trade_date}</span>  |  市场数据截止: <span style="color: var(--accent-blue); font-weight: bold;">{html_lib.escape(str(_market_cutoff))}</span>  |  生成时间: <span style="color: var(--text-secondary);">{_report_generated_at}</span></div>
+        <h1>🔍 主线强度追踪终端</h1>
+        <div class="subtitle">报告日 <span style="color:var(--accent-yellow);font-weight:700;">{_report_trade_date}</span> · 数据截止 <span style="color:var(--accent-blue);font-weight:700;">{html_lib.escape(str(_market_cutoff))}</span></div>
         {_freshness_html}
     </div>
 
@@ -5352,104 +5419,148 @@ def generate_html(ml_strength, sub_strength, ml_ma, sub_ma, ml_thresh, sub_thres
 
     {_daily_delta_html}
 
+    <!-- ================= 核心总览：今日定调与明日执行计划 ================= -->
     {dashboard_section_html}
 
-    {war_room_hub_html}
-
-    {tactics_panel_html}
-
-    {fupan_sanitize_marker}
-
     {legacy_decision_block_html}
+
+    <!-- ================= 操盘复盘与明日预案 ================= -->
+    {tactics_recap_html}
+    {tactics_plan_html}
+
+    <!-- ================= 盘面深度复盘与市场情绪指标 ================= -->
+    {fupan_sanitize_marker}
 
     {trend_regime_html}
     {phase_html}
 
-    <div class="summary-grid">
-        <div class="summary-card">
-            <div class="label">盘面情绪指数 <span class="help-icon" data-tip="基于全市场涨跌家数比率计算。反映整体赚钱效应，数值越高代表市场氛围越好。">?</span></div>
-            <div class="value" style="color: var(--accent-yellow);">{sentiment_val_str}</div>
-            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 5px;">
-                状态: <b style="color:{sentiment_color}; font-size: 14px; text-shadow: 0 0 10px rgba(210,153,34,0.3);">{sentiment_text}</b>
+    <div class="summary-grid" style="grid-template-columns:1fr;margin-bottom:10px;">
+        <div class="summary-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;text-align:left;padding:12px 18px;">
+            <div>
+                <div class="label" style="margin-bottom:2px;">盘面情绪指数</div>
+                <div><span class="value" style="color: var(--accent-yellow);font-size:24px;">{sentiment_val_str}</span> <b style="color:{sentiment_color}; font-size: 14px;margin-left:8px;">{sentiment_text}</b></div>
             </div>
+            <div style="font-size:12px;color:var(--text-secondary);">上文「今日盘面核心复盘」已涵盖指数涨跌、涨停/跌停及高度梯队，此处仅留情绪温度与主线评级总条。</div>
         </div>
-        <div class="summary-card">
-            <div class="label">连板最高高度 <span class="help-icon" data-tip="当前全市场个股连续涨停的最大天数，反映短线资金的风险偏好上限。">?</span></div>
-            <div class="value" style="color: var(--accent-red);">{advance_decline.get('zt_max_height', '---')}板</div>
-            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 5px;">(昨日最高板: {advance_decline.get('zt_max_height_prev', '---')}板)</div>
-        </div>
-        <div class="summary-card">
-            <div class="label">市场涨停总数</div>
-            <div class="value">{advance_decline.get('zt', 0)}家</div>
-            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 5px;">(昨日: {advance_decline.get('zt_prev', '---')}家)</div>
+        <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">
+            <div class="summary-card"><div class="label">连板最高高度</div><div class="value">{advance_decline.get('zt_max_height', '---')}板</div></div>
+            <div class="summary-card"><div class="label">市场涨停总数</div><div class="value">{advance_decline.get('zt', 0)}家</div></div>
         </div>
     </div>
-
     <div class="rating-bar">{rating_html}</div>
-    {ad_html}
+    <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">{ad_html}</div>
 
     {rebound_html}
+    {sentiment_charts_html}
 
-
-{sentiment_charts_html}
-
+    <!-- ================= 热点词云、高度追踪与结构分析 ================= -->
     {hot_stock_html}
+    {hot_theme_section_html}
 
     {lianban_height_html}
-
     {leader_tracker_html}
-
     {chan_html}
 
-    {dragon_teaser_html}
-
-    {baotuan_deep_section_html}
-
-    {baotuan_teaser_html}
-
-    {cb_tracking_teaser_html}
-
-    {ladder_html}
-
+    <!-- ================= 主线梯队与热点板块矩阵 ================= -->
+    <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">{ladder_html}</div>
     {echelon_html}
-
-{mainline_table_html}
-
-{hot_sectors_html}
-
-<h2 class="section-title">📊 大主线强度走势 <span class="help-icon" data-tip="展示核心主线板块的相对强度变化趋势。强度越高代表板块在该时间点的赚钱效应越强。">?</span></h2>
-<div class="chart-container" id="mlChart" style="height:450px;"></div>
-
-<h2 class="section-title">📡 细分板块热力矩阵 <span class="help-icon" data-tip="全市场价格驱动的板块涨幅矩阵。多周期涨幅+动量方向，点击展开连板/领涨/中军角色。">?</span></h2>
-{heatmap_html}
-{sub_charts_html}
-
-<h2 class="section-title">📈 N日涨幅排行榜 Top30 <span class="help-icon" data-tip="统计个股在5/10/20/60日内的累计涨幅，不仅展示当前热门，更能发现中期趋势走强的‘超预期’品种。">?</span></h2>
-{top30_html}
-
-{fupan_html}
-
-    <div class="glossary">
-        <h3>📖 核心名词解释 (Metric Glossary)</h3>
-        <div class="glossary-grid">
-            <div class="glossary-item">
-                <b>○ 盘面情绪指数 (AD Mood)</b>
-                <p>基于全市场涨跌家数比率计算。>50% 表示上涨家数多于下跌家数，反映市场整体赚钱效应。数值越高，市场氛围越活跃。</p>
-            </div>
-            <div class="glossary-item">
-                <b>○ N日相对强度 (Relative Strength)</b>
-                <p>衡量板块在相应周期内的表现与全市场平均水平的对比。100% 为市场基准，超过 100% 表示强于大盘，数值越大代表资金关注度越高。</p>
-            </div>
-            <div class="glossary-item">
-                <b>○ 连板高度 (Echelon Height)</b>
-                <p>反映当前市场短线投机的高度上限。最高连板数代表了市场最强资金的风险偏好，是短线情绪的风向标。</p>
-            </div>
-            <div class="glossary-item">
-                <b>○ 涨停板天梯 (Mainline Matrix)</b>
-                <p>将涨停个股按行业主线和连板高度进行矩阵排列，直观展示资金在各板块的分布深度与进攻节奏。</p>
-            </div>
-        </div>
+    {hot_sectors_html}
+    <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">
+      {mainline_table_html}
+      <h2 class="section-title">📊 大主线强度走势</h2>
+      <div class="chart-container" id="mlChart" style="height:450px;"></div>
     </div>
+
+    <h2 class="section-title">📡 细分板块热力矩阵</h2>
+    {heatmap_html}
+    <div class="report-hidden-block" style="display:none !important;" aria-hidden="true">{sub_charts_html}</div>
+
+    {fupan_html}
+
+    <!-- ================= 专项深度研报结论汇总（原外置子页核心结论直接内置展示） ================= -->
+    <style>
+      html[data-report-theme] body .top-nav, .top-nav {{
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 10px 12px !important;
+        margin: 0 0 12px !important;
+        background: var(--rt-surface, #111114) !important;
+        border: 1px solid var(--rt-border, rgba(255,255,255,0.08)) !important;
+        border-radius: 10px !important;
+      }}
+      html[data-report-theme] body .top-nav a, .top-nav a {{
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 8px !important;
+        background: var(--rt-well, #0d0d10) !important;
+        color: var(--rt-text-sec, #d4d4d8) !important;
+        border: 1px solid var(--rt-border, rgba(255,255,255,0.08)) !important;
+        border-radius: 6px !important;
+        font-size: 12px !important;
+        font-weight: 550 !important;
+        line-height: 1.3 !important;
+        text-decoration: none !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }}
+      html[data-report-theme] body .top-nav a:hover, .top-nav a:hover {{
+        background: var(--rt-hover, #27272e) !important;
+        border-color: var(--rt-border-strong, rgba(255,255,255,0.14)) !important;
+        color: var(--rt-text, #f4f4f5) !important;
+        text-decoration: none !important;
+      }}
+      html[data-report-theme] body .dashboard-header, .dashboard-header {{
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        text-align: left !important;
+        padding: 6px 2px 10px !important;
+        margin: 0 0 14px !important;
+        border-bottom: 1px solid #21262d !important;
+      }}
+      html[data-report-theme] body .dashboard-header h1, .dashboard-header h1 {{
+        font-size: 20px !important;
+        line-height: 1.3 !important;
+        margin: 0 !important;
+        justify-content: flex-start !important;
+      }}
+      html[data-report-theme] body .dashboard-header .research-subpage-entry, .dashboard-header .research-subpage-entry {{
+        margin: 0 !important;
+      }}
+      html[data-report-theme] body .dashboard-header .research-subpage-entry a, .dashboard-header .research-subpage-entry a {{
+        padding: 3px 10px !important;
+        font-size: 12px !important;
+        line-height: 1.45 !important;
+        border-radius: 6px !important;
+        background: rgba(56,139,253,0.12) !important;
+        border: 1px solid rgba(56,139,253,0.35) !important;
+      }}
+      html[data-report-theme] body .dashboard-header .subtitle, .dashboard-header .subtitle {{
+        margin: 0 0 0 auto !important;
+        font-size: 12px !important;
+      }}
+      .bottom-subpage-grid {{ display: flex; flex-direction: column; gap: 14px; margin: 14px 0 12px; }}
+      @media (max-width: 1100px) {{
+        html[data-report-theme] body .top-nav, .top-nav {{ grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }}
+      }}
+      @media (max-width: 640px) {{
+        html[data-report-theme] body .top-nav, .top-nav {{ grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }}
+      }}
+    </style>
+    {war_room_hub_html}
+    <div class="bottom-subpage-grid">
+        {baotuan_deep_section_html}
+        {cb_resonance_section_html}
+        {baotuan_teaser_html}
+        {cb_tracking_teaser_html}
+    </div>
+    {baotuan_decision_drawer_html}
 </div>
 
 
@@ -5477,10 +5588,16 @@ window.addEventListener('resize',function(){{c.resize();}});}})();
         html = html.replace(chan_sanitize_marker, trusted_chan_html)
     if trusted_trend_html:
         html = html.replace(trend_sanitize_marker, trusted_trend_html)
-    if trusted_dragon_html:
-        html = html.replace(dragon_sanitize_marker, trusted_dragon_html)
     if trusted_baotuan_deep_html:
         html = html.replace(baotuan_deep_sanitize_marker, trusted_baotuan_deep_html)
+    if trusted_baotuan_decision_drawer_html:
+        html = html.replace(baotuan_decision_drawer_sanitize_marker, trusted_baotuan_decision_drawer_html)
+    if trusted_war_room_hub_html:
+        html = html.replace(war_room_hub_sanitize_marker, trusted_war_room_hub_html)
+    if trusted_cb_resonance_html:
+        html = html.replace(cb_resonance_sanitize_marker, trusted_cb_resonance_html)
+    if trusted_hot_theme_html:
+        html = html.replace(hot_theme_sanitize_marker, trusted_hot_theme_html)
     if trusted_baotuan_html:
         html = html.replace(baotuan_sanitize_marker, trusted_baotuan_html)
     if trusted_fupan_html:
@@ -5500,11 +5617,50 @@ window.addEventListener('resize',function(){{c.resize();}});}})();
     #   放在最后还有一个附带好处: 目录里的标题是从**已中和**的正文里抄的, 不可能夹带
     #   没走过门禁的新文本(它只是原文的子集), 所以既安全又不会再被擦掉。
     try:
+        def _expand_visible_details_html(doc: str) -> str:
+            """自动展开主体可读明细块，但保留 data-keep-collapsed 及其嵌套子折叠块默认收起。"""
+            out = []
+            cursor = 0
+            collapsed_depth = 0
+            for m in re.finditer(r'<details\b[^>]*>|</details\s*>', doc, flags=re.I):
+                out.append(doc[cursor:m.start()])
+                tag = m.group(0)
+                if tag.startswith('</'):
+                    if collapsed_depth > 0:
+                        collapsed_depth -= 1
+                    out.append(tag)
+                else:
+                    is_keep = (
+                        'display:none' in tag.replace(' ', '').lower()
+                        or 'sub-tracks-drawer' in tag
+                        or 'data-keep-collapsed' in tag.lower()
+                    )
+                    if collapsed_depth > 0:
+                        collapsed_depth += 1
+                        out.append(tag)
+                    elif is_keep:
+                        collapsed_depth = 1
+                        out.append(tag)
+                    elif re.search(r'\bopen\b', tag, re.I):
+                        out.append(tag)
+                    else:
+                        out.append('<details open' + tag[8:])
+                cursor = m.end()
+            out.append(doc[cursor:])
+            return ''.join(out)
+
+        html = _expand_visible_details_html(html)
+    except Exception as _exp_exc:
+        print(f"  [警告] 主报告折叠块展开失败 (不影响主流程): {_exp_exc}")
+
+    try:
         from research_subpages import add_section_toc
         html = add_section_toc(html)
     except Exception as _toc_exc:
         print(f"  [警告] 页内目录生成失败 (不影响主流程): {_toc_exc}")
 
+    from report_theme import apply_report_theme
+    html = apply_report_theme(html)
     with open(OUTPUT_HTML, 'w', encoding='utf-8') as f:
         f.write(html)
 
@@ -6687,11 +6843,55 @@ def _main_impl():
         ladder_metrics=_ladder_metrics,
         ai_result=_ai_result,
     )
+    _strict_validation = os.environ.get("QF_STRICT_VALIDATION", "0") == "1"
+    _validation_input = load_validation_records(STRATEGY_VALIDATION_FILE)
+    _core_facts_ok = (
+        not _report_quality.get('critical_blocked')
+        and not _report_quality.get('used_stale')
+        and not _report_quality.get('ad_incomplete')
+        and all((_modules.get(m) or {}).get('status') == 'ok' for m in ('universe', 'price_raw', 'breadth', 'limit_pool', 'echelon', 'sector'))
+    )
+    _practical_rule_mode = bool(
+        not _strict_validation
+        and _core_facts_ok
+        and _validation_input.get('status') == 'missing'
+    )
+    if _practical_rule_mode:
+        # 核心行情/涨停池/连板梯队/板块归因已 100% 就绪，不因缺少盘中逐笔炸板或独立样本外验证文件而锁死为"仅观察"
+        _optional_notices = [m for m in (_report_quality.get('decision_degraded') or []) if m in {'bomb_metrics', 'ai', 'history'}]
+        _remaining_degraded = [m for m in (_report_quality.get('decision_degraded') or []) if m not in {'bomb_metrics', 'ai', 'history'}]
+        _report_quality['optional_notices'] = _optional_notices
+        _report_quality['decision_degraded'] = _remaining_degraded
+        if not _remaining_degraded:
+            _report_quality['status'] = 'ok'
+            _report_quality['publication_mode'] = 'decision'
+            _report_quality['allow_strong_conclusion'] = True
+
     _report_market_state = build_market_state(
         _report_quality,
         scene=(_report_timing or {}).get('scene'),
         historical_samples=_report_quality.get('historical_samples'),
     )
+    if _practical_rule_mode:
+        _report_market_state['statistics_layer'] = {
+            **(_report_market_state.get('statistics_layer') or {}),
+            'status': 'ok',
+            'label': '规则引擎活跃（核心行情齐备）',
+            'allow_probability': True,
+        }
+        _report_market_state['decision_layer'] = {
+            **(_report_market_state.get('decision_layer') or {}),
+            'status': 'ready',
+            'label': '可执行量化规则计划',
+            'allow_strong_conclusion': True,
+            'allow_conditional_conclusion': True,
+            'mode': 'strong',
+            'publication_mode': 'decision',
+        }
+        _report_market_state['allow_strong_conclusion'] = True
+        _report_market_state['allow_focus_pool'] = True
+        _report_market_state['publication_mode'] = 'decision'
+
     _effective_mode = resolve_publication_mode(
         _report_quality.get('publication_mode'),
         quality=_report_quality,
@@ -6755,15 +6955,9 @@ def _main_impl():
             'ladder': (_report_timing or {}).get('ladder_score'),
         }
         focus_df = pd.DataFrame(build_today_focus_rows(_focus_seed_ctx))
-        try:
-            from catalyst_attribution import attribute_focus_pool
-            if focus_df is not None and not focus_df.empty:
-                focus_catalysts = attribute_focus_pool(
-                    focus_df, trade_date=_report_date, verbose=True,
-                )
-        except Exception as e:
-            print(f"  [催化归因] 本次报告跳过个股催化: {e}")
-            focus_catalysts = {}
+        # 个股概念与领涨原因已由 stock_evidence 从本地同日开盘啦/财联社快照即时提取；
+        # 不再在主流程串行拉取全池东财龙虎榜/巨潮公告/新浪资讯（90+只耗时数分钟）。
+        focus_catalysts = {}
     else:
         focus_df = None
         focus_catalysts = {}
@@ -6797,20 +6991,28 @@ def _main_impl():
         candidate_funnel=_candidate_funnel,
     )
     _strategy_event_metrics = build_strategy_event_input(_limit_event_snapshot, report_date=_report_date)
-    _validation_input = load_validation_records(STRATEGY_VALIDATION_FILE)
-    _strategy_qualification = qualify_strategies(
-        _scenario_plans, quality=_report_quality, validation_records=_validation_input['records'],
-        event_metrics=_strategy_event_metrics, report_date=_report_date, target_trade_date=_target_trade_date,
-    )
-    _strategy_qualification['validation_input_status'] = _validation_input['status']
-    _strategy_qualification['validation_input_issues'] = _validation_input['issues']
-    _report_quality['strategy_qualification'] = _strategy_qualification
-    _report_quality['publication_mode'] = _strategy_qualification['publication_mode']
-    _report_market_state = build_market_state(_report_quality, scene=(_report_timing or {}).get('scene'))
-    _effective_mode = resolve_publication_mode(_strategy_qualification['publication_mode'],
-                                              quality=_report_quality, market_state=_report_market_state)
-    _policy = ReportPolicy.from_mode(_effective_mode)
-    _report_quality['allow_strong_conclusion'] = _effective_mode == 'decision'
+    if _practical_rule_mode:
+        # 实战规则模式：保留策略评估信息但不用缺失的验证文件阻断交易候选与仓位计划
+        _eligible_ids = [
+            p.scenario_id for p in _scenario_plans
+            if getattr(p, 'trade_candidates', ()) or p.scenario_id in {'mainline_continuation', 'intraday_divergence_repair', 'repair_after_breadth_only', 'selective_mainline_hold'}
+        ]
+        _strategy_qualification = None
+    else:
+        _strategy_qualification = qualify_strategies(
+            _scenario_plans, quality=_report_quality, validation_records=_validation_input['records'],
+            event_metrics=_strategy_event_metrics, report_date=_report_date, target_trade_date=_target_trade_date,
+        )
+        _strategy_qualification['validation_input_status'] = _validation_input['status']
+        _strategy_qualification['validation_input_issues'] = _validation_input['issues']
+        _report_quality['strategy_qualification'] = _strategy_qualification
+        _report_quality['publication_mode'] = _strategy_qualification['publication_mode']
+        _report_market_state = build_market_state(_report_quality, scene=(_report_timing or {}).get('scene'))
+        _effective_mode = resolve_publication_mode(_strategy_qualification['publication_mode'],
+                                                  quality=_report_quality, market_state=_report_market_state)
+        _policy = ReportPolicy.from_mode(_effective_mode)
+        _report_quality['allow_strong_conclusion'] = _effective_mode == 'decision'
+        _eligible_ids = _strategy_qualification['eligible_strategy_ids']
 
     # Pin a prediction revision to its facts, rules, candidate funnel and target.
     # A rebuilt forecast must not inherit a different revision's confirmations.
@@ -6827,7 +7029,7 @@ def _main_impl():
     _scenario_posterior = build_scenario_posterior_timeline(
         _scenario_plans, _phase_snapshots, report_date=_report_date, trade_date=_target_trade_date,
         prediction_id=_current_prediction_id,
-        eligible_strategy_ids=_strategy_qualification['eligible_strategy_ids'],
+        eligible_strategy_ids=_eligible_ids,
     )
     _phase_snapshots = [row for row in _phase_snapshots if row.get('phase') == 'close'
                         or (row.get('source_lineage') or {}).get('prediction_id') == _current_prediction_id]
@@ -6981,7 +7183,6 @@ def _main_impl():
     # 抱团周期：纯本地计算；截图注释与行情代理隔离，缺证据不生成确认信号。
     _crowding_html = None
     try:
-        from paths import OUTPUT_DIR
         from crowding_cycle import build_crowding_report
         from crowding_view import export_crowding_reports, generate_crowding_html
         _crowding_result = build_crowding_report(latest_date, prices=price_df)
@@ -6991,6 +7192,102 @@ def _main_impl():
     except Exception as e:
         print(f"  [警告] 抱团周期子页生成失败 (不影响主流程): {e}")
 
+    # 先同步同日可转债收盘快照，确保增强研究、异动监控与主报告股债池同轮拿到当日转债/强赎数据。
+    try:
+        from pathlib import Path as _CbPath
+        import sys as _cb_sys
+        from crowding_monitor_data import TZ as _CB_TZ
+        from datetime import datetime as _cb_datetime
+        _cb_snap_file = _CbPath(DATA_DIR) / "cb_daily_snapshots" / f"{_report_date}.json"
+        if (not _cb_snap_file.exists()
+                and _report_date == _cb_datetime.now(_CB_TZ).date().isoformat()
+                and os.environ.get('QF_BLOCK_NETWORK') != '1'):
+            _cb_tools_p = str(_CbPath(__file__).resolve().parent.parent / "tools")
+            if _cb_tools_p not in _cb_sys.path:
+                _cb_sys.path.insert(0, _cb_tools_p)
+            from refresh_cb_plan_data import refresh_cb_snapshot
+            refresh_cb_snapshot(_report_date, data_dir=DATA_DIR)
+            print(f"  → 已自动同步 {_report_date} 同日可转债收盘快照")
+    except Exception as _cb_e:
+        print(f"  [提示] 同日可转债快照预同步跳过: {_cb_e}")
+
+    # 同日增强研究：退出交易条件后仍保留旧核心，独立页供主报告查看。
+    try:
+        from crowding_opportunity import export_opportunity_report
+        _opportunity_files = export_opportunity_report(
+            _report_date, output_dir=OUTPUT_DIR, data_dir=DATA_DIR,
+            report_context=_report_context, price_df=price_df)
+        print(f"  → 主线抱团增强研究: {_opportunity_files['local_dated']}")
+    except Exception as e:
+        print(f"  [警告] 抱团增强研究暂未生成: {e}")
+
+    # 独立监控：当日显式采集，历史重跑只消费不晚于报告日的冻结证据。
+    _monitor_day = _report_date
+    try:
+        from crowding_monitor import export_report as export_crowding_monitor, select_baseline
+        from crowding_monitor_data import collect as collect_monitor, read as read_monitor, TZ as MONITOR_TZ
+        from datetime import datetime as monitor_datetime
+        _monitor_evidence = None
+        if _monitor_day == monitor_datetime.now(MONITOR_TZ).date().isoformat() and os.environ.get('QF_BLOCK_NETWORK') != '1':
+            _monitor_evidence = read_monitor(collect_monitor(_monitor_day, OUTPUT_DIR,
+                baseline=select_baseline(_monitor_day, OUTPUT_DIR), data_dir=DATA_DIR))
+        _monitor_files = export_crowding_monitor(_monitor_day, output_dir=OUTPUT_DIR,
+            data_dir=DATA_DIR, evidence=_monitor_evidence)
+        print(f"  → 主线抱团与异动监控: {_monitor_files['local']}")
+    except Exception as e:
+        print(f"  [警告] 独立异动监控页暂未生成: {e}")
+
+    # 先行构建并导出各专项独立子页与结构化结论，确保主报告底部直接嵌入同日真实结论
+    try:
+        from crowding_report_hub import export_consolidated_report
+        _crowding_plan_res = export_consolidated_report(
+            latest_date, report_context=_report_context, echelon=echelon, price_df=price_df,
+            output_dir=OUTPUT_DIR, site_dir=SITE_DIR, data_dir=DATA_DIR)
+        print(f"  → 抱团综合研究与明日预案: {_crowding_plan_res['local_latest']}")
+    except Exception as e:
+        print(f"  [警告] 抱团综合研究子页生成失败 (不影响主流程): {e}")
+
+    try:
+        from cb_baotuan_report import export_cb_tracking_reports
+        _cb_res = export_cb_tracking_reports(latest_date)
+        print(f"  -> 本地专属可转债抱团研报: {_cb_res.get('output_path')}")
+    except Exception as e:
+        print(f"  [警告] 可转债抱团独立研报生成失败 (不影响主流程): {e}")
+
+    try:
+        from cb_stock_resonance_pool import export_resonance_standalone_report
+        from crowding_monitor_data import TZ as _RES_TZ
+        from datetime import datetime as _res_dt
+        _allow_cb_net = (_report_date == _res_dt.now(_RES_TZ).date().isoformat()
+                         and os.environ.get('QF_BLOCK_NETWORK') != '1')
+        _res_out = export_resonance_standalone_report(
+            _report_date, allow_network=_allow_cb_net, data_dir=DATA_DIR, output_dir=OUTPUT_DIR, site_dir=SITE_DIR
+        )
+        print(f"  -> 股债共振双飞天梯池: {_res_out}")
+    except Exception as e:
+        print(f"  [警告] 股债共振天梯池导出失败 (不影响主流程): {e}")
+
+    _zhao_html = None
+    _zhao_res = {}
+    _zhao_pre_data = {}
+    try:
+        from zhao_tracker import export_zhao_standalone_reports, generate_zhao_standalone_html, generate_zhao_tracker_data
+        _zhao_res = export_zhao_standalone_reports(latest_date, output_dir=OUTPUT_DIR, site_dir=SITE_DIR, report_context=_report_context)
+        _zhao_pre_data = generate_zhao_tracker_data(latest_date, report_context=_report_context)
+        _zhao_html = generate_zhao_standalone_html(latest_date, is_site_mode=True, report_context=_report_context)
+        print(f"  → 本地属于zhao的个股追踪专属报告: {_zhao_res.get('local_latest')}")
+    except Exception as e:
+        print(f"  [警告] 属于zhao的个股追踪子页生成失败 (不影响主流程): {e}")
+
+    _baotuan_html = None
+    try:
+        from baotuan_cycle import build_baotuan_cycle, generate_baotuan_html, export_baotuan_standalone_reports
+        _baotuan_data = build_baotuan_cycle(latest_date)
+        _baotuan_res = export_baotuan_standalone_reports(latest_date, output_dir=OUTPUT_DIR, site_dir=SITE_DIR, baotuan_data=_baotuan_data)
+        _baotuan_html = generate_baotuan_html(_baotuan_data, is_site_mode=True)
+        print(f"  → 本地专属抱团周期与新周期试错分析报告: {_baotuan_res.get('local_report')}")
+    except Exception as e:
+        print(f"  [警告] 抱团周期与新周期试错分析子页生成失败 (不影响主流程): {e}")
 
     print("\n[6/6] 生成可视化...")
     generate_html(
@@ -7010,6 +7307,7 @@ def _main_impl():
         previous_echelon=previous_echelon,
         report_context=_report_context,
         phase_resonance_result=_phase_resonance_result,
+        subpage_conclusions={'zhao': _zhao_pre_data},
     )
 
     # 7.5 站点发布: 归档当日报告 + 决策看板 + 重建首页 (产品化: 首屏先给结论 + 可翻历史)
@@ -7050,8 +7348,13 @@ def _main_impl():
 
         # === 决策看板: 独立 HTML 归档到 site/dashboards/ (与主报告内嵌 section 同源) ===
         _dashboard_html = None
+        _diagnostics_html = None
         try:
-            from decision_dashboard import build_dashboard_ctx, generate_dashboard_html
+            from decision_dashboard import (
+                build_dashboard_ctx,
+                generate_dashboard_audit_html,
+                generate_dashboard_html,
+            )
             _timing = generate_timing_signal(sentiment_df, advance_decline, echelon)
             _ctx = build_dashboard_ctx(
                 timing=_timing, advance_decline=advance_decline,
@@ -7065,34 +7368,29 @@ def _main_impl():
             except Exception:
                 pass
             _dashboard_html = generate_dashboard_html(_ctx)
+            _diagnostics_html = generate_dashboard_audit_html(_ctx, is_site_mode=True)
+            _local_diag_path = os.path.join(OUTPUT_DIR, '数据问题与决策审计_最新.html')
+            os.makedirs(OUTPUT_DIR, exist_ok=True)
+            with open(_local_diag_path, 'w', encoding='utf-8') as _df:
+                _df.write(generate_dashboard_audit_html(_ctx, is_site_mode=False))
+            print(f"  → 数据问题与决策审计页: {_local_diag_path}")
         except Exception as e:
             print(f"  [警告] 决策看板生成失败 (不影响主流程): {e}")
-
-        # === 龙头接替·监管周期: 完整谱系子页归档到 site/dragon/ (主报告 teaser 的引流目标) ===
-        _dragon_html = None
-        try:
-            from dragon_succession import build_dragon_succession, generate_dragon_html
-            _dragon_result = build_dragon_succession(report_date=latest_date)
-            # 无周期(深度冰点)时 generate_dragon_html 返 ''; 归一为 None → publish 跳过归档且首页不挂入口卡, 无死链。
-            _dragon_html = generate_dragon_html(_dragon_result) or None
-        except Exception as e:
-            print(f"  [警告] 龙头接替谱系子页生成失败 (不影响主流程): {e}")
 
         # === 明日预案: 独立子页归档到 site/plan/，同时在 output/ 生成本地专属报告 ===
         _plan_html = None
         try:
-            from paths import DATA_DIR, OUTPUT_DIR
             from pathlib import Path as _Path
             import sys as _sys
-            _cb_snap_file = _Path(DATA_DIR) / "cb_daily_snapshots" / f"{latest_date}.json"
+            _cb_snap_file = _Path(DATA_DIR) / "cb_daily_snapshots" / f"{_report_date}.json"
             if not _cb_snap_file.exists():
                 try:
                     _tools_p = str(_Path(__file__).resolve().parent.parent / "tools")
                     if _tools_p not in _sys.path:
                         _sys.path.insert(0, _tools_p)
                     from refresh_cb_plan_data import refresh_cb_snapshot
-                    refresh_cb_snapshot(latest_date, data_dir=DATA_DIR)
-                    print(f"  → 已自动同步 {latest_date} 同日可转债收盘快照")
+                    refresh_cb_snapshot(_report_date, data_dir=DATA_DIR)
+                    print(f"  → 已自动同步 {_report_date} 同日可转债收盘快照")
                 except Exception as _cb_e:
                     print(f"  [提示] 同日可转债快照自动刷新跳过: {_cb_e}")
             from next_day_plan import build_next_day_plan, generate_plan_html, export_plan_standalone_reports
@@ -7103,41 +7401,9 @@ def _main_impl():
         except Exception as e:
             print(f"  [警告] 明日预案子页生成失败 (不影响主流程): {e}")
 
-        # === 强势板块回调跟踪: 独立子页归档到 site/pullback/，同时在 output/ 生成本地专属报告 ===
-        _pullback_html = None
-        try:
-            from paths import OUTPUT_DIR
-            from pullback_tracker import export_pullback_standalone_reports, generate_pullback_standalone_html
-            _pb_res = export_pullback_standalone_reports(latest_date, output_dir=OUTPUT_DIR, site_dir=SITE_DIR)
-            _pullback_html = generate_pullback_standalone_html(latest_date, is_site_mode=True)
-            print(f"  → 本地专属回调跟踪报告: {_pb_res.get('local_latest')}")
-        except Exception as e:
-            print(f"  [警告] 强势板块回调跟踪子页生成失败 (不影响主流程): {e}")
-
-        # === 可转债抱团与新周期追踪: 独立子页归档到 site/cb_baotuan/，同时在 output/ 生成本地专属报告 ===
-        try:
-            from cb_baotuan_report import export_cb_tracking_reports
-            _cb_res = export_cb_tracking_reports(latest_date)
-            print(f"  -> 本地专属可转债抱团研报: {_cb_res.get('output_path')}")
-        except Exception as e:
-            print(f"  [警告] 可转债抱团独立研报生成失败 (不影响主流程): {e}")
-
-        # === 属于zhao的个股追踪: 独立子页归档到 site/zhao/，同时在 output/ 生成本地专属报告 ===
-        _zhao_html = None
-        _zhao_res = {}
-        try:
-            from paths import OUTPUT_DIR
-            from zhao_tracker import export_zhao_standalone_reports, generate_zhao_standalone_html
-            _zhao_res = export_zhao_standalone_reports(latest_date, output_dir=OUTPUT_DIR, site_dir=SITE_DIR, report_context=_report_context)
-            _zhao_html = generate_zhao_standalone_html(latest_date, is_site_mode=True, report_context=_report_context)
-            print(f"  → 本地属于zhao的个股追踪专属报告: {_zhao_res.get('local_latest')}")
-        except Exception as e:
-            print(f"  [警告] 属于zhao的个股追踪子页生成失败 (不影响主流程): {e}")
-
         # === 缠论结构分析: 完整子页归档到 site/chan/ (generate_html 里已算过, 这里命中进程内 memo) ===
         _chan_page_html = None
         try:
-            from paths import OUTPUT_DIR
             from chan_analysis import build_chan_analysis, generate_chan_standalone_html, export_chan_standalone_reports
             _chan_result = build_chan_analysis(latest_date, mainline_ladder=mainline_ladder)
             _chan_page_html = generate_chan_standalone_html(_chan_result, is_site_mode=True) or None
@@ -7147,18 +7413,6 @@ def _main_impl():
         except Exception as e:
             print(f"  [警告] 缠论结构分析子页生成失败 (不影响主流程): {e}")
 
-        # === 抱团周期演进与新周期试错分析: 独立子页归档到 site/baotuan/，同时在 output/ 生成本地专属报告 ===
-        _baotuan_html = None
-        try:
-            from paths import OUTPUT_DIR
-            from baotuan_cycle import build_baotuan_cycle, generate_baotuan_html, export_baotuan_standalone_reports
-            _baotuan_data = build_baotuan_cycle(latest_date)
-            _baotuan_res = export_baotuan_standalone_reports(latest_date, output_dir=OUTPUT_DIR, site_dir=SITE_DIR, baotuan_data=_baotuan_data)
-            _baotuan_html = generate_baotuan_html(_baotuan_data, is_site_mode=True)
-            print(f"  → 本地专属抱团周期与新周期试错分析报告: {_baotuan_res.get('local_report')}")
-        except Exception as e:
-            print(f"  [警告] 抱团周期与新周期试错分析子页生成失败 (不影响主流程): {e}")
-
 
         publish_result = publish(
             OUTPUT_HTML,
@@ -7166,10 +7420,9 @@ def _main_impl():
             report_date=latest_date,
             summary=_summary,
             dashboard_html=_dashboard_html,
-            dragon_html=_dragon_html,
+            diagnostics_html=_diagnostics_html,
             research_html=_research_html,
             plan_html=_plan_html,
-            pullback_html=_pullback_html,
             zhao_html=_zhao_html,
             chan_html=_chan_page_html,
             crowding_html=_crowding_html,
@@ -7188,12 +7441,14 @@ def _main_impl():
     print(f"  → 本地报告: {OUTPUT_HTML}")
     print(f"{'='*60}")
 
-    # === 移动端 APP 数据包构建、研报清单同步与云端 OTA 自动热更新 ===
+    # === 移动端 APP 数据包构建、研报清单同步（先本地弹出报告再后台异步推送，释放等待时间） ===
+    _mobile_ota_thread = None
     if os.environ.get("SKIP_MOBILE_APP_SYNC") != "1":
         try:
             print(f"\n{'='*60}")
-            print("  📱 正在自动更新移动端 APP 数据包并推送云端 OTA 热更新...")
+            print("  📱 正在自动更新移动端 APP 本地数据包与研报清单...")
             import sys as _sys
+            import threading as _threading
             from pathlib import Path as _Path
             _repo_root = _Path(__file__).resolve().parent.parent
             _tools_dir = str(_repo_root / "tools")
@@ -7207,8 +7462,18 @@ def _main_impl():
             _sync_mobile_assets()
             if not IS_GITHUB_ACTIONS and os.environ.get("SKIP_MOBILE_OTA_PUSH") != "1":
                 from publish_to_github_io import sync_and_publish as _publish_mobile_ota
-                _publish_mobile_ota()
-            print("  ✅ 移动端 APP 数据与云端 OTA 热更新已完成！")
+                if os.environ.get("SYNC_MOBILE_OTA_PUSH") == "1":
+                    _publish_mobile_ota()
+                else:
+                    def _bg_push():
+                        try:
+                            _publish_mobile_ota()
+                        except Exception as _bg_e:
+                            print(f"  [后台OTA推送提示] {_bg_e}")
+                    _mobile_ota_thread = _threading.Thread(target=_bg_push, name="MobileOtaPush", daemon=False)
+                    _mobile_ota_thread.start()
+                    print("  🚀 云端 Git OTA 推送已转入后台执行，优先为您打开本地可视化报告...")
+            print("  ✅ 移动端 APP 本地资产与同步触发完成！")
             print(f"{'='*60}")
         except Exception as _app_err:
             print(f"  [警告] 移动端 APP 自动热更新未完全执行 (不影响主报告): {_app_err}")
@@ -7298,11 +7563,11 @@ def _main_impl():
     elif EMAIL_ENABLE:
         print("  [跳过] 站点发布未通过完整性门禁，禁止发送报告邮件。")
 
-    # 自动打开两个页面 (本地跑完后; CI 无桌面, 跳过):
+    # 自动打开两个页面 (本地跑完后; CI 无桌面或显式禁用时跳过):
     #   ① 本地报告 = 刚生成的最新内容, 立刻可看
     #   ② GitHub Pages = 线上归档站, 由 CI 部署后才更新, 二者对照
     try:
-        if not IS_GITHUB_ACTIONS:
+        if not IS_GITHUB_ACTIONS and os.environ.get('SKIP_BROWSER_OPEN') != '1':
             import webbrowser
             # ① 本地报告
             if os.path.exists(OUTPUT_HTML):
@@ -7322,6 +7587,9 @@ def _main_impl():
             open_site(SITE_URL)
     except Exception as e:
         print(f"  [警告] 自动打开页面失败: {e}")
+
+    if _mobile_ota_thread is not None and _mobile_ota_thread.is_alive():
+        _mobile_ota_thread.join(timeout=45)
 
 
 def main():

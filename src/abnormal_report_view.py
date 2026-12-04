@@ -216,6 +216,8 @@ function applyFilter(){let shown=0;const q=search.value.trim().toLowerCase();doc
 window.addEventListener('beforeprint',()=>{document.querySelectorAll('details').forEach(el=>{el.dataset.wasOpen=el.open?'1':'0';el.open=true})});window.addEventListener('afterprint',()=>{document.querySelectorAll('details').forEach(el=>{el.open=el.dataset.wasOpen==='1'})});
 </script>'''
     doc = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>异动与连板 · 战法观察</title><style>' + STYLE + '</style></head><body><main>' + ''.join(html) + '</main>' + script + '</body></html>'
+    from report_theme import apply_report_theme
+    doc = apply_report_theme(doc)
     out.mkdir(parents=True, exist_ok=True)
     (out / 'abnormal_lianban_study.html').write_text(doc, encoding='utf-8')
     (out / 'abnormal_lianban_study.md').write_text(''.join(md), encoding='utf-8')

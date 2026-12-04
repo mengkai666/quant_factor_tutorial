@@ -143,3 +143,85 @@ def test_scenario_plan_applies_historical_probability_and_threshold_calibration(
     breadth_rules = [rule for rules in plan.trigger_rules.values() for rule in rules if rule["metric"] == "breadth_ratio"]
     assert breadth_rules
     assert {rule.get("value") for rule in breadth_rules} == {0.68}
+
+
+def test_strong_breadth_with_neutral_relay_selects_mainline_continuation_and_candidates():
+    focus = [
+        {"code": "sh600520", "name": "三佳科技", "sector": "AI算力"},
+        {"code": "sh603030", "name": "全筑股份", "sector": "AI算力"},
+    ]
+    plans = build_scenario_plans(
+        report_date="2026-11-27",
+        market_thesis={
+            "breadth_relay_state": {"state": "breadth_strong_relay_neutral", "breadth": "strong", "relay": "neutral"},
+            "dimensions": {"high_level_feedback": {"state": "positive"}, "mainline_structure": {"state": "concentrated"}},
+        },
+        market_snapshot={"breadth_ratio": 0.968, "limit_up": 417, "limit_down": 0, "max_height": 6},
+        focus_pool=focus,
+    )
+    ids = [p.scenario_id for p in plans]
+    assert ids[0] == "mainline_continuation"
+    assert plans[0].position_ceiling >= 0.6
+    assert len(plans[0].trade_candidates) == 2
+
+
+def test_stock_evidence_loads_kpl_concepts_and_reasons(tmp_path):
+    import json
+    from stock_evidence import build_stock_reason_text, load_kpl_stock_map
+
+    ev_dir = tmp_path / "hot_theme_evidence"
+    ev_dir.mkdir(parents=True)
+    (ev_dir / "2026-11-27.json").write_text(json.dumps({
+        "sources": {"kpl": {"value": {"plates": [{
+            "plate_name": "芯片",
+            "stocks": [{
+                "code": "603030",
+                "tags": "光刻机、芯片",
+                "core_concept": "光刻机",
+                "order_amount": 87890000,
+                "reason_text": "光刻机+算力；研发EUV光源量测设备。",
+            }],
+        }]}}}
+    }, ensure_ascii=False), encoding="utf-8")
+
+    loaded = load_kpl_stock_map("2026-11-27", data_dir=tmp_path)
+    assert "603030" in loaded
+    assert loaded["603030"]["plate"] == "芯片"
+    summary = build_stock_reason_text(loaded["603030"])
+    assert "光刻机" in summary and "0.88亿" in summary and "EUV光源量测设备" in summary
+
+
+def test_decision_readiness_allows_optional_notices_when_quality_ok():
+    from decision_readiness import build_decision_readiness
+
+    core = ("universe", "price_raw", "breadth", "limit_pool", "echelon", "sector")
+    got = build_decision_readiness(
+        quality={
+            "status": "ok",
+            "publication_mode": "decision",
+            "optional_notices": ["bomb_metrics", "ai"],
+            "modules": {
+                **{name: {"status": "ok", "critical": name in {"universe", "price_raw", "breadth", "limit_pool"}} for name in core},
+                "bomb_metrics": {"status": "unavailable", "critical": False},
+                "ai": {"status": "unavailable", "critical": False},
+            },
+            "critical_blocked": [],
+            "decision_degraded": [],
+        },
+        market_state={
+            "publication_mode": "decision",
+            "statistics_layer": {"status": "ok"},
+            "decision_layer": {"status": "ready"},
+        },
+        action_plan={
+            "publication_mode": "decision",
+            "execution_allowed": True,
+            "position": "5.5 成",
+            "groups": [{"code": "attack", "rows": [{"code": "sh600520", "name": "三佳科技", "role": "attack", "candidate_eligible": True}]}],
+        },
+        report_date="2026-11-27",
+    )
+    assert got["plan_permitted"] is True
+    assert got["action"]["status"] == "wait_confirmation"
+    assert not got["issues"]
+    assert {row["module"] for row in got["nonblocking_issues"]} == {"bomb_metrics", "ai"}

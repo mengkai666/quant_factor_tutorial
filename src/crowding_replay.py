@@ -34,26 +34,73 @@ def hypothesis_grid(overrides=None):
     return [dict(id=key, title=title, rules={**base, **delta}) for key, title, delta in variants]
 
 
-def _stats(events):
-    known = [e for e in events if e['success'] is not None]
-    n, wins = len(known), sum(e['success'] for e in known)
+def _stats_from_counts(total_cnt, n, wins, entry_dates_count, latest_label_date):
+    """基于增量累计值构造与 _stats 完全一致的统计字典。"""
     rate = wins / n if n else None
-    # A conservative descriptive ranking score, not an independence claim.
     z = 1.96
     lower = ((rate + z*z/(2*n) - z*math.sqrt(rate*(1-rate)/n + z*z/(4*n*n))) /
              (1 + z*z/n)) if n else None
-    return dict(samples=n, passed=wins, failed=n-wins, pending=len(events)-n,
-                entry_days=len({e['date'] for e in known}), label_rate=rate,
-                wilson_lower=lower, latest_label_date=max((e['known_on'] for e in known), default=None))
+    return dict(samples=n, passed=wins, failed=n-wins, pending=total_cnt-n,
+                entry_days=entry_dates_count, label_rate=rate,
+                wilson_lower=lower, latest_label_date=latest_label_date)
+
+
+def _stats(events):
+    known = [e for e in events if e['success'] is not None]
+    n, wins = len(known), sum(e['success'] for e in known)
+    return _stats_from_counts(
+        len(events), n, wins, len({e['date'] for e in known}),
+        max((e['known_on'] for e in known), default=None),
+    )
+
+
+def _select_rule_from_stats(stats, before, *, min_samples=20, min_entry_days=6):
+    eligible = [key for key, s in stats.items() if s['samples'] >= min_samples and s['entry_days'] >= min_entry_days]
+    chosen = max(eligible, key=lambda key: (stats[key]['wilson_lower'], key == 'baseline', stats[key]['samples'], key)) if eligible else 'baseline'
+    return dict(rule_id=chosen, status='历史样本择优（未验证交易有效性）' if eligible else '样本不足 / 沿用原条件',
+                trained_before=before, **stats[chosen], comparisons=stats)
 
 
 def choose_rule(events_by_rule, before, *, min_samples=20, min_entry_days=6):
     stats = {key: _stats([e for e in events if e['known_on'] and e['known_on'] < before])
              for key, events in events_by_rule.items()}
-    eligible = [key for key, s in stats.items() if s['samples'] >= min_samples and s['entry_days'] >= min_entry_days]
-    chosen = max(eligible, key=lambda key: (stats[key]['wilson_lower'], key == 'baseline', stats[key]['samples'], key)) if eligible else 'baseline'
-    return dict(rule_id=chosen, status='历史样本择优（未验证交易有效性）' if eligible else '样本不足 / 沿用原条件',
-                trained_before=before, **stats[chosen], comparisons=stats)
+    return _select_rule_from_stats(stats, before, min_samples=min_samples, min_entry_days=min_entry_days)
+
+
+def _build_choices_timeline(events_by_rule, window_dates, *, min_samples=20, min_entry_days=6):
+    """单趟扫描生成全部观察日的择优结果，避免按日重复扫描历史事件列表。"""
+    rule_states = {}
+    for key, events in events_by_rule.items():
+        matured = sorted((e for e in events if e['known_on']), key=lambda e: e['known_on'])
+        rule_states[key] = {
+            'events': matured, 'ptr': 0, 'total': 0, 'n': 0, 'wins': 0,
+            'entry_dates': set(), 'latest_label_date': None,
+        }
+    timeline = {}
+    for date in window_dates:
+        stats = {}
+        for key, st in rule_states.items():
+            evs = st['events']
+            ptr = st['ptr']
+            while ptr < len(evs) and evs[ptr]['known_on'] < date:
+                ev = evs[ptr]
+                st['total'] += 1
+                if ev['success'] is not None:
+                    st['n'] += 1
+                    st['wins'] += int(bool(ev['success']))
+                    st['entry_dates'].add(ev['date'])
+                    ko = ev['known_on']
+                    if st['latest_label_date'] is None or ko > st['latest_label_date']:
+                        st['latest_label_date'] = ko
+                ptr += 1
+            st['ptr'] = ptr
+            stats[key] = _stats_from_counts(
+                st['total'], st['n'], st['wins'], len(st['entry_dates']), st['latest_label_date']
+            )
+        timeline[date] = _select_rule_from_stats(
+            stats, date, min_samples=min_samples, min_entry_days=min_entry_days
+        )
+    return timeline
 
 
 def _outcome(values, index, dates, complete):
@@ -161,10 +208,17 @@ def build_screening_replay(daily, mats, names, *, requested_date, rules=None, mi
         validation_index = max(1, math.floor(len(window_days)*.8))
         holdout_start = window_days[validation_index]['date'] if validation_index < len(window_days) else None
         frozen = {pool:choose_rule(per_pool[pool], holdout_start, min_samples=min_samples, min_entry_days=min_entry_days) for pool in POOLS} if holdout_start else {}
+        window_dates = [obs['date'] for obs in window_days]
+        pool_timelines = {
+            pool: _build_choices_timeline(
+                per_pool[pool], window_dates, min_samples=min_samples, min_entry_days=min_entry_days
+            )
+            for pool in POOLS
+        }
         replay_days = []
         for observation in window_days:
             date = observation['date']
-            choices = {pool:choose_rule(per_pool[pool], date, min_samples=min_samples, min_entry_days=min_entry_days) for pool in POOLS}
+            choices = {pool: pool_timelines[pool][date] for pool in POOLS}
             selected, supports = {}, {}
             for pool in POOLS:
                 snap = snapshots[choices[pool]['rule_id']][date]

@@ -121,7 +121,16 @@ def fetch_snapshot(report_date: str, *, limit: int = 12, fetchers: dict | None =
     active.sort(key=lambda row: number(row["amount"]), reverse=True)
     base = {str(row.get("SECURITY_CODE")): row for row in raw["base"].get("rows", [])}
     red = {str(row.get("bond_id")): row for row in raw["redemption"].get("rows", [])}
-    chosen, symbols = active[:limit], set()
+    chosen = list(active[:limit])
+    chosen_codes = {str(row["code"]) for row in chosen}
+    # 补充捕捉当日大幅异动(>=5%)及正股涨停的共振可转债，避免被纯成交额前12门槛漏掉
+    for row in active[limit:]:
+        code = str(row["code"])
+        pct = number(row.get("changepercent")) or 0
+        if pct >= 5.0 and len(chosen) < limit + 10:
+            chosen.append(row)
+            chosen_codes.add(code)
+    symbols = set()
     for row in chosen:
         code = str(row["code"])
         stock_code = str(base.get(code, {}).get("CONVERT_STOCK_CODE") or red.get(code, {}).get("stock_id") or "")
@@ -160,7 +169,9 @@ def fetch_snapshot(report_date: str, *, limit: int = 12, fetchers: dict | None =
         premium = round((close * conversion_price / stock_close - 100), 3) if red_matches and conversion_price and stock_close else None
         conversion_start = normalize_date(r.get("convert_dt") or str(b.get("TRANSFER_START_DATE") or "")[:10])
         from cb_plan_data import _redemption
+        from cb_redemption_utils import parse_redemption_fields
         redemption_status, blocked = _redemption(r, day, conversion_start)
+        red_struct = parse_redemption_fields(r, conversion_start=conversion_start, report_date=day)
         rows.append({"code": code, "name": quote.get("name") or code, "stock_code": stock_code,
                      "stock_name": b.get("SECURITY_SHORT_NAME") or r.get("stock_nm") or stock.get("name") or "",
                      "close": close, "r1": number(quote.get("changepercent")),
@@ -169,6 +180,15 @@ def fetch_snapshot(report_date: str, *, limit: int = 12, fetchers: dict | None =
                      "remaining_issue_yi": number(r.get("curr_iss_amt")), "stock_r1": stock_r1, "stock_close": stock_close,
                      "conversion_price": conversion_price, "conversion_start": conversion_start,
                      "redemption_status": redemption_status, "lifecycle_blocked": blocked,
+                     "redeem_icon": red_struct["redeem_icon"],
+                     "redeem_count": red_struct["redeem_count"],
+                     "redeem_remain_days": red_struct["redeem_remain_days"],
+                     "redeem_real_days": red_struct["redeem_real_days"],
+                     "redeem_total_days": red_struct["redeem_total_days"],
+                     "recount_dt": red_struct["recount_dt"],
+                     "redeem_dt": red_struct["redeem_dt"],
+                     "delist_dt": red_struct["delist_dt"],
+                     "redemption_countdown": red_struct["redemption_countdown"],
                      "quote_time": quote.get("ticktime"), "source_phase": "close",
                      "source_date": day, "stock_source_date": day if stock_valid else None,
                      "source_timestamp": market.get("retrieved_at")})
@@ -188,7 +208,7 @@ def fetch_snapshot(report_date: str, *, limit: int = 12, fetchers: dict | None =
                               "转股价与余额来自赎回资料源；发行人公告仍需单独复核。"]}, raw)
 
 
-def refresh_cb_snapshot(report_date: str, *, data_dir=None, limit: int = 12, fetchers: dict | None = None) -> Path:
+def refresh_cb_snapshot(report_date: str, *, data_dir=None, limit: int = 24, fetchers: dict | None = None) -> Path:
     payload, raw = fetch_snapshot(report_date, limit=limit, fetchers=fetchers)
     root = Path(data_dir) if data_dir is not None else Path(DATA_DIR)
     evidence = root / "cb_daily_snapshots" / "evidence" / payload["as_of"]

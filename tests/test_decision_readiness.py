@@ -193,30 +193,37 @@ def _dashboard_context(inputs):
 
 
 def test_main_dashboard_and_embedded_dashboard_show_the_same_four_axes():
-    from decision_dashboard import generate_dashboard_html, generate_dashboard_section
+    from decision_dashboard import generate_dashboard_audit_html, generate_dashboard_html, generate_dashboard_section
     inputs = _ready_inputs()
     inputs["quality"].update(status="degraded", publication_mode="observation", decision_degraded=["bomb_metrics"])
     inputs["quality"]["modules"]["bomb_metrics"] = {"status": "unavailable", "critical": False}
     ctx = _dashboard_context(inputs)
     for html in (generate_dashboard_html(ctx), generate_dashboard_section(ctx)):
-        panel = BeautifulSoup(html, "html.parser").select_one(".decision-readiness")
-        assert panel is not None
-        assert panel["data-action-status"] == "no_new_positions"
-        assert panel.select_one('[data-axis="data"]')["data-status"] == "ready"
-        assert panel.select_one('[data-axis="strategy"]')["data-status"] == "unverified"
-        assert "重新评估" in panel.get_text()
+        soup = BeautifulSoup(html, "html.parser")
+        assert soup.select_one(".decision-readiness") is None
+        assert "查看数据问题与决策审计" in soup.get_text()
+    panel = BeautifulSoup(generate_dashboard_audit_html(ctx), "html.parser").select_one(".decision-readiness")
+    assert panel is not None
+    assert panel["data-action-status"] == "no_new_positions"
+    assert panel.select_one('[data-axis="data"]')["data-status"] == "ready"
+    assert panel.select_one('[data-axis="strategy"]')["data-status"] == "unverified"
+    assert "重新评估" in panel.get_text()
 
 
 def test_facts_only_still_explains_missing_data_without_showing_a_stock_plan():
-    from decision_dashboard import generate_dashboard_html, generate_dashboard_section
+    from decision_dashboard import generate_dashboard_audit_html, generate_dashboard_html, generate_dashboard_section
     inputs = _ready_inputs()
     inputs["quality"].update(status="blocked", publication_mode="facts_only", critical_blocked=["price_raw"])
     inputs["quality"]["modules"]["price_raw"]["status"] = "unavailable"
     inputs["market_state"]["publication_mode"] = "facts_only"
-    for html in (generate_dashboard_html(_dashboard_context(inputs)), generate_dashboard_section(_dashboard_context(inputs))):
+    ctx = _dashboard_context(inputs)
+    for html in (generate_dashboard_html(ctx), generate_dashboard_section(ctx)):
         soup = BeautifulSoup(html, "html.parser")
-        assert soup.select_one('.decision-readiness [data-axis="data"]')["data-status"] == "missing"
+        assert soup.select_one(".decision-readiness") is None
+        assert "查看数据问题与决策审计" in soup.get_text()
         assert "明日执行计划" not in soup.get_text()
+    audit_soup = BeautifulSoup(generate_dashboard_audit_html(ctx), "html.parser")
+    assert audit_soup.select_one('.decision-readiness [data-axis="data"]')["data-status"] == "missing"
 
 
 def test_csv_cannot_call_an_unconfirmed_conditional_plan_executable(tmp_path):

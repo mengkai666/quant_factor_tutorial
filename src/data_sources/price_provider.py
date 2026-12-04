@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import os
 import tempfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
 import time
 import math
 from typing import Any, Iterable
@@ -72,26 +72,12 @@ def normalize_price_frame(frame: pd.DataFrame | None) -> pd.DataFrame:
             .sort_values(["date", "code"]).reset_index(drop=True))
 
 def merge_price_frames(*frames: pd.DataFrame | None) -> pd.DataFrame:
-    """Merge source frames by date/code, preferring latest non-null values."""
+    """Merge source frames by date/code, preferring latest non-null values (被文件后部正式版本覆盖)."""
     pieces = [normalize_price_frame(frame) for frame in frames if frame is not None and not frame.empty]
     if not pieces:
         return pd.DataFrame(columns=CANONICAL_PRICE_COLUMNS)
     merged = pd.concat(pieces, ignore_index=True)
-    rows = []
-    for (_, _), group in merged.groupby(["date", "code"], sort=False):
-        row = group.iloc[-1].copy()
-        for col in ("close_raw", "close_qfq", "close_legacy"):
-            vals = group[col].dropna()
-            if not vals.empty:
-                row[col] = vals.iloc[-1]
-        for col in ("source", "source_timestamp"):
-            vals = group[col].replace("", pd.NA).dropna()
-            if not vals.empty:
-                row[col] = vals.iloc[-1]
-        available = [b for b, col in (("raw", "close_raw"), ("qfq", "close_qfq"), ("legacy", "close_legacy")) if pd.notna(row[col])]
-        row["price_basis"] = available[0] if len(available) == 1 else ("mixed" if available else "unknown")
-        rows.append(row)
-    return pd.DataFrame(rows)[CANONICAL_PRICE_COLUMNS].sort_values(["date", "code"]).reset_index(drop=True)
+    return merged[CANONICAL_PRICE_COLUMNS].sort_values(["date", "code"]).reset_index(drop=True)
 
 def price_value_column(frame: pd.DataFrame | None, basis: str = "qfq", allow_legacy: bool = True) -> str | None:
     if frame is None or frame.empty:
@@ -176,7 +162,15 @@ class PriceProvider:
     """Fetch explicit raw/qfq daily closes with an injectable per-code adapter."""
 
     def __init__(self, fetcher=None, qfq_fetcher=None, status_store=None, now=None,
-                 max_workers: int = 8, retry: int = 3, retry_delay: float = 0.5):
+                 max_workers: int = 8, retry: int = 3, retry_delay: float = 0.5,
+                 total_timeout: float | None = None):
+        # 真实网络抓取默认施加总墙钟上限，防止单只股票接口挂死拖垮整批日报。
+        if total_timeout is None and fetcher is None:
+            try:
+                env_timeout = float(os.getenv("PRICE_PROVIDER_TOTAL_TIMEOUT", "210"))
+                total_timeout = env_timeout if env_timeout > 0 else None
+            except (TypeError, ValueError):
+                total_timeout = 210.0
         self.fetcher = fetcher or self._default_fetcher
         self.qfq_fetcher = qfq_fetcher or self._default_qfq_fetcher
         self.status_store = status_store
@@ -184,6 +178,7 @@ class PriceProvider:
         self.max_workers = max_workers
         self.retry = max(1, retry)
         self.retry_delay = max(0.0, retry_delay)
+        self.total_timeout = total_timeout
 
     @staticmethod
     def _default_fetcher(code: str, start: str, end: str) -> pd.DataFrame:
@@ -317,11 +312,34 @@ class PriceProvider:
             return code, None, last_error
 
         try:
-            with ThreadPoolExecutor(max_workers=max(1, min(self.max_workers, len(codes)))) as pool:
+            fetched_items = []
+            timed_out = False
+            deadline = (
+                time.monotonic() + self.total_timeout
+                if self.total_timeout and self.total_timeout > 0
+                else None
+            )
+            pool = ThreadPoolExecutor(max_workers=max(1, min(self.max_workers, len(codes))))
+            try:
                 futures = {pool.submit(fetch_one, code): code for code in codes}
-                fetched_items = []
-                for future in as_completed(futures):
-                    fetched_items.append(future.result())
+                completed_codes_set = set()
+                try:
+                    wait_timeout = max(0.1, deadline - time.monotonic()) if deadline else None
+                    for future in as_completed(futures, timeout=wait_timeout):
+                        code, fetched, error = future.result()
+                        completed_codes_set.add(code)
+                        fetched_items.append((code, fetched, error))
+                except FuturesTimeoutError:
+                    timed_out = True
+                    for future, code in futures.items():
+                        if code not in completed_codes_set:
+                            future.cancel()
+                            fetched_items.append(
+                                (code, None, TimeoutError(f"total_timeout={self.total_timeout}s exceeded"))
+                            )
+            finally:
+                # 超时不等待卡死的 I/O 线程退出，避免线程池 __exit__ 二次永久阻塞。
+                pool.shutdown(wait=not timed_out, cancel_futures=True)
             failed_messages = []
             for code, fetched, error in fetched_items:
                 if error is not None:
@@ -675,29 +693,42 @@ def _derive_basis(raw: float | None, qfq: float | None, legacy: float | None) ->
 
 
 def merge_price_frames(*frames: pd.DataFrame | None) -> pd.DataFrame:
-    """按 code/date 合并价格来源，允许同一行同时补齐 raw 与 qfq。"""
+    """按 code/date 向量化合并价格来源，保留先出现帧的非空值并重算口径。"""
     normalized = [normalize_price_frame(frame) for frame in frames if frame is not None]
     normalized = [frame for frame in normalized if not frame.empty]
     if not normalized:
         return normalize_price_frame(None)
-    combined = pd.concat(normalized, ignore_index=True)
-    rows: list[dict[str, Any]] = []
-    for (code, date), group in combined.groupby(["code", "date"], sort=False):
-        raw = _first_number(group["close_raw"])
-        qfq = _first_number(group["close_qfq"])
-        legacy = _first_number(group["close_legacy"])
-        rows.append({
-            "code": code,
-            "date": date,
-            "close_raw": raw,
-            "close_qfq": qfq,
-            "close_legacy": legacy,
-            "price_basis": _derive_basis(raw, qfq, legacy),
-            "source": _first_text(group["source"]),
-            "source_timestamp": _first_text(group["source_timestamp"]),
-        })
-    result = pd.DataFrame(rows)
-    return result.sort_values(["code", "date"]).reset_index(drop=True)
+
+    cols = [
+        "code", "date", "close_raw", "close_qfq", "close_legacy",
+        "price_basis", "source", "source_timestamp",
+    ]
+    combined = pd.concat(normalized, ignore_index=True)[cols].copy()
+    for text_col in ("source", "source_timestamp"):
+        combined[text_col] = combined[text_col].fillna("").astype(str).str.strip()
+
+    dup_mask = combined.duplicated(["code", "date"], keep=False)
+    if dup_mask.any():
+        unique_part = combined.loc[~dup_mask].copy()
+        dup_part = combined.loc[dup_mask].copy()
+        for text_col in ("source", "source_timestamp"):
+            dup_part[text_col] = dup_part[text_col].replace("", pd.NA)
+        coalesced = dup_part.groupby(["code", "date"], sort=False, as_index=False).first()
+        for text_col in ("source", "source_timestamp"):
+            coalesced[text_col] = coalesced[text_col].fillna("")
+        result = pd.concat([unique_part, coalesced], ignore_index=True)
+    else:
+        result = combined
+
+    raw_ok = result["close_raw"].notna().to_numpy()
+    qfq_ok = result["close_qfq"].notna().to_numpy()
+    leg_ok = result["close_legacy"].notna().to_numpy()
+    result["price_basis"] = np.where(
+        raw_ok & qfq_ok, "raw+qfq",
+        np.where(raw_ok, "raw",
+                 np.where(qfq_ok, "qfq", np.where(leg_ok, "legacy_mixed", "unknown"))),
+    ).astype(object)
+    return result[cols].sort_values(["code", "date"]).reset_index(drop=True)
 
 
 def price_value_column(frame: pd.DataFrame, basis: str = "qfq", *, allow_legacy: bool = True) -> str | None:

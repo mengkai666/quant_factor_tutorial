@@ -165,3 +165,101 @@ def test_ai_budget_default_leaves_room_inside_global_timeout():
     import ai_rebound
 
     assert 0 < ai_rebound.AI_TOTAL_BUDGET <= 300
+
+
+def test_run_guarded_ai_uses_gemini_when_anthropic_disabled(tmp_path, monkeypatch):
+    """Anthropic 关闭但 Gemini/CPA 可用时，run_guarded_ai 应走 gemini-4-hydrogen 并遵循策略脱敏。"""
+    import ai_rebound
+    import ai_tactics_recap
+    from report_logic import ReportPolicy
+
+    monkeypatch.setattr(ai_rebound, "AI_OUTPUT_CACHE_DIR", tmp_path / "ai-output-cache")
+    monkeypatch.setattr(ai_rebound, "ANTHROPIC_ENABLE", False)
+    monkeypatch.setattr(ai_rebound, "ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("AI_ENABLE", "1")
+    monkeypatch.delenv("QF_BLOCK_NETWORK", raising=False)
+    monkeypatch.setenv("REBOUND_USE_GEMINI", "1")
+    monkeypatch.setattr(ai_tactics_recap, "GEMINI_MODEL", "gemini-4-hydrogen")
+    monkeypatch.setattr(ai_tactics_recap, "is_gemini_available", lambda: True)
+
+    seen_prompts = []
+
+    def fake_call_gemini(prompt, **kwargs):
+        seen_prompts.append((prompt, kwargs))
+        return {
+            "facts": ["涨停 58 家"],
+            "observations": ["核心主线梯队完整且资金聚焦", "非主线脉冲缺乏持续性"],
+            "conditions": ["明日竞价量能维持活跃"],
+            "risks": ["局部高标分歧扩大"],
+            "decision": "积极买入测试",
+        }
+
+    monkeypatch.setattr(ai_tactics_recap, "call_gemini_json", fake_call_gemini)
+
+    result = ai_rebound.run_guarded_ai(
+        {"breadth": 0.62, "zt": 58}, ReportPolicy.from_mode("observation"),
+    )
+
+    assert len(seen_prompts) == 1
+    assert seen_prompts[0][1].get("model") == "gemini-4-hydrogen"
+    assert result["status"] in {"ok", "sanitized"}
+    assert result["lineage"]["model"] == "gemini-4-hydrogen"
+    assert result["output"]["decision"] == ""
+    assert "核心主线梯队完整且资金聚焦" in result["output"]["observations"]
+
+
+def test_run_guarded_ai_respects_ai_enable_zero_for_gemini(tmp_path, monkeypatch):
+    """AI_ENABLE=0 时不得调用 Gemini/CPA。"""
+    import ai_rebound
+    import ai_tactics_recap
+    from report_logic import ReportPolicy
+
+    monkeypatch.setattr(ai_rebound, "AI_OUTPUT_CACHE_DIR", tmp_path / "ai-output-cache")
+    monkeypatch.setattr(ai_rebound, "ANTHROPIC_ENABLE", False)
+    monkeypatch.setattr(ai_rebound, "ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("AI_ENABLE", "0")
+    monkeypatch.setattr(ai_tactics_recap, "is_gemini_available", lambda: True)
+    monkeypatch.setattr(
+        ai_tactics_recap,
+        "call_gemini_json",
+        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("should not call Gemini")),
+    )
+
+    result = ai_rebound.run_guarded_ai(
+        {"breadth": 0.62}, ReportPolicy.from_mode("observation"),
+    )
+    assert result["status"] == "fallback"
+
+
+def test_generate_rebound_analysis_reuses_guarded_ai_in_observation_mode():
+    """observation 模式下，generate_rebound_analysis 应复用 run_guarded_ai 的产出渲染 🤖 AI 研判卡片。"""
+    import pandas as pd
+    import 主线强度追踪 as tracker
+
+    sentiment_df = pd.DataFrame([
+        {"日期": "2026-11-26", "涨停家数": 50, "封板率": 68.0},
+        {"日期": "2026-11-27", "涨停家数": 58, "封板率": 72.0},
+    ])
+    echelon = [{"height": "4板", "stocks": []}, {"height": "首板", "stocks": []}]
+    ai_result = {
+        "status": "sanitized",
+        "lineage": {"model": "gemini-4-hydrogen", "attempt_count": 1, "http_status": 200},
+        "output": {
+            "facts": ["商业航天 10 家涨停"],
+            "observations": ["商业航天梯队结构较完整", "其余分支轮动较快"],
+            "conditions": ["明日高标承接需保持平稳"],
+            "risks": ["中位梯队断档"],
+            "decision": "",
+        },
+    }
+    html = tracker.generate_rebound_analysis(
+        {"up": 3200, "down": 1800, "flat": 100},
+        sentiment_df,
+        echelon,
+        market_state={"publication_mode": "observation"},
+        ai_result=ai_result,
+    )
+    assert "🤖 AI 研判" in html
+    assert "商业航天梯队结构较完整" in html
+    assert "中位梯队断档" in html
+    assert "🎯 操作建议" not in html

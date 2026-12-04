@@ -12,10 +12,13 @@ import re
 import json
 import glob
 import shutil
+import sys
 from pathlib import Path
 from datetime import datetime
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT / 'src') not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT / 'src'))
 MOBILE_REPORTS = PROJECT_ROOT / "mobile_app" / "reports"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 SITE_REPORTS = PROJECT_ROOT / "output" / "site" / "reports"
@@ -89,15 +92,19 @@ def sync_all_reports():
         if m:
             d = m.group(1)
             dst = MOBILE_REPORTS / f"mainline_{d}.html"
-            shutil.copy2(sh, dst)
+            from mainline_report_layout import copy_mobile_report
+            copy_mobile_report(sh, dst)
 
-    # 2. 预案报告 output/今日复盘与明日预案_*.html -> mobile_app/reports/plan_*.html
-    # 优先排序：非连字符旧版先排，带连字符新版（YYYY-MM-DD）后排覆盖，或者按修改时间取最新
-    plan_htmls = sorted(
+    # 2. 预案报告：先同步旧版 今日复盘与明日预案_*.html，再用新版 抱团研究与明日预案_*.html 覆盖同日文件
+    legacy_plan_htmls = sorted(
         glob.glob(str(OUTPUT_DIR / "今日复盘与明日预案_*.html")),
         key=lambda p: ("-" in Path(p).name, os.path.getmtime(p))
     )
-    for ph in plan_htmls:
+    modern_plan_htmls = sorted(
+        glob.glob(str(OUTPUT_DIR / "抱团研究与明日预案_*.html")),
+        key=lambda p: ("-" in Path(p).name, os.path.getmtime(p))
+    )
+    for ph in legacy_plan_htmls + modern_plan_htmls:
         fname = Path(ph).name
         m = re.search(r"(\d{4}-?\d{2}-?\d{2})", fname)
         if m:

@@ -1,6 +1,8 @@
 """抱团周期离线页面：标准库HTML/SVG，无远程脚本与图表CDN依赖。"""
 from __future__ import annotations
 
+from report_theme import themed_report
+
 import html
 import json
 import re
@@ -35,6 +37,7 @@ CSS = '''
 '''
 
 
+@themed_report
 def generate_crowding_html(result: dict, *, is_site_mode: bool = False) -> str:
     r = result
     from crowding_tracking_view import TRACKING_CSS, TRACKING_SCRIPT, render_tracking_section
@@ -136,7 +139,7 @@ def generate_crowding_html(result: dict, *, is_site_mode: bool = False) -> str:
     reference_chains = '''<div class="grid"><div class="panel"><h3>截图给出的研究链</h3><p>农业：万向德农 → 亚盛 / 金健<br>消费：国芳 → 百大 → 桂林</p><p class="muted tiny">这些箭头是同方向换位假说，不意味着每一棒都成功。楚天龙、电力、次新是并行方向，不能强接成一条资金链。</p></div><div class="panel"><h3>9/28后不能全叫“新生”</h3><p>时代万恒 / 尚水智能 / 善水科技：候选竞争<br>近岸蛋白：既有趋势延续候选</p><p class="muted tiny">候选名单在10/8截图中被看到，不是9/28事前交易记录。市场转暖、持续性与成交条件未齐，不认定新周期完成接替。</p></div></div>''' if r['reference_visible'] else '<p class="muted">本期只展示价格代理；不使用未来或其他时期的截图名单。</p>'
     names = {m['code']:m['name'] for m in all_members}
     names.update({stock['code']:stock['name'] for stock in r.get('tracking', {}).get('stocks', [])})
-    payload = json.dumps(dict(paths=r['paths'], names=names, tracking=r.get('tracking'), screening_replay=r.get('screening_replay')), ensure_ascii=False, allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+    payload = json.dumps(_compact_html_payload(r, names), ensure_ascii=False, allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
     options = ''.join(f'<option value="{e(k)}">{e(v)} · {e(k)}</option>' for k,v in names.items())
     warnings = ''.join(f'<li>{e(w)}</li>' for w in r['warnings'])
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="report-date" content="{e(r['requested_date'])}"><title>抱团周期分析 · {e(r['requested_date'])}</title><style>{CSS}{TRACKING_CSS}{REPLAY_CSS}{EXTERNAL_CSS}{PHASE_CSS}{CONCLUSIONS_CSS}{RESEARCH_CSS if stock_research_section else ""}</style></head>
@@ -260,6 +263,83 @@ def generate_crowding_markdown(r: dict) -> str:
     return '\n'.join(lines) + '\n'
 
 
+def _round_metrics(obj):
+    if isinstance(obj, float):
+        return round(obj, 2)
+    if isinstance(obj, dict):
+        return {k: _round_metrics(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_round_metrics(v) for v in obj]
+    return obj
+
+
+def _compact_html_payload(r: dict, names: dict) -> dict:
+    """仅用于HTML内嵌脚本的轻量负载拷贝：大截面场景裁剪未入池全市场历史数组，显著缩小离线网页体积。"""
+    import copy
+    sr = r.get('screening_replay')
+    tr = r.get('tracking')
+    if tr:
+        tr = dict(tr)
+        tr['daily'] = [
+            {
+                **d,
+                'rows': [
+                    {**row, 'metrics': _round_metrics(row.get('metrics') or {})}
+                    for row in (d.get('rows') or [])
+                ],
+            }
+            for d in (tr.get('daily') or [])
+        ]
+
+    if sr and isinstance(sr.get('prices'), dict) and len(sr['prices']) > 400:
+        keep: set[str] = set(r.get('paths', {}).keys()) | set(names.keys())
+        for st in (tr or {}).get('stocks', []):
+            if st.get('code'):
+                keep.add(st['code'])
+        for g in r.get('groups') or []:
+            for m in g.get('members') or []:
+                if m.get('code'):
+                    keep.add(m['code'])
+        for w in (sr.get('windows') or {}).values():
+            for d in w.get('days') or []:
+                keep.update((d.get('selected') or {}).keys())
+                keep.update((d.get('support') or {}).keys())
+        # 额外保留最新观察日分数最高的 80 只个股以支持高动量对比搜索
+        scores = sr.get('scores') or {}
+        if scores:
+            last_day = sorted(scores.keys())[-1]
+            top_scored = sorted(scores[last_day].items(), key=lambda kv: kv[1], reverse=True)[:80]
+            keep.update(k for k, _ in top_scored)
+
+        sr_compact = copy.copy(sr)
+        sr_compact['names'] = {k: v for k, v in (sr.get('names') or {}).items() if k in keep}
+        sr_compact['prices'] = {
+            k: [round(x, 2) if isinstance(x, float) else x for x in vals]
+            for k, vals in (sr.get('prices') or {}).items() if k in keep
+        }
+        sr_compact['top15'] = {k: v for k, v in (sr.get('top15') or {}).items() if k in keep}
+        sr_compact['scores'] = {
+            dt: {k: round(float(v), 1) for k, v in day_scores.items() if k in keep}
+            for dt, day_scores in scores.items()
+        }
+        sr_compact['windows'] = {
+            wk: {
+                **w,
+                'days': [
+                    {
+                        **d,
+                        'pools': {k: v for k, v in (d.get('pools') or {}).items() if k in keep},
+                    }
+                    for d in (w.get('days') or [])
+                ],
+            }
+            for wk, w in (sr.get('windows') or {}).items()
+        }
+        sr = sr_compact
+
+    return dict(paths=r['paths'], names=names, tracking=tr, screening_replay=sr)
+
+
 def write_crowding_latest(path: Path, document: str, stamp: str) -> str:
     """历史重跑只写日期归档，不把更晚的研究latest倒退。"""
     if path.exists():
@@ -286,7 +366,7 @@ def archive_candidate_snapshots(result: dict, output_dir: str | Path) -> Path:
                         limitation='保存时刻不等于历史已知时刻；不作为真实事前候选或可成交回测。')
         try:
             with target.open('x', encoding='utf-8') as handle:
-                handle.write(json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False))
+                handle.write(json.dumps(snapshot, ensure_ascii=False, separators=(',', ':'), allow_nan=False))
         except FileExistsError:
             saved = json.loads(target.read_text(encoding='utf-8'))
             if saved['candidate_snapshot'] != record:
@@ -313,7 +393,7 @@ def archive_replay_snapshots(result: dict, output_dir: str | Path) -> Path:
                     raise ValueError('分类推演快照版本冲突，拒绝覆盖')
                 continue
             with path.open('x', encoding='utf-8') as stream:
-                json.dump(content, stream, ensure_ascii=False, allow_nan=False, indent=2)
+                json.dump(content, stream, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     return root.resolve()
 
 
@@ -335,7 +415,7 @@ def archive_tracking_snapshots(result: dict, output_dir: str | Path) -> Path:
                         limitation=tracking['limitation'])
         try:
             with target.open('x', encoding='utf-8') as handle:
-                handle.write(json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False))
+                handle.write(json.dumps(snapshot, ensure_ascii=False, separators=(',', ':'), allow_nan=False))
         except FileExistsError:
             saved = json.loads(target.read_text(encoding='utf-8'))
             if saved['tracking_snapshot'] != record or saved['rules'] != tracking['rules']:
@@ -352,7 +432,10 @@ def export_crowding_reports(result: dict, output_dir: str | Path, *, site_dir: s
              'json': root / f'抱团周期分析_{stamp}.json', 'markdown': root / f'抱团周期战法_{stamp}.md'}
     write_crowding_latest(paths['local_latest'], document, stamp)
     paths['local_dated'].write_text(document, encoding='utf-8')
-    paths['json'].write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
+    paths['json'].write_text(
+        json.dumps(result, ensure_ascii=False, separators=(',', ':'), allow_nan=False),
+        encoding='utf-8',
+    )
     paths['markdown'].write_text(generate_crowding_markdown(result), encoding='utf-8')
     paths['candidate_snapshots'] = archive_candidate_snapshots(result, root)
     paths['tracking_snapshots'] = archive_tracking_snapshots(result, root)

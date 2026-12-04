@@ -5,6 +5,8 @@ Production callers pass their resolved runtime paths; CLI defaults use the repo.
 """
 from __future__ import annotations
 
+from report_theme import themed_report
+
 from copy import deepcopy
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -174,6 +176,7 @@ def _atomic_text(path, content):
             temporary.unlink(missing_ok=True)
 
 
+@themed_report
 def render_research_document(brief, *, html=None, quality=None):
     from report_integrity import (build_research_report_integrity, validate_report_integrity,
                                   render_report_integrity_metadata)

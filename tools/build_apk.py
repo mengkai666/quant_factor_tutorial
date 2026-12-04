@@ -41,7 +41,7 @@ APKSIGNER_MAIN = "com.android.apksigner.ApkSignerTool"
 
 def run_cmd(cmd, env=None, check=True):
     print(f" -> 执行: {' '.join(str(c) for c in cmd)}")
-    res = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=str(PROJECT_ROOT))
+    res = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(PROJECT_ROOT))
     if check and res.returncode != 0:
         print(f"❌ 命令执行失败 (code {res.returncode}):")
         if res.stdout:
@@ -89,32 +89,12 @@ def build_apk():
     env["JAVA_HOME"] = str(JAVA_HOME)
     env["PATH"] = f"{JAVA_HOME / 'bin'};{env.get('PATH', '')}"
 
-    # 3. 同步最新移动端资产到 android_app/assets
+    # 3. 同步最新移动端资产到 android_app/assets（沿用精简瘦身策略，确保 < 10MB）
     print(" 1/7 同步最新前端资产与真实行情数据...")
+    sys.path.insert(0, str(PROJECT_ROOT / "tools"))
+    from sync_mobile_assets import sync as sync_mobile_assets
+    sync_mobile_assets()
     assets_dir = PROJECT_ROOT / "android_app" / "assets"
-    assets_dir.mkdir(parents=True, exist_ok=True)
-    for f in ["index.html", "bundle.json", "version.json", "manifest.json", "history_index.json", "history_index.js"]:
-        src_f = PROJECT_ROOT / "mobile_app" / f
-        if src_f.exists():
-            shutil.copy2(src_f, assets_dir / f)
-
-    # 同步历史复盘 bundles 目录与深度研报原篇
-    src_hist = PROJECT_ROOT / "mobile_app" / "history"
-    if src_hist.exists():
-        shutil.copytree(src_hist, assets_dir / "history", dirs_exist_ok=True)
-    src_reports = PROJECT_ROOT / "mobile_app" / "reports"
-    if src_reports.exists():
-        shutil.copytree(src_reports, assets_dir / "reports", dirs_exist_ok=True)
-
-    # 自动生成离线启动注入文件 bundle.js
-    bundle_json_file = PROJECT_ROOT / "mobile_app" / "bundle.json"
-    if bundle_json_file.exists():
-        with open(bundle_json_file, "r", encoding="utf-8") as f:
-            content = f.read()
-        with open(assets_dir / "bundle.js", "w", encoding="utf-8") as f:
-            f.write(f"window.__INITIAL_BUNDLE__ = {content};\n")
-        with open(PROJECT_ROOT / "mobile_app" / "bundle.js", "w", encoding="utf-8") as f:
-            f.write(f"window.__INITIAL_BUNDLE__ = {content};\n")
 
     # 4. aapt2 编译资源
     print(" 2/7 aapt2 编译 Android 资源...")

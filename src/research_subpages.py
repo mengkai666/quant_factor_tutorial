@@ -85,6 +85,28 @@ def _inside_details(document, position):
     return opened > closed
 
 
+_HIDDEN_OPEN = re.compile(
+    r'<div\b[^>]*class="[^"]*(?:report-hidden-block|bottom-subpage-grid)[^"]*"',
+    re.I,
+)
+
+
+def _inside_hidden_block(document, position):
+    """若 h2 位于 `.report-hidden-block` 或 `.bottom-subpage-grid` 容器内，不纳入页内目录。"""
+    opened = -1
+    for match in _HIDDEN_OPEN.finditer(document, 0, position):
+        opened = match.start()
+    if opened < 0:
+        return False
+    # 找出 opened 之后的 </div> 是否在 position 之前已配对闭合
+    depth = 0
+    for tag in re.finditer(r"<(/?)div\b", document[opened:position], re.I):
+        depth += -1 if tag.group(1) else 1
+        if depth <= 0:
+            return False
+    return depth > 0
+
+
 def _section_titles(document):
     """按文档顺序取出章节标题的 (start, end, tag, title)。
 
@@ -95,7 +117,7 @@ def _section_titles(document):
     """
     found = []
     for match in _SECTION_TAG.finditer(document):
-        if _inside_details(document, match.start()):
+        if _inside_details(document, match.start()) or _inside_hidden_block(document, match.start()):
             continue
         close = document.find("</h2>", match.end())
         if close < 0:

@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any
 
 from report_logic import filter_tradeable_pool, normalize_stock_code
+from stock_evidence import load_kpl_stock_map
 
 
 def _height(value: Any) -> int:
@@ -40,6 +41,7 @@ def _extract_candidates(ctx: dict) -> list[dict[str, Any]]:
     groups = [row for row in list(ctx.get('echelon') or []) if isinstance(row, dict)]
     heights = [_height(row.get('height')) for row in groups]
     max_height = max(heights, default=0)
+    kpl_map = load_kpl_stock_map(ctx.get('date_str') or ctx.get('report_date') or '')
 
     def keep(row: dict[str, Any]) -> None:
         code = normalize_stock_code(row.get('code'))
@@ -48,9 +50,19 @@ def _extract_candidates(ctx: dict) -> list[dict[str, Any]]:
         if not code or not name or role not in priority:
             malformed.append(dict(row))
             return
+        code_6 = code[-6:]
+        ev = kpl_map.get(code_6) or {}
+        enriched = dict(row)
+        if ev:
+            enriched.setdefault('kpl_plate', ev.get('plate') or '')
+            enriched['concept'] = str(enriched.get('concept') or ev.get('concept') or enriched.get('sub') or '').strip()
+            enriched['tags'] = str(enriched.get('tags') or ev.get('tags') or '').strip()
+            enriched['leading_reason'] = str(enriched.get('leading_reason') or ev.get('leading_reason') or '').strip()
+            if enriched.get('order_amount_yi') is None and ev.get('order_amount_yi') is not None:
+                enriched['order_amount_yi'] = ev.get('order_amount_yi')
         existing = candidates.get(code)
         if existing is None or priority[role] > priority[str(existing.get('role') or '')]:
-            candidates[code] = {**row, 'code': code, 'name': name}
+            candidates[code] = {**enriched, 'code': code, 'name': name}
 
     for group in groups:
         group_height = _height(group.get('height'))

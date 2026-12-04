@@ -28,7 +28,7 @@ import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _WORKFLOW = os.path.join(_ROOT, '.github', 'workflows', 'daily_run.yml')
-_SKIP_DIRS = {'.git', 'output', 'ai_quant_trade', '.venv', 'node_modules', '__pycache__'}
+_SKIP_DIRS = {'.git', 'output', 'ai_quant_trade', '.venv', 'node_modules', '__pycache__', '.planning'}
 _TRIPLES = ("'''", '"""')
 _PREFIX_CHARS = 'fFrRbBuU'
 

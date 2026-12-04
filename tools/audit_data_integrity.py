@@ -554,7 +554,13 @@ def main():
     except ValueError as exc:
         sys.exit(f'  ❌ {exc}')
 
-    price_df = pd.read_csv(PRICE_CACHE, dtype={'code': str})
+    _need_price_cols = {'date', 'code', 'close_raw', 'close_qfq', 'close_legacy', 'close', 'price_basis'}
+    price_df = pd.read_csv(
+        PRICE_CACHE,
+        dtype={'code': str},
+        usecols=lambda c: c in _need_price_cols,
+        low_memory=False,
+    )
     required = {'code', 'date'}
     missing_required = sorted(required - set(price_df.columns))
     if missing_required:

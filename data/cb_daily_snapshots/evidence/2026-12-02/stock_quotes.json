@@ -1,0 +1,206 @@
+{
+  "rows": [
+    {
+      "symbol": "sh603067",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "振华股份",
+      "close": 22.58,
+      "previous_close": 22.06
+    },
+    {
+      "symbol": "sh603220",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "中贝通信",
+      "close": 17.39,
+      "previous_close": 16.54
+    },
+    {
+      "symbol": "sh603270",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "金帝股份",
+      "close": 28.7,
+      "previous_close": 26.09
+    },
+    {
+      "symbol": "sh603306",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "华懋科技",
+      "close": 48.6,
+      "previous_close": 47.93
+    },
+    {
+      "symbol": "sh603466",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "风语筑",
+      "close": 16.68,
+      "previous_close": 16.27
+    },
+    {
+      "symbol": "sh603500",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "祥和实业",
+      "close": 12.23,
+      "previous_close": 11.53
+    },
+    {
+      "symbol": "sh605058",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "澳弘电子",
+      "close": 47.23,
+      "previous_close": 47.88
+    },
+    {
+      "symbol": "sh605488",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "福莱新材",
+      "close": 54.14,
+      "previous_close": 55.53
+    },
+    {
+      "symbol": "sh688030",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "山石网科",
+      "close": 17.0,
+      "previous_close": 14.17
+    },
+    {
+      "symbol": "sh688066",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "*ST航图",
+      "close": 3.49,
+      "previous_close": 3.57
+    },
+    {
+      "symbol": "sh688096",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "京源环保",
+      "close": 6.15,
+      "previous_close": 6.1
+    },
+    {
+      "symbol": "sh688147",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "微导纳米",
+      "close": 66.0,
+      "previous_close": 58.94
+    },
+    {
+      "symbol": "sh688300",
+      "date": "2026-12-02",
+      "time": "15:34:58",
+      "name": "联瑞新材",
+      "close": 90.88,
+      "previous_close": 87.91
+    },
+    {
+      "symbol": "sz001202",
+      "date": "2026-12-02",
+      "time": "15:36:00",
+      "name": "炬申股份",
+      "close": 11.5,
+      "previous_close": 11.32
+    },
+    {
+      "symbol": "sz002913",
+      "date": "2026-12-02",
+      "time": "15:35:15",
+      "name": "奥士康",
+      "close": 76.23,
+      "previous_close": 72.06
+    },
+    {
+      "symbol": "sz300054",
+      "date": "2026-12-02",
+      "time": "15:35:00",
+      "name": "鼎龙股份",
+      "close": 66.51,
+      "previous_close": 64.93
+    },
+    {
+      "symbol": "sz300553",
+      "date": "2026-12-02",
+      "time": "15:35:00",
+      "name": "集智股份",
+      "close": 36.49,
+      "previous_close": 33.7
+    },
+    {
+      "symbol": "sz300567",
+      "date": "2026-12-02",
+      "time": "15:35:30",
+      "name": "精测电子",
+      "close": 128.5,
+      "previous_close": 119.97
+    },
+    {
+      "symbol": "sz300738",
+      "date": "2026-12-02",
+      "time": "15:35:30",
+      "name": "奥飞数据",
+      "close": 16.1,
+      "previous_close": 15.21
+    },
+    {
+      "symbol": "sz300779",
+      "date": "2026-12-02",
+      "time": "15:35:45",
+      "name": "惠城环保",
+      "close": 27.69,
+      "previous_close": 28.0
+    },
+    {
+      "symbol": "sz300870",
+      "date": "2026-12-02",
+      "time": "15:35:00",
+      "name": "欧陆通",
+      "close": 103.84,
+      "previous_close": 97.75
+    },
+    {
+      "symbol": "sz300881",
+      "date": "2026-12-02",
+      "time": "15:35:30",
+      "name": "盛德鑫泰",
+      "close": 22.92,
+      "previous_close": 22.7
+    },
+    {
+      "symbol": "sz301059",
+      "date": "2026-12-02",
+      "time": "15:35:30",
+      "name": "金三江",
+      "close": 11.34,
+      "previous_close": 11.51
+    },
+    {
+      "symbol": "sz301132",
+      "date": "2026-12-02",
+      "time": "15:35:00",
+      "name": "满坤科技",
+      "close": 61.3,
+      "previous_close": 60.58
+    },
+    {
+      "symbol": "sz301459",
+      "date": "2026-12-02",
+      "time": "15:35:00",
+      "name": "丰茂股份",
+      "close": 31.47,
+      "previous_close": 31.65
+    }
+  ],
+  "retrieved_at": "2026-12-02T10:32:34.859378+00:00",
+  "source": "https://hq.sinajs.cn/list="
+}

@@ -115,3 +115,31 @@ def test_homepage_uses_the_shared_readiness_conclusion_not_a_conflicting_legacy_
     assert panel["data-action-status"] == "no_new_positions"
     assert "旧动作" not in soup.get_text()
     assert "重新评估" in panel.get_text()
+
+
+def test_publish_archives_diagnostics_page_and_rebases_report_links(tmp_path):
+    from publish_site import publish
+
+    report_html = (
+        '<!doctype html><html><head><meta name="report-date" content="2026-09-03">'
+        '<script id="report-integrity" type="application/json">'
+        '{"schema":"report-integrity/v1","report_date":"2026-09-03","market_date":"2026-09-03",'
+        '"metrics":{"quadrant_rows":1,"representative_rows":1,"code_fallback_count":0,'
+        '"chinese_name_coverage":100.0,"price_coverage_pct":99.0,"critical_blocked":[],'
+        '"degraded_modules":[],"quality_disclosures":[]}}</script></head>'
+        '<body><h1>主线</h1><a href="数据问题与决策审计_最新.html">审计</a></body></html>'
+    )
+    src = tmp_path / "report.html"
+    src.write_text(report_html, encoding="utf-8")
+    site = tmp_path / "site"
+
+    publish(str(src), str(site), report_date="2026-09-03",
+            dashboard_html="<html><body>dash</body></html>",
+            diagnostics_html="<html><body>diag</body></html>")
+
+    diag_archived = (site / "diagnostics" / "2026-09-03.html").read_text(encoding="utf-8")
+    diag_latest = (site / "diagnostics" / "latest.html").read_text(encoding="utf-8")
+    assert "<body>diag</body>" in diag_archived and 'data-report-theme="mainline"' in diag_archived
+    assert "<body>diag</body>" in diag_latest and 'data-report-theme="mainline"' in diag_latest
+    assert 'href="../diagnostics/latest.html"' in (site / "reports" / "2026-09-03.html").read_text(encoding="utf-8")
+    assert 'href="diagnostics/latest.html"' in (site / "latest.html").read_text(encoding="utf-8")

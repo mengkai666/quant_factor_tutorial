@@ -165,8 +165,12 @@ def _market_commentary(market):
         plan = '市场数据尚未齐备，先补齐同日事实；条件核验前不新增仓位。'
     elif weak:
         plan = '先观察市场广度与跌停反馈是否改善；未确认修复前不新增仓位，个股仅作条件跟踪。'
+    elif ratio >= 0.75 and dt <= 3:
+        plan = '多头全面普涨放量脉冲，赚钱效应集中核心主线；次日聚焦前排换手强转强与大容量中军承接，后排杂毛冲高不追。'
+    elif ratio >= 0.55 and dt <= 5:
+        plan = '盘面结构偏强活跃，资金围绕核心主线接力扩散；优先跟随主线高换手先锋与中军共振，剔除无板块支撑的弱势个股。'
     else:
-        plan = '继续核验市场广度、主线联动与个股承接；单日上涨不代表修复已持续，条件未确认不新增仓位。'
+        plan = '震荡分化阶段聚焦有独立催化与梯队承接的核心主线，去弱留强并严控高位接力节奏。'
     return {'counts': shown, 'breadth': breadth, 'limits': limits,
             'regime': regime, 'ratio': ratio, 'plan': plan}
 
@@ -481,6 +485,14 @@ def _load_core_stock_quotes(
             except (OSError, ValueError, KeyError):
                 pass
 
+    kpl_map = {}
+    try:
+        from stock_evidence import build_stock_reason_text, load_kpl_stock_map
+        kpl_map = load_kpl_stock_map(day_iso)
+    except Exception:
+        build_stock_reason_text = lambda r: ""
+        kpl_map = {}
+
     quotes = []
     for it in selected_items:
         code = _quote_code(it['code'])
@@ -488,6 +500,8 @@ def _load_core_stock_quotes(
         previous = price_rows.get((code, previous_day)) if previous_day else None
         chg = (p / previous - 1) * 100 if p is not None and previous is not None else None
         status = '同日收盘价待核验' if p is None else '前一交易日收盘价待核验' if previous is None else '同日及前一交易日原始收盘价已核验'
+        kpl_extra = kpl_map.get(str(code or '')[-6:]) or {}
+        reason_line = build_stock_reason_text(kpl_extra)
         quotes.append({
             'code': it['code'],
             'name': it['name'],
@@ -498,6 +512,9 @@ def _load_core_stock_quotes(
             'previous_close_date': previous_day if previous is not None else None,
             'quote_status': status,
             'desc': it['desc'],
+            'concept': kpl_extra.get('concept') or kpl_extra.get('plate') or '',
+            'leading_reason': kpl_extra.get('leading_reason') or '',
+            'reason_line': reason_line,
         })
     return quotes
 
@@ -509,6 +526,7 @@ def generate_daily_fupan_html(
     echelon: Any = None,
     previous_echelon: Any = None,
     price_df: pd.DataFrame | None = None,
+    include_plan: bool = False,
 ) -> str:
     """根据同日已知行情生成复盘；缺失字段显示待核验。"""
     day_iso, _ = _normalize_date(report_date, context)
@@ -578,13 +596,20 @@ def generate_daily_fupan_html(
         price_text = f"{s['price']:.2f} 元" if s.get('price') is not None else '待核验'
         change_text = f'{chg:+.2f}%' if chg is not None else '待核验'
         tag_color = 'red' if '龙' in s['role'] or '先锋' in s['role'] else ('blue' if '中军' in s['role'] else 'amber')
+        q_stat = str(s.get('quote_status') or '')
+        reason_line = str(s.get('reason_line') or '')
+        sub_detail = reason_line if reason_line else (q_stat if q_stat != '同日及前一交易日原始收盘价已核验' else '')
+        if q_stat != '同日及前一交易日原始收盘价已核验' and reason_line:
+            sub_detail = f"{reason_line} · {q_stat}"
+        sub_style = 'display:block;color:#79c0ff' if reason_line else 'display:block'
+        sub_html = f'<small class="f-muted" style="{sub_style}">{_e(sub_detail)}</small>' if sub_detail else ''
         stock_rows.append(f"""
             <tr>
                 <td><b>{_e(s['name'])}</b> <small style="color:#6b7280">({_e(s['code'])})</small></td>
                 <td><span class="f-tag {tag_color}">{_e(s['role'])}</span></td>
                 <td class="f-num">{price_text}</td>
                 <td class="f-num {c_cls}">{change_text}</td>
-                <td>{_e(s['desc'])}<small class="f-muted" style="display:block">{_e(s.get('quote_status', ''))}</small></td>
+                <td>{_e(s['desc'])}{sub_html}</td>
             </tr>
         """)
 
@@ -593,13 +618,31 @@ def generate_daily_fupan_html(
         if len(sector_summary) <= index:
             return '对应板块明细待补齐。'
         name, count, names = sector_summary[index]
-        return f"<b>{_e(name)}：</b> 本日记录 {count} 只涨停，代表包括 {_e('、'.join(names[:3]))}；后续核验联动与梯队延续。"
+        return f"<b>{_e(name)}：</b> 本日 {count} 只涨停，领涨梯队包括 {_e('、'.join(names[:4]))}；次日盯前排换手晋级与板块内补涨扩散。"
     sec1_text, sec2_text = sector_fact(0), sector_fact(1)
-    sec3_text = f"<b>市场风险：</b> {market['limits']}。板块涨停分布不能单独证明资金流入、放量或新周期确认。"
+    if len(sector_summary) > 2:
+        sec3_name, sec3_cnt, sec3_names = sector_summary[2]
+        sec3_text = f"<b>{_e(sec3_name)}与盘面风控：</b> {sec3_name} {sec3_cnt} 只涨停（{_e('、'.join(sec3_names[:3]))}），全市场 {market['limits']}，主攻聚焦头部主线前排，忌追末端补涨杂毛。"
+    else:
+        sec3_text = f"<b>市场风控：</b> {market['limits']}，重点观察主线核心承接与次日强弱切换信号。"
+
+    tail_plan_html = (
+        f"""
+        <!-- 5. 尾盘重点与明日策略 -->
+        <div class="f-block" style="margin-bottom:0">
+            <div class="f-block-title">⚔️ 五、尾盘关注重点与明日预案</div>
+            <div class="f-note">
+                <b>1. 空间与情绪锚：</b> 聚焦 <b>{top_stocks}</b>（{max_h}板）次日竞价承接，同时盯住跌停家数变化（今日跌停 {counts['dt']} 家）以验证短线接力环境是否延续。<br>
+                <b>2. 明日应对策略：</b> <b>{market['plan']}</b>
+            </div>
+        </div>"""
+        if include_plan
+        else ""
+    )
 
     return f'''
 <!-- daily-fupan-continuous:start -->
-<section id="sec-daily-fupan" class="daily-fupan-section" style="margin: 20px 0 28px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;">
+<section class="daily-fupan-section" style="margin: 20px 0 28px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;">
     <style>
         .fupan-clean-card {{
             background: rgba(22, 27, 34, 0.85);
@@ -755,7 +798,7 @@ def generate_daily_fupan_html(
         <!-- 头部简洁标题 -->
         <div class="f-top-bar">
             <div>
-                <h2 id="sec-daily-fupan" class="section-title">📑 今日盘面复盘与尾盘预案</h2>
+                <h2 id="sec-daily-fupan" class="section-title">{"📑 今日盘面复盘与尾盘预案" if include_plan else "📑 今日盘面核心复盘"}</h2>
             </div>
             <div class="f-tag-row">
                 <span class="f-tag red">{regime_tag}</span>
@@ -828,23 +871,15 @@ def generate_daily_fupan_html(
         </div>
 
         <!-- 4. 板块分析与轮动博弈 -->
-        <div class="f-block">
-            <div class="f-block-title">🔄 四、板块之间强弱与轮动逻辑</div>
+        <div class="f-block" style="{'' if include_plan else 'margin-bottom:0'}">
+            <div class="f-block-title">🔄 四、板块强弱与轮动</div>
             <ul class="f-list">
                 <li>{sec1_text}</li>
                 <li>{sec2_text}</li>
                 <li>{sec3_text}</li>
             </ul>
         </div>
-
-        <!-- 5. 尾盘重点与明日策略 -->
-        <div class="f-block" style="margin-bottom:0">
-            <div class="f-block-title">⚔️ 五、尾盘关注重点与明日预案</div>
-            <div class="f-note">
-                <b>1. 后续核验：</b> 观察 <b>{top_stocks}</b> 所在 {max_h} 板梯队能否延续；本日跌停 {counts['dt']} 家，后续对比跌停数量与高位股反馈，日线数据不能核实实时封单。<br>
-                <b>2. 下一交易日条件：</b> <b>{market['plan']}</b> 具体入场、失效与退出条件见对应逐只预案。
-            </div>
-        </div>
+        {tail_plan_html}
 
     </div>
 </section>

@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "symbol": "sh601166",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "兴业银行",
+      "close": 20.09,
+      "previous_close": 19.97
+    },
+    {
+      "symbol": "sh605058",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "澳弘电子",
+      "close": 39.02,
+      "previous_close": 40.31
+    },
+    {
+      "symbol": "sh605488",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "福莱新材",
+      "close": 41.24,
+      "previous_close": 44.0
+    },
+    {
+      "symbol": "sh688092",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "爱科科技",
+      "close": 18.8,
+      "previous_close": 19.19
+    },
+    {
+      "symbol": "sh688147",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "微导纳米",
+      "close": 54.64,
+      "previous_close": 54.8
+    },
+    {
+      "symbol": "sh688300",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "联瑞新材",
+      "close": 73.54,
+      "previous_close": 74.1
+    },
+    {
+      "symbol": "sh688502",
+      "date": "2026-11-19",
+      "time": "15:34:58",
+      "name": "茂莱光学",
+      "close": 425.63,
+      "previous_close": 427.0
+    },
+    {
+      "symbol": "sz002913",
+      "date": "2026-11-19",
+      "time": "15:35:15",
+      "name": "奥士康",
+      "close": 54.42,
+      "previous_close": 54.09
+    },
+    {
+      "symbol": "sz300567",
+      "date": "2026-11-19",
+      "time": "15:35:15",
+      "name": "精测电子",
+      "close": 102.05,
+      "previous_close": 101.97
+    },
+    {
+      "symbol": "sz300870",
+      "date": "2026-11-19",
+      "time": "15:35:45",
+      "name": "欧陆通",
+      "close": 86.05,
+      "previous_close": 88.79
+    },
+    {
+      "symbol": "sz300881",
+      "date": "2026-11-19",
+      "time": "15:35:15",
+      "name": "盛德鑫泰",
+      "close": 22.66,
+      "previous_close": 23.56
+    },
+    {
+      "symbol": "sz301059",
+      "date": "2026-11-19",
+      "time": "15:35:15",
+      "name": "金三江",
+      "close": 10.19,
+      "previous_close": 10.49
+    }
+  ],
+  "retrieved_at": "2026-11-19T15:13:17.774874+00:00",
+  "source": "https://hq.sinajs.cn/list="
+}

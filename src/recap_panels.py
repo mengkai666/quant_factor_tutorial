@@ -618,22 +618,29 @@ def build_tactics_data_from_report(
 
     pos_ceiling = str(action_plan.get("position") or DEFAULT_TACTICS_DATA["status_summary"]["position_ceiling"])
     if not pos_ceiling or pos_ceiling == "0 成":
-        pos_ceiling = "0-2成 (防守观望)"
+        pos_ceiling = "4-7 成 (聚焦主线前排)" if (breadth_ratio >= 0.70 and dt_val <= 3) else "0-2成 (防守观望)"
 
     stance_val = "防守反击 / 中性偏防守"
     stance_clr = "#d29922"
     if dt_val >= 10 or (breadth_ratio < 0.3 and zt_val < 30):
         stance_val = "极端冰点防守 / 严控开仓"
         stance_clr = "#f85149"
+    elif breadth_ratio >= 0.70 and dt_val <= 3:
+        stance_val = "主升放量共振 / 聚焦主线去弱留强"
+        stance_clr = "#3fb950"
     elif zt_val >= 90:
-        stance_val = "高潮后防守 / 警惕大分化"
+        stance_val = "高潮后分歧淘汰 / 去弱留强"
         stance_clr = "#d29922"
     elif breadth_ratio > 0.65:
         stance_val = "顺势进攻 / 聚焦核心活口"
         stance_clr = "#3fb950"
 
     cycle_stage = "百股涨停高潮后进入剧烈分歧淘汰期"
-    if zt_val >= 80:
+    strong_promo = isinstance(promo_rate, (int, float)) and promo_rate >= 0.35
+    if breadth_ratio >= 0.75 and dt_val <= 3 and (strong_promo or zt_val >= 200):
+        rate_str = f" · 晋级率 {promo_rate:.1%}" if isinstance(promo_rate, (int, float)) else ""
+        cycle_stage = f"普涨主升加速期 (上涨 {breadth_ratio:.0%} · 涨停{zt_val}家/跌停{dt_val}家{rate_str})"
+    elif zt_val >= 80:
         rate_str = f" · 晋级率 {promo_rate:.1%}" if isinstance(promo_rate, (int, float)) else ""
         cycle_stage = f"高潮后强分化淘汰期 (涨停{zt_val}家{rate_str})"
     elif dt_val >= 15:
@@ -729,9 +736,7 @@ def build_tactics_data_from_report(
 
     plans = ctx.get("scenario_plans") or []
     dynamic_branches = []
-    if dated_plan.get("scenario_branches"):
-        dynamic_branches = list(dated_plan.get("scenario_branches"))
-    elif plans:
+    if plans:
         for i, p in enumerate(plans):
             if not isinstance(p, dict):
                 continue
@@ -897,6 +902,15 @@ def build_tactics_data_from_report(
             "midcore": "容量大中军 / 趋势锚",
         }
         c_role_display = _role_cn_map.get(c_role.strip().lower(), c_role)
+        concept_parts = [str(c.get("sector") or "").strip(), str(c.get("concept") or c.get("sub") or "").strip()]
+        concept_label = " · ".join(dict.fromkeys(p for p in concept_parts if p and p != "题材待确认"))
+        reason_snippet = str(c.get("leading_reason") or "").strip()
+        if concept_label or reason_snippet:
+            info_prefix = f"【{concept_label}】" if concept_label else ""
+            if reason_snippet:
+                trig = f"{info_prefix}{reason_snippet} ｜ 触发：{trig}"
+            elif info_prefix:
+                trig = f"{info_prefix}{trig}"
         return {
             "code": c_code,
             "name": c_name,
@@ -965,6 +979,12 @@ def build_tactics_data_from_report(
 
     yesterday_comp = list(dated.get("yesterday_comparison") or []) or [dict(_NO_COMPARISON_ROW)]
 
+    zj_text = str(dated_today.get("zhongjun_analysis") or dated.get("zhongjun_analysis") or "").strip()
+    if not zj_text:
+        main_review = _dict(ctx.get("mainline_review"))
+        top_sector = str(main_review.get("top1") or "").strip() or "核心主线"
+        zj_text = f"当日全市场涨停 {zt_val} 家（上涨占比 {breadth_ratio:.1%}），主攻资金高度聚焦【{top_sector}】大容量趋势核心与前排连板，中军承接决定次日主线持续性。"
+
     return {
         "report_date": r_date,
         "target_date": t_date,
@@ -980,7 +1000,7 @@ def build_tactics_data_from_report(
         "today_recap": {
             "market_qualitative": market_qual,
             "echelon_breakdown": dynamic_echelon_rows,
-            "zhongjun_analysis": str(dated_today.get("zhongjun_analysis") or "本交易日没有对应日期的中军复盘记录。"),
+            "zhongjun_analysis": zj_text,
         },
         "yesterday_comparison": yesterday_comp,
         "tomorrow_plan": {
@@ -999,6 +1019,11 @@ def render_tactics_review_panel(
     context: dict | None = None,
     echelon: list[dict] | None = None,
     advance_decline: dict | None = None,
+    compact: bool = False,
+    show_recap: bool = True,
+    show_plan: bool = True,
+    consolidate: bool = False,
+    playbook_href: str = "site/trading_playbooks/stock_baotuan_playbook.html",
 ) -> str:
     """渲染游资实战作战室 · 深度复盘与明日预案面板 (HTML片段)."""
     data = _dict(tactics_data)
@@ -1101,12 +1126,13 @@ def render_tactics_review_panel(
         stk = _esc(row.get("stocks"))
         stat = _esc(row.get("status"))
         ana = _esc(row.get("analysis"))
+        ana_cell = '' if compact else f'<td style="padding:8px 10px;color:#8b949e;font-size:11.5px;line-height:1.5;">{ana}</td>'
         echelon_rows.append(f'''
         <tr style="border-bottom:1px solid #21262d;">
             <td style="padding:8px 10px;font-weight:bold;color:#f0f6fc;white-space:nowrap;">{tier}</td>
             <td style="padding:8px 10px;color:#58a6ff;font-weight:600;white-space:nowrap;">{stk}</td>
             <td style="padding:8px 10px;color:#d29922;white-space:nowrap;">{stat}</td>
-            <td style="padding:8px 10px;color:#8b949e;font-size:11.5px;line-height:1.5;">{ana}</td>
+            {ana_cell}
         </tr>
         ''')
     echelon_table_html = "".join(echelon_rows)
@@ -1216,17 +1242,7 @@ def render_tactics_review_panel(
 
 
 
-    panel_html = f'''
-<!-- tactics-review-panel:start -->
-<section class="tactics-war-room" id="sec-tactics-section" style="margin: 30px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-        <h2 class="section-title" id="sec-tactics" style="margin:0;">⚔️ 游资实战作战室 · 战法体系 × 盘面对账 × 明日预案</h2>
-        <span style="font-size:12px;font-weight:normal;background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid rgba(88,166,255,0.3);padding:3px 10px;border-radius:12px;">
-            {r_date} 对账 → {t_date} 操盘推演
-        </span>
-    </div>
-
-    <!-- 顶端战术基调与风控指标栏 -->
+    summary_bar_html = f'''
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;margin:16px 0 20px 0;">
         <div style="background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;box-shadow:0 2px 6px rgba(0,0,0,0.2);">
             <div style="font-size:11px;color:#8b949e;margin-bottom:4px;">🛡️ 战术基调</div>
@@ -1244,8 +1260,9 @@ def render_tactics_review_panel(
             <div style="font-size:11px;color:#8b949e;margin-bottom:4px;">🎯 核心风向标</div>
             <div style="font-size:12px;font-weight:600;color:#58a6ff;">{beacons}</div>
         </div>
-    </div>
+    </div>''' if not compact else ''
 
+    weapon_library_html = '' if compact else f'''
     <!-- 模块一: 游资实战与量化深研核心兵器库 (折叠收起，保持版面清爽，点击按需查阅) -->
     <details style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 18px;margin-bottom:20px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
         <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#58a6ff;user-select:none;display:flex;align-items:center;justify-content:space-between;list-style:none;">
@@ -1271,13 +1288,10 @@ def render_tactics_review_panel(
                 {tactics_grid_html}
             </div>
         </div>
-    </details>
+    </details>'''
 
-    <!-- 模块二: 今日盘面实战对账深度复盘 -->
-    <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
-        <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:12px;border-bottom:1px solid #21262d;padding-bottom:10px;display:flex;align-items:center;gap:8px;">
-            <span>📋 今日盘面实战对账深度复盘 ({r_date})</span>
-        </div>
+    echelon_parse_th = '' if compact else '<th style="padding:8px 10px;">盘面战法解析</th>'
+    _recap_detail_block = f'''
         <div style="background:#1c2128;border-radius:6px;padding:12px 15px;font-size:12.5px;color:#c9d1d9;line-height:1.65;margin-bottom:14px;border-left:3px solid #58a6ff;">
             <b>【盘面定性】：</b>{m_qual}
         </div>
@@ -1290,7 +1304,7 @@ def render_tactics_review_panel(
                             <th style="padding:8px 10px;">梯队身位</th>
                             <th style="padding:8px 10px;">代表标的</th>
                             <th style="padding:8px 10px;">晋级状态</th>
-                            <th style="padding:8px 10px;">盘面战法解析</th>
+                            {echelon_parse_th}
                         </tr>
                     </thead>
                     <tbody>
@@ -1298,21 +1312,22 @@ def render_tactics_review_panel(
                     </tbody>
                 </table>
             </div>
-        </div>
-        <div style="background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.2);border-radius:6px;padding:10px 14px;font-size:12px;color:#c9d1d9;line-height:1.6;">
-            <b style="color:#58a6ff;">🛡️ 容量大中军与主力中枢动向：</b>{zj_ana}
-        </div>
-    </div>
-
-
-
-    <!-- 模块三: 昨日预案实战检验与推演对比 -->
-    <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
-        <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:12px;border-bottom:1px solid #21262d;padding-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-            <span>🎯 昨日预案实战检验与逻辑回溯</span>
+        </div>'''
+    _recap_wrapped_detail = (
+        f'''<details data-keep-collapsed="1" style="margin-bottom:12px;background:#1c2128;border:1px solid #30363d;border-radius:6px;padding:8px 12px;">
+            <summary style="cursor:pointer;font-size:12px;color:#8b949e;font-weight:600;">展开查看：盘面定性与连板梯队摘要（与下文核心复盘同步）</summary>
+            <div style="margin-top:10px;">{_recap_detail_block}</div>
+        </details>'''
+        if consolidate else _recap_detail_block
+    )
+    recap_block_html = f'''
+    <!-- 模块二 & 模块三: 盘面定性与昨日预案实战检验 -->
+    <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px 20px;margin-bottom:18px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+        <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:12px;border-bottom:1px solid #21262d;padding-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>🎯 昨日预案实战检验与中军对账 ({r_date})</span>
             {comp_header_badge}
         </div>
-        <div style="overflow-x:auto;">
+        <div style="overflow-x:auto;margin-bottom:12px;">
             <table style="width:100%;font-size:12px;text-align:left;border-collapse:collapse;">
                 <thead>
                     <tr style="background:#1c2128;color:#8b949e;border-bottom:1px solid #30363d;">
@@ -1320,7 +1335,7 @@ def render_tactics_review_panel(
                         <th style="padding:8px 10px;">昨日推演预案</th>
                         <th style="padding:8px 10px;">今日盘面实况</th>
                         <th style="padding:8px 10px;text-align:center;">验证结论</th>
-                        <th style="padding:8px 10px;">操盘得失评价</th>
+                        <th style="padding:8px 10px;">得失要点</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1328,34 +1343,19 @@ def render_tactics_review_panel(
                 </tbody>
             </table>
         </div>
-    </div>
-
-    <!-- 模块四: 明日操盘实战预案 -->
-    <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
-        <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:14px;border-bottom:1px solid #21262d;padding-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-            <span>🚀 明日操盘实战作战预案 ({t_date})</span>
-            <span style="font-size:11.5px;color:#e3b341;font-weight:600;">严格执行 · 不见信号不出手</span>
+        <div style="background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.2);border-radius:6px;padding:10px 14px;font-size:12px;color:#c9d1d9;line-height:1.6;margin-bottom:10px;">
+            <b style="color:#58a6ff;">🛡️ 容量中军与主力动向：</b>{zj_ana}
         </div>
+        {_recap_wrapped_detail}
+    </div>''' if show_recap else ''
 
-        <div style="background:rgba(210,153,34,0.08);border:1px solid rgba(210,153,34,0.3);border-radius:6px;padding:12px 15px;margin-bottom:16px;">
-            <div style="font-size:12px;color:#d29922;font-weight:700;margin-bottom:4px;">📌 总体操作基调与仓位风控：</div>
+    _plan_extra_html = f'''
+        <div style="background:rgba(210,153,34,0.08);border:1px solid rgba(210,153,34,0.3);border-radius:6px;padding:12px 15px;margin-bottom:14px;">
+            <div style="font-size:12px;color:#d29922;font-weight:700;margin-bottom:4px;">📌 总体操作基调与仓位上限：</div>
             <div style="font-size:13px;color:#f0f6fc;font-weight:600;">{tmr_stance}</div>
         </div>
-
-        <div style="margin-bottom:16px;">
-            <div style="font-size:13px;font-weight:700;color:#f0f6fc;margin-bottom:8px;">⏱️ 早盘 09:25 集合竞价关键看盘信标 (Beacon)</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px;">
-                {beacons_html}
-            </div>
-        </div>
-
-        <div style="margin-bottom:16px;">
-            <div style="font-size:13px;font-weight:700;color:#f0f6fc;margin-bottom:8px;">🌳 盘中实战应变推演分支 (Scenario Trees)</div>
-            {branches_html}
-        </div>
-
         <div>
-            <div style="font-size:13px;font-weight:700;color:#f0f6fc;margin-bottom:8px;">🎯 精选作战观察标的雷达池</div>
+            <div style="font-size:13px;font-weight:700;color:#f0f6fc;margin-bottom:8px;">🎯 明日重点观察标的清单</div>
             <div style="overflow-x:auto;">
                 <table style="width:100%;font-size:12px;text-align:left;border-collapse:collapse;">
                     <thead>
@@ -1373,8 +1373,61 @@ def render_tactics_review_panel(
                     </tbody>
                 </table>
             </div>
+        </div>'''
+    _plan_wrapped_extra = (
+        f'''<details data-keep-collapsed="1" style="margin-top:12px;background:#1c2128;border:1px solid #30363d;border-radius:6px;padding:8px 12px;">
+            <summary style="cursor:pointer;font-size:12px;color:#8b949e;font-weight:600;">展开查看：AI 推演操作基调与观察标的附表（主执行口径以顶部决策看板为准）</summary>
+            <div style="margin-top:10px;">{_plan_extra_html}</div>
+        </details>'''
+        if consolidate else _plan_extra_html
+    )
+
+    _branches_block_html = (
+        f"""<div style="margin:14px 0;">
+            <div style="font-size:13px;font-weight:700;color:#f0f6fc;margin-bottom:8px;">🌳 盘中实战应变推演分支</div>
+            {branches_html}
+        </div>"""
+        if not compact
+        else ""
+    )
+
+    plan_block_html = f'''
+    <!-- 模块四: 明日操盘实战预案 -->
+    <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px 20px;margin-bottom:18px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+        <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:14px;border-bottom:1px solid #21262d;padding-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>{f'⏱️ 早盘 09:25 集合竞价风向标 ({t_date})' if consolidate else f'🚀 明日操盘实战作战预案 ({t_date})'}</span>
+            <a href="{_esc(playbook_href)}" style="font-size:11.5px;color:#58a6ff;text-decoration:none;">📖 查看战法体系手册 ↗</a>
         </div>
+
+        <div style="margin-bottom:{'0' if consolidate else '16px'};">
+            {'' if consolidate else '<div style="font-size:13px;font-weight:700;color:#f0f6fc;margin-bottom:8px;">⏱️ 早盘 09:25 集合竞价关键看盘信标</div>'}
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px;">
+                {beacons_html}
+            </div>
+        </div>
+
+        {_branches_block_html}
+
+        {_plan_wrapped_extra}
+    </div>''' if show_plan else ''
+
+    header_title = "⚔️ 昨日对账与梯队复盘" if (show_recap and not show_plan) else ("🚀 明日实战操盘预案" if (show_plan and not show_recap) else "⚔️ 游资实战作战室 · 战法体系 × 盘面对账 × 明日预案")
+    header_anchor = 'id="sec-tactics-recap"' if (show_recap and not show_plan) else 'id="sec-tactics"'
+    section_dom_id = 'sec-tactics-recap-section' if (show_recap and not show_plan) else 'sec-tactics-section'
+
+    panel_html = f'''
+<!-- tactics-review-panel:start -->
+<section class="tactics-war-room" id="{section_dom_id}" style="margin: 26px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h2 class="section-title" {header_anchor} style="margin:0;">{header_title}</h2>
+        <span style="font-size:12px;font-weight:normal;background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid rgba(88,166,255,0.3);padding:3px 10px;border-radius:12px;">
+            {r_date} 对账 → {t_date} 操盘推演
+        </span>
     </div>
+    {summary_bar_html}
+    {weapon_library_html}
+    {recap_block_html}
+    {plan_block_html}
 </section>
 <!-- tactics-review-panel:end -->
 '''

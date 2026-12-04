@@ -240,7 +240,8 @@ def _fetch_cls_one_day(date_str):
     url = 'https://x-quote.cls.cn/v2/quote/a/plate/up_down_analysis'
 
     try:
-        resp = requests.get(url, params=params, headers=headers, timeout=4)
+        from data_sources.http_session import get_session
+        resp = get_session().get(url, params=params, headers=headers, timeout=4)
         if resp.status_code != 200:
             return None, pd.DataFrame(), False
         data = resp.json()
@@ -832,7 +833,8 @@ def analyze_lianban(zt_data, dt_data):
                         "VerSion": "5.23.0.4", "Index": "0", "apiv": "w44", "Day": d_api
                     }
                     api_payload = "&".join([f"{k}={v}" for k, v in api_params.items()])
-                    resp = requests.post(api_url, data=api_payload, headers=api_headers, timeout=10)
+                    from data_sources.http_session import get_session
+                    resp = get_session().post(api_url, data=api_payload, headers=api_headers, timeout=10)
                     if resp.status_code == 200:
                         nums = resp.json().get("nums", {})
                         if nums:

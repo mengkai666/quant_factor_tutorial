@@ -49,19 +49,11 @@ def render_war_room_hub_html(
 <!-- war-room-hub:start -->
 <section class="war-room-hub-section" id="sec-war-room-hub" style="margin: 24px 0 28px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;border-bottom:1px solid #21262d;padding-bottom:10px;">
-        <div>
-            <h2 class="section-title" id="sec-hub-title" style="margin:0;font-size:18px;font-weight:800;color:#f0f6fc;display:flex;align-items:center;gap:8px;">
-                <span>⚡ 核心实战子研报作战室快捷矩阵</span>
-                <span style="font-size:11.5px;background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid rgba(88,166,255,0.3);padding:2px 8px;border-radius:12px;font-weight:600;">
-                    5大专属深度研报 · 一键直达作战室
-                </span>
-            </h2>
-            <div style="font-size:12.5px;color:#8b949e;margin-top:4px;">
-                针对复盘预案、放量主升回调、专属持仓、龙头抱团及可转债共振已分别生成独立深度研报，主报告保留精炼结论与实时数据看板。
-            </div>
-        </div>
+        <h2 class="section-title" id="sec-hub-title" style="margin:0;font-size:18px;font-weight:800;color:#f0f6fc;display:flex;align-items:center;gap:8px;">
+            <span>⚡ 专项深度研报直达</span>
+        </h2>
         <div style="font-size:12px;color:#8b949e;">
-            基准交易日: <span style="color:#e3b341;font-weight:700;">{_e(r_date or '最新')}</span>
+            基准日: <span style="color:#e3b341;font-weight:700;">{_e(r_date or '最新')}</span>
         </div>
     </div>
 
@@ -91,29 +83,6 @@ def render_war_room_hub_html(
             </div>
         </div>
 
-        <!-- 卡片 2: 强势板块放量主升回调一笔作战室 -->
-        <div style="background:#161b22;border:1px solid #30363d;border-top:3px solid #39c5bb;border-radius:10px;padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,0.25);transition:transform 0.2s ease;">
-            <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <span style="font-size:11px;font-weight:700;color:#39c5bb;background:rgba(57,197,187,0.12);padding:2px 8px;border-radius:10px;border:1px solid rgba(57,197,187,0.25);">
-                        🌊 放量主升 · 回踩一笔
-                    </span>
-                    <span style="font-size:11px;color:#8b949e;">缠论笔中枢</span>
-                </div>
-                <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:6px;">
-                    🌊 强势板块回调一笔量化跟踪
-                </div>
-                <div style="font-size:12px;color:#8b949e;line-height:1.55;margin-bottom:12px;">
-                    相对大盘强弱比 RS ≥ 115% · 突破平台不破颈线确认。覆盖 AI算力硬件 / 精细化工 / 核心主线龙头共振低吸买点与风控防守线。
-                </div>
-            </div>
-            <div style="padding-top:10px;border-top:1px solid #21262d;">
-                <a href="site/pullback/latest.html" style="display:block;text-align:center;background:#0969da;color:#ffffff;text-decoration:none;font-size:12.5px;font-weight:700;padding:7px 0;border-radius:6px;box-shadow:0 2px 6px rgba(9,105,218,0.3);">
-                    🌊 进入强势回调作战室 →
-                </a>
-            </div>
-        </div>
-
         <!-- 卡片 3: 属于zhao的个股追踪专属作战室 -->
         <div style="background:#161b22;border:1px solid #30363d;border-top:3px solid #bc8cff;border-radius:10px;padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,0.25);transition:transform 0.2s ease;">
             <div>
@@ -137,14 +106,14 @@ def render_war_room_hub_html(
             </div>
         </div>
 
-        <!-- 卡片 4: 抱团周期演进与龙头接替谱系 -->
+        <!-- 卡片 4: 抱团周期演进与新周期试错 -->
         <div style="background:#161b22;border:1px solid #30363d;border-top:3px solid #e3b341;border-radius:10px;padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,0.25);transition:transform 0.2s ease;">
             <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                     <span style="font-size:11px;font-weight:700;color:#e3b341;background:rgba(227,179,65,0.12);padding:2px 8px;border-radius:10px;border:1px solid rgba(227,179,65,0.25);">
-                        👑 抱团演进 · 龙头接替
+                        👑 抱团演进 · 新周期试错
                     </span>
-                    <span style="font-size:11px;color:#8b949e;">全周期谱系</span>
+                    <span style="font-size:11px;color:#8b949e;">抱团周期分析</span>
                 </div>
                 <div style="font-size:15px;font-weight:700;color:#f0f6fc;margin-bottom:6px;">
                     👑 抱团周期演进与新周期试错
@@ -154,8 +123,8 @@ def render_war_room_hub_html(
                 </div>
             </div>
             <div style="padding-top:10px;border-top:1px solid #21262d;">
-                <a href="site/dragon/latest.html" style="display:block;text-align:center;background:#d29922;color:#ffffff;text-decoration:none;font-size:12.5px;font-weight:700;padding:7px 0;border-radius:6px;box-shadow:0 2px 6px rgba(210,153,34,0.3);">
-                    🐉 进入龙头接替谱系室 →
+                <a href="site/baotuan/latest.html" style="display:block;text-align:center;background:#d29922;color:#ffffff;text-decoration:none;font-size:12.5px;font-weight:700;padding:7px 0;border-radius:6px;box-shadow:0 2px 6px rgba(210,153,34,0.3);">
+                    👑 进入抱团周期分析室 →
                 </a>
             </div>
         </div>

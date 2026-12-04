@@ -1,0 +1,100 @@
+/* Daily review and plan: two reading stages, with evidence kept close to each claim. */
+html[data-report-layout] {color-scheme:dark;scroll-padding-top:26px;background:#0f151e;--paper:#151e29;--line:#2d3c4c;--ink:#e4edf7;--muted:#98a9bb;--blue:#80baff;--amber:#e3bb75;--up:#ee8e91;--down:#88c7b2}
+body.focused-report {margin:0!important;padding:24px 28px!important;max-width:none!important;background:#0f151e!important;color:var(--ink);font:14px/1.75 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere}
+.focused-report * {box-sizing:border-box}
+.focused-report .report-shell {max-width:1320px;margin:auto}
+.focused-report a {color:var(--blue);text-underline-offset:4px}
+.focused-report a:hover {color:#b7d7ff}
+.focused-report :is(a,summary,button,[tabindex]):focus-visible {outline:2px solid var(--blue);outline-offset:4px}
+.focused-report .report-pages {display:flex;flex-wrap:wrap;gap:6px 26px;border-bottom:1px solid var(--line);padding:0 0 14px}
+.focused-report .report-pages a {text-decoration:none;font-size:13px;color:var(--muted);padding:7px 0}
+.focused-report .report-pages [aria-current] {color:var(--ink);box-shadow:0 2px var(--blue)}
+.focused-report .report-header {display:flex;align-items:end;justify-content:space-between;gap:24px;padding:34px 0 32px;margin:0;border:0;background:none}
+.focused-report .report-eyebrow {margin:0 0 4px;color:var(--muted);font-size:13px;letter-spacing:2px}
+.focused-report h1 {font:700 36px/1.35 "DengXian","Microsoft YaHei",sans-serif!important;color:var(--ink)!important;margin:0!important;letter-spacing:2px;-webkit-text-fill-color:currentColor}
+.focused-report .report-dates {display:flex;gap:24px;font-size:12px;color:var(--muted)}
+.focused-report .report-dates b {display:block;font:500 16px/1.8 Consolas,monospace;color:var(--ink)}
+.focused-report .report-layout {display:grid;grid-template-columns:64px minmax(0,1fr);gap:26px}
+.focused-report .reading-rail {align-self:start;position:sticky;top:26px;display:flex;flex-direction:column;gap:18px;padding-top:22px}
+.focused-report .reading-rail a {font-size:12px;text-decoration:none;color:var(--muted);padding-left:10px;border-left:2px solid var(--line)}
+.focused-report .reading-rail a:hover {color:var(--blue);border-color:var(--blue)}
+.focused-report main {min-width:0}
+.focused-report .report-part {margin-bottom:54px;border-top:2px solid var(--blue)}
+.focused-report #plan {border-top-color:var(--amber)}
+.focused-report .part-heading {display:flex;align-items:center;gap:13px;padding:18px 0 12px}
+.focused-report .part-heading>span {font:500 22px/1 Consolas,monospace;color:var(--blue)}
+.focused-report #plan .part-heading>span {color:var(--amber)}
+.focused-report .part-heading h2 {margin:0;font-size:23px;color:var(--ink)!important}
+.focused-report .part-heading time {margin-left:auto;color:var(--muted);font:12px Consolas,monospace}
+.focused-report .report-block {margin:0 0 27px;min-width:0;scroll-margin-top:24px}
+.focused-report .block-heading {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0}
+.focused-report .block-heading h3 {font-size:16px;margin:0;color:var(--ink)}
+.focused-report .detail-link {font-size:12px;white-space:nowrap;text-decoration:none}
+.focused-report .review-thesis {font-size:18px;font-weight:550;line-height:1.85;margin:6px 0 22px;max-width:1040px}
+.focused-report .session-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:18px}
+.focused-report .session-metrics>div {background:var(--paper);padding:16px 20px;min-height:100px;display:flex;flex-direction:column}
+.focused-report .session-metrics span {font-size:12px;color:var(--muted)}
+.focused-report .session-metrics strong {font:600 20px/1.9 "DengXian",Consolas,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.focused-report .session-metrics small {font-size:11px;color:var(--muted)}
+.focused-report .report-table-scroll {width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:7px;overscroll-behavior-x:contain}
+.focused-report table.report-table {width:100%;border-collapse:collapse;table-layout:auto;font-size:13px;font-variant-numeric:tabular-nums}
+.focused-report .report-table th {background:#1c2937!important;color:var(--muted);font-size:12px;font-weight:500;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.focused-report .report-table td {padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;line-height:1.75;background:none}
+.focused-report .report-table tr:last-child td {border-bottom:0}
+.focused-report .report-table tbody tr:nth-child(even) {background:rgba(152,169,187,.025)}
+.focused-report .report-table td:first-child {min-width:100px}
+.focused-report .report-table small {display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.focused-report .grade {display:inline-block;min-width:30px;border:1px solid var(--line);text-align:center;border-radius:4px;color:var(--muted);font:600 13px/1.8 Consolas,monospace}
+.focused-report .grade-S {color:var(--up);border-color:#70494e;background:#37242e}
+.focused-report .grade-B {color:var(--blue);border-color:#385f88;background:#1b2d42}
+.focused-report .source-note,.focused-report .empty-evidence {color:var(--muted);font-size:12px;margin:8px 0}
+.focused-report .evidence-gap {padding:12px 16px;border-left:3px solid var(--amber);background:#29261f;color:#e3cba6;font-size:12px;margin:16px 0 22px}
+.focused-report .plan-thesis {font-size:22px;font-weight:650;margin:5px 0 18px;color:var(--amber)}
+.focused-report .plan-switches {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.focused-report .plan-switch {border:1px solid var(--line);border-radius:7px;padding:17px 18px;background:var(--paper)}
+.focused-report .plan-switch h3 {margin:0 0 10px;font-size:12px;color:var(--amber)}
+.focused-report .plan-switch p {margin:7px 0;font-size:12px;color:var(--muted)}
+.focused-report .plan-switch p:first-of-type {font-size:16px;font-weight:600;color:var(--ink)}
+.focused-report .evidence-list {margin:0;padding-left:15px;min-width:200px}
+.focused-report .evidence-list li+li {margin-top:5px}
+.focused-report .scenario-table th:not(:first-child) {width:43%}
+.focused-report .candidate-table {min-width:960px}
+.focused-report .candidate-table td:nth-child(3) {font-family:Consolas,monospace;text-align:right;white-space:nowrap}
+.focused-report .candidate-table td:nth-child(5),.focused-report .candidate-table td:nth-child(6) {min-width:180px;width:20%}
+.focused-report .report-footer {border-top:1px solid var(--line);padding:20px 0 30px;color:var(--muted);font-size:11px}
+.focused-report .report-footer>div {display:flex;flex-wrap:wrap;gap:22px;margin-top:12px}
+.focused-report .research-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.focused-report .research-link {position:relative;display:flex;flex-direction:column;gap:4px;padding:16px 38px 16px 18px;border:1px solid var(--line);border-radius:6px;text-decoration:none;background:var(--paper)}
+.focused-report .research-link strong {font-size:14px;color:var(--ink)}
+.focused-report .research-link span {font-size:12px;color:var(--muted)}
+.focused-report .research-link>b {position:absolute;right:16px;top:18px}
+.focused-report.evidence-page :is(.matrix-wrap,.ml-table-wrap) {max-width:100%;overflow-x:auto}
+.focused-report.evidence-page .chart-container {width:100%;min-height:360px}
+.focused-report.evidence-page .report-block>h2 {font-size:18px!important}
+html[data-report-layout] body.focused-report :is(h1,h2) {color:var(--ink)!important}
+html[data-report-layout] body.focused-report h2.section-title {border-left:3px solid var(--blue);padding-left:12px;font-size:18px;margin:26px 0 16px}
+.focused-report.evidence-page .report-block>table {display:block;max-width:100%;overflow-x:auto}
+.focused-report.evidence-page details:not([open])>summary {cursor:pointer}
+@media(max-width:800px){
+ body.focused-report{padding:14px 16px!important}
+ .focused-report .report-layout{display:block}
+ .focused-report .reading-rail{position:sticky;top:0;z-index:5;flex-direction:row;background:#0f151ef5;padding:12px 0;margin:0 0 14px;border-bottom:1px solid var(--line);gap:24px}
+ .focused-report .reading-rail a{padding:0;border:0}
+ .focused-report .report-header{padding:26px 0 22px;align-items:start}
+ .focused-report h1{font-size:28px!important}
+ .focused-report .report-dates{gap:10px;flex-direction:column}
+ .focused-report .report-dates b{font-size:13px;display:inline;margin-left:6px}
+ .focused-report .report-pages{gap:6px 20px}
+ .focused-report .report-pages a{font-size:12px}
+ .focused-report .plan-switches{grid-template-columns:1fr}
+ .focused-report .session-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .focused-report .session-metrics>div{padding:12px;min-height:95px}
+ .focused-report .session-metrics strong{font-size:16px}
+ .focused-report .review-thesis{font-size:16px}
+ .focused-report .report-table{min-width:680px}
+ .focused-report .report-table th,.focused-report .report-table td{padding:10px}
+ .focused-report .research-links{grid-template-columns:1fr}
+ .focused-report .report-block,.focused-report .report-part{scroll-margin-top:58px}
+}
+@media(prefers-reduced-motion:reduce){html[data-report-layout]{scroll-behavior:auto}}
+@media print{body.focused-report{color:#111;background:white!important}.focused-report .report-pages,.focused-report .reading-rail{display:none}.focused-report .report-layout{display:block}.focused-report .report-table-scroll{overflow:visible}.focused-report .report-part{break-before:page}.focused-report .report-part:first-child{break-before:auto}}

@@ -254,19 +254,19 @@ def _default_fetch_page(page: int, page_size: int) -> list[dict[str, Any]]:
         "fid": "f12", "fs": EASTMONEY_FS, "fields": "f12,f13,f14,f100",
     }
     last_error: Exception | None = None
-    for trust_env in (True, False):
-        for attempt in range(3):
+    for trust_env in (False,):
+        for attempt in range(2):
             try:
                 session = requests.Session()
                 session.trust_env = trust_env
-                response = session.get(EASTMONEY_URL, params=params, timeout=(8, 25), headers={"User-Agent": "Mozilla/5.0"})
+                response = session.get(EASTMONEY_URL, params=params, timeout=(6, 15), headers={"User-Agent": "Mozilla/5.0"})
                 response.raise_for_status()
                 payload = response.json()
                 return list(((payload.get("data") or {}).get("diff") or []))
             except Exception as exc:
                 last_error = exc
-                if attempt < 2:
-                    time.sleep(0.5 * (attempt + 1))
+                if attempt < 1:
+                    time.sleep(0.3 * (attempt + 1))
     raise RuntimeError(f"东财证券列表请求失败: {last_error}")
 
 

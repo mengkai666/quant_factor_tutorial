@@ -20,9 +20,12 @@
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import sys
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -237,21 +240,24 @@ def _seg_ret(recs, s, e, key='close'):
 
 
 def _cache_covers(cache, need_start, latest_date):
-    """缓存必须**两端都覆盖**才算可用。
+    """缓存必须**绝大多数板块两端都覆盖**才算可用。
 
-    ⚠️ 只查最新日会漏掉一类静默错误: 缓存起点晚于下跌段起点时, 下跌段收益
-       全为 None, 四象限/相关系数直接哑掉 (曾经就是这么坏的)。
+    不仅检查起始日 (`need_start`) 与最新日 (`latest_date`)，还要求绝大多数板块
+    同时覆盖两端，避免仅有少数板块先更新时锁死其余板块的刷新。
     """
     if not cache:
         return False
-    for recs in cache.values():
-        if recs and recs[-1]['date'] >= latest_date and recs[0]['date'] <= need_start:
-            return True
-    return False
+    total = len(cache)
+    covered = sum(
+        1 for recs in cache.values()
+        if recs and recs[-1]['date'] >= latest_date and recs[0]['date'] <= need_start
+    )
+    required = max(1, int(total * 0.85))
+    return covered >= required
 
 
 def fetch_sectors(latest_date, need_start=None, force=False):
-    """拉同花顺 90 个行业板块指数日线。缓存两端都覆盖时复用。
+    """拉同花顺 90 个行业板块指数日线。支持增量更新与断点续存，缓存两端都覆盖时直接复用。
 
     need_start: 分析需要的最早日期 (通常是下跌段起点)。缓存起点晚于它就必须重拉。
     """
@@ -277,36 +283,101 @@ def fetch_sectors(latest_date, need_start=None, force=False):
     # 起点再往前留 120 自然日缓冲, 免得下次阶段起点略微前移就得重拉全量
     start = (pd.Timestamp(need_start) - pd.Timedelta(days=120)).strftime('%Y%m%d')
     end = pd.Timestamp(latest_date).strftime('%Y%m%d')
-    print(f'  🌐 拉取 {len(names)} 个板块指数日线...')
+
+    # 动态分析：哪些板块已有充分历史，只需增量补齐最新几天；哪些板块需要全量拉取
+    names_to_fetch = []
+    for name in names:
+        existing = cache.get(name)
+        if not force and existing and isinstance(existing, list) and len(existing) > 0:
+            if existing[-1]['date'] >= latest_date and existing[0]['date'] <= need_start:
+                # 该板块已完整覆盖，无需网络拉取
+                continue
+        names_to_fetch.append(name)
+
+    if not names_to_fetch:
+        print(f'  📦 所有板块指数已处于最新状态，无需网络拉取 ({len(names)} 个板块)')
+        return cache
+
+    print(f'  🌐 增量拉取 {len(names_to_fetch)}/{len(names)} 个板块指数日线...')
+
+    # 使用主线程统一管理的按线程静音代理，避免多线程并发调用 redirect_stdout
+    # 互相覆盖并永久劫持进程全局 sys.stdout / sys.stderr（导致后续阶段全部无日志输出）。
+    class _ThreadMutedStream:
+        def __init__(self, target, muted_ids):
+            self._target = target
+            self._muted_ids = muted_ids
+
+        def write(self, data):
+            if threading.get_ident() in self._muted_ids:
+                return len(data)
+            return self._target.write(data)
+
+        def flush(self):
+            if threading.get_ident() not in self._muted_ids:
+                return self._target.flush()
+
+        def __getattr__(self, item):
+            return getattr(self._target, item)
+
+    muted_threads: set[int] = set()
 
     def fetch_one(name):
-        """单板块日线; 三次重试后仍失败返回 None (由调用方保留旧缓存)。"""
-        for attempt in range(3):
-            try:
-                d = ak.stock_board_industry_index_ths(
-                    symbol=name, start_date=start, end_date=end)
-                if d is not None and len(d):
-                    d = d.rename(columns={'日期': 'date', '收盘价': 'close',
-                                          '最高价': 'high', '最低价': 'low',
-                                          '成交额': 'amount'})
-                    d['date'] = pd.to_datetime(d['date']).dt.strftime('%Y-%m-%d')
-                    return name, d[['date', 'close', 'high', 'low', 'amount']].to_dict('records')
-                return name, None
-            except Exception:
-                time.sleep(0.8 * (attempt + 1))
-        return name, None
+        """单板块日线; 静音工作线程 tqdm 输出，支持增量合并与断点安全。"""
+        tid = threading.get_ident()
+        muted_threads.add(tid)
+        existing = cache.get(name) or []
+        is_incremental = False
+        fetch_start = start
+        if existing and isinstance(existing, list) and len(existing) > 0:
+            if existing[0]['date'] <= need_start:
+                # 历史段已充分覆盖，仅需从已有最新日往前推 5 天做安全重叠增量抓取
+                last_d = existing[-1]['date']
+                fetch_start = (pd.Timestamp(last_d) - pd.Timedelta(days=5)).strftime('%Y%m%d')
+                is_incremental = True
 
-    # 90 个板块逐个串行请求约 20~80s, 且互不依赖 —— 并发 8 路压到几秒。
-    # 单板块失败只丢它自己 (保留该板块旧缓存), 不影响其余板块。
+        try:
+            for attempt in range(3):
+                try:
+                    d = ak.stock_board_industry_index_ths(
+                        symbol=name, start_date=fetch_start, end_date=end)
+                    if d is not None and len(d):
+                        d = d.rename(columns={'日期': 'date', '收盘价': 'close',
+                                              '最高价': 'high', '最低价': 'low',
+                                              '成交额': 'amount'})
+                        d['date'] = pd.to_datetime(d['date']).dt.strftime('%Y-%m-%d')
+                        new_recs = d[['date', 'close', 'high', 'low', 'amount']].to_dict('records')
+
+                        if is_incremental and existing:
+                            # 增量合并与去重，保持日期升序
+                            merged_map = {r['date']: r for r in existing}
+                            for r in new_recs:
+                                merged_map[r['date']] = r
+                            merged_list = [merged_map[k] for k in sorted(merged_map.keys())]
+                            return name, merged_list
+                        return name, new_recs
+                    return name, None
+                except Exception:
+                    time.sleep(0.4 * (attempt + 1))
+            return name, None
+        finally:
+            muted_threads.discard(tid)
+
     ok = 0
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for name, recs in pool.map(fetch_one, names):
-            if recs:
-                cache[name] = recs
-                ok += 1
+    orig_stdout, orig_stderr = sys.stdout, sys.stderr
+    sys.stdout = _ThreadMutedStream(orig_stdout, muted_threads)
+    sys.stderr = _ThreadMutedStream(orig_stderr, muted_threads)
+    try:
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            for name, recs in pool.map(fetch_one, names_to_fetch):
+                if recs:
+                    cache[name] = recs
+                    ok += 1
+    finally:
+        sys.stdout = orig_stdout
+        sys.stderr = orig_stderr
     with open(THS_CACHE, 'w', encoding='utf-8') as f:
         json.dump(cache, f, ensure_ascii=False)
-    print(f'  ✅ 板块指数 {ok}/{len(names)}')
+    print(f'  ✅ 板块指数更新完成: {ok}/{len(names_to_fetch)} 成功 (共 {len(cache)} 个板块在库)')
     return cache
 
 
@@ -1389,7 +1460,7 @@ def render_phase_resonance_html(res):
 
     reps_section = ''
     if res.get('reps_html'):
-        reps_section = f"""<details style="margin-top:12px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 14px;">
+        reps_section = f"""<details data-keep-collapsed="1" style="margin-top:10px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 14px;">
         <summary style="cursor:pointer;font-weight:600;font-size:12.5px;color:#58a6ff;user-select:none;display:flex;align-items:center;justify-content:space-between;">
           <span>👥 展开查看：四象限全市场重点个股代表明细表 (按抗跌性与反弹强度分层)</span>
           <span style="font-size:11px;color:#8b949e;background:#21262d;padding:2px 8px;border-radius:6px;border:1px solid #30363d;">点击展开/折叠明细 ▾</span>
@@ -1401,27 +1472,35 @@ def render_phase_resonance_html(res):
 
     return f'''
     <div style="background:rgba(0,0,0,0.5);border:2px solid {clr};border-radius:12px;
-                padding:20px;margin-bottom:30px;box-shadow:0 0 15px {clr}40;">
+                padding:20px;margin-bottom:24px;box-shadow:0 0 15px {clr}40;">
       <div style="color:#8b949e;font-size:13px;font-weight:bold;text-transform:uppercase;margin-bottom:8px;">
-        🔀 指数阶段 × 板块共振 (Phase Resonance) · 阶段自动识别
+        🔀 指数阶段 × 板块共振
       </div>
       {head}
       {_turning_summary_html(res)}
       {_micro_cycle_html(res)}
-      {_phase_timeline(res)}
-      <div style="color:#8b949e;font-size:12px;font-weight:bold;margin:14px 0 2px;">
-        📊 各阶段领涨 —— 横向对比就能看出是不是同一批人接力
-      </div>
-      {_rank_cards(res)}
-      <div style="color:#8b949e;font-size:12px;font-weight:bold;margin:14px 0 2px;">
-        🎯 四象限 (下跌段抗跌性 × 底部至今强度) —— 格式: 下跌段 → 底部至今
-      </div>
-      {_quadrant_html(res)}
-      {reps_section}
       <div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:12px;margin-top:12px;">
-        <div style="color:#8b949e;font-size:12px;font-weight:bold;margin-bottom:6px;">🧭 结论</div>
+        <div style="color:#8b949e;font-size:12px;font-weight:bold;margin-bottom:6px;">🧭 阶段结论</div>
         {_verdict(res)}
       </div>
+      <details data-keep-collapsed="1" style="margin-top:12px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 14px;">
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;color:#58a6ff;user-select:none;display:flex;align-items:center;justify-content:space-between;">
+          <span>📊 展开查看：阶段走势明细分段、各阶段领涨方向与四象限分布</span>
+          <span style="font-size:11px;color:#8b949e;background:#21262d;padding:2px 8px;border-radius:6px;border:1px solid #30363d;">点击展开/折叠明细 ▾</span>
+        </summary>
+        <div style="margin-top:10px;">
+          {_phase_timeline(res)}
+          <div style="color:#8b949e;font-size:12px;font-weight:bold;margin:14px 0 2px;">
+            📊 各阶段领涨方向
+          </div>
+          {_rank_cards(res)}
+          <div style="color:#8b949e;font-size:12px;font-weight:bold;margin:14px 0 2px;">
+            🎯 板块强弱四象限 (下跌段 → 底部至今)
+          </div>
+          {_quadrant_html(res)}
+        </div>
+      </details>
+      {reps_section}
     </div>
     '''
 

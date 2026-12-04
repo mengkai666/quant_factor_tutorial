@@ -93,7 +93,10 @@ def build_decision_readiness(
                 scope = "core_market"
             elif drift.intersection(required_modules):
                 scope = "strategy_data"
-        if scoped is not None and module not in required_modules and (module not in protected or optional_batch_drift) and scope != "core_market":
+        if (
+            (scoped is not None and module not in required_modules and (module not in protected or optional_batch_drift) and scope != "core_market")
+            or (quality.get("status") == "ok" and module in set(quality.get("optional_notices") or []) and scope != "core_market")
+        ):
             if not any(item["module"] == module for item in nonblocking_issues):
                 nonblocking_issues.append({"module": module, "status": status})
             return

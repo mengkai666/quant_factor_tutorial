@@ -282,6 +282,50 @@ class FakeKPL:
                                         "reason_text": "飞行汽车", "height_desc": "首板",
                                         "change_pct": 9.99}]}]}
 
+    def get_abnormal_alerts(self, zdjk_type=1):
+        return {
+            "available": True,
+            "date": "2026-12-01",
+            "time": 1796142120,
+            "count": 4,
+            "many_abnormal_count": 23,
+            "alerts": [
+                {
+                    "code": "603030", "name": "全筑股份", "state_mark": 0,
+                    "rule": "股票交易异常波动暨停牌核查", "change_pct": None,
+                    "window_days": 0, "deviation_pct": None, "trigger_text": "",
+                    "required_change_pct": 0.0, "abnormal_start_date": "2026-12-04",
+                    "trigger_price": 0.0, "status_text": "已停牌（预计复牌日期：2026-12-04）",
+                },
+                {
+                    "code": "002579", "name": "中京电子", "state_mark": 1,
+                    "rule": "连续10个交易日内涨幅偏离值累计达到 100%", "change_pct": 0,
+                    "window_days": 10, "deviation_pct": 84.88,
+                    "trigger_text": "涨幅达到8.12%将触发严重异动",
+                    "required_change_pct": 8.12, "abnormal_start_date": "0000-00-00",
+                    "trigger_price": 22.38, "status_text": "未达到严重异动条件",
+                },
+                {
+                    "code": "300949", "name": "奥雅股份", "state_mark": 0,
+                    "rule": "连续30个交易日内涨幅偏离值累计达到 200%", "change_pct": -1.84,
+                    "window_days": 30, "deviation_pct": 179.4,
+                    "trigger_text": "收盘涨幅达到5.67%将触发严重异动",
+                    "required_change_pct": 5.67, "abnormal_start_date": "0000-00-00",
+                    "trigger_price": 65.41, "status_text": "未达到严重异动条件",
+                },
+                {
+                    "code": "605255", "name": "天普股份", "state_mark": 0,
+                    "rule": "复牌后10个交易日内再度出现同向异动", "change_pct": 4.30,
+                    "window_days": 3, "deviation_pct": 14.21,
+                    "trigger_text": "收盘涨幅达到9.37%将触发异常波动",
+                    "required_change_pct": 9.37, "abnormal_start_date": "0000-00-00",
+                    "trigger_price": 74.46, "status_text": "未达到异常波动条件",
+                },
+            ],
+            "zdjk_list": [],
+            "wxhj_list": [],
+        }
+
 
 class FakeEM:
     """健康的第三源 (备用)。"""
@@ -328,10 +372,10 @@ def build(cls=None, kpl=None, em=None):
 # 前端契约
 # ---------------------------------------------------------------------------
 def test_tab_bar_matches_cailianshe_order():
-    """Tab 栏顺序必须与财联社 App 一致, 顺序错了页面就不叫 1:1 复刻。"""
+    """Tab 栏顺序必须与财联社 App 一致，末尾扩展异动提醒。"""
     dp = build().build(date="2026-10-17")
     assert [t["label"] for t in dp["tab_bar"]] == [
-        "自选", "大盘", "北交所", "直播", "风口", "主线", "大涨股", "涨停宝"
+        "自选", "大盘", "北交所", "直播", "风口", "主线", "大涨股", "涨停宝", "异动提醒"
     ]
     assert dp["tab_bar"] == DINGPAN_TABS
     assert dp["active_tab"] == "market"
@@ -340,8 +384,8 @@ def test_tab_bar_matches_cailianshe_order():
 def test_payload_has_every_key_frontend_reads():
     """前端读的键一个都不能少 —— 少一个就是运行期 TypeError。"""
     dp = build().build(date="2026-10-17")
-    for key in ("tab_bar", "active_tab", "market", "watchlist", "bse", "live",
-                "tuyere", "mainline", "big_rise", "zt_bao", "sources",
+    for key in ("tab_bar", "active_tab", "market", "watchlist", "bse", "abnormal",
+                "live", "tuyere", "mainline", "big_rise", "zt_bao", "sources",
                 "unavailable", "degraded", "generated_at"):
         assert key in dp, f"缺少前端依赖的键: {key}"
     for key in ("overview", "heat", "limit_performance", "fund_heat"):
@@ -433,7 +477,7 @@ def test_all_three_sources_dead_still_returns_renderable_payload():
     assert dp["market"]["overview"]["limit_up_count"] is None
     assert dp["market"]["limit_performance"]["seal_rate"] == ""
     assert dp["market"]["fund_heat"]["available"] is False
-    for key in ("live", "tuyere", "big_rise", "zt_bao", "bse"):
+    for key in ("live", "tuyere", "big_rise", "zt_bao", "bse", "abnormal"):
         assert key in dp["unavailable"], f"{key} 应被标记为不可用"
     assert not dp["mainline"]["mainlines"]
 
@@ -1043,3 +1087,79 @@ def test_tuyere_subject_id_preserved_for_future_use():
                            em_client=FakeEM()).build()
     ids = [t.get("subject_id") for t in dp["tuyere"]]
     assert 1485 in ids, "军工的 subject_id=1485 丢了"
+
+
+def test_dingpan_telegraph_highlights_live_broadcast_and_us_mapping():
+    """验证加红电报 Top3 筛选（含国家队稳市信号）、大盘直播流与美股映射 A 股生成逻辑。"""
+    class RichLiveCLS(FakeCLS):
+        def get_telegraph_list(self, category="", rn=35, last_time=""):
+            if category == "red":
+                return [
+                    {"id": 101, "title": "普通行业快讯", "content": "某地举办展会", "time": 1795770000, "level": "B", "is_red": True},
+                    {"id": 102, "title": "证监会传达学习贯彻国常会精神：加力发挥国家队稳市作用", "content": "优化中央汇金平准基金功能", "time": 1795777925, "level": "B", "is_red": True, "reading_num": 50000},
+                    {"id": 103, "title": "美股AI交易回暖纳指涨超2%，存储芯片闪迪大涨16%", "content": "美股科技股集体走强", "time": 1795780000, "level": "B", "is_red": True},
+                    {"id": 104, "title": "金融稳定报告：提高权益类基金占比", "content": "引导中长期资金入市", "time": 1795778500, "level": "A", "is_red": True},
+                ]
+            return [
+                {"id": 105, "title": "常规电报", "content": "某公司日常公告", "time": 1795779000, "level": "C", "is_red": False},
+            ]
+
+        def get_us_market_quotes(self):
+            return [
+                {"symbol": "us.IXIC", "name": "纳斯达克", "kind": "index", "a_theme": "AI算力", "last_px": 24129.5, "chg_pct": 2.31, "chg_str": "+2.31%"},
+                {"symbol": "usTSLA", "name": "特斯拉", "kind": "stock", "a_theme": "机器人", "last_px": 400.0, "chg_pct": 5.22, "chg_str": "+5.22%"},
+            ]
+
+    dp = DingpanAggregator(cls_client=RichLiveCLS(), kpl_client=FakeKPL(), em_client=FakeEM()).build(date="2026-11-28")
+    th = dp["telegraph_highlights"]
+    assert len(th["top3"]) == 3
+    assert "国家队" in th["top3"][0]["title"]
+    assert th["top3"][0]["tag"] == "国家队 · 稳市信号"
+
+    lb = dp["live_broadcast"]
+    assert lb["commentary"]["title"] == "指数短期震荡承压"
+    assert lb["stream"]
+
+    us = dp["us_mapping"]
+    assert len(us["quotes"]) == 2
+    assert len(us["mappings"]) >= 2
+    assert any("AI" in m["theme"] or "机器人" in m["theme"] for m in us["mappings"])
+
+
+def test_abnormal_alerts_splits_groups_and_computes_deviation_space():
+    """开盘红异动提醒必须准确拆分为明日触发 / 今日触发 / 近期停牌与偏离值排序。"""
+    dp = build().build(date="2026-12-01")
+    assert dp["sources"]["abnormal"] == SOURCE_KPL
+    ab = dp["abnormal"]
+    assert ab["available"] is True
+    assert ab["date"] == "2026-12-01"
+    assert ab["many_abnormal_count"] == 23
+
+    assert len(ab["tomorrow_triggers"]) == 1
+    tm = ab["tomorrow_triggers"][0]
+    assert tm["code"] == "002579"
+    assert tm["change_pct"] == 0.0
+    assert tm["space_pct"] == 8.12
+    assert tm["rule_short"] == "10日100%"
+
+    assert [x["code"] for x in ab["today_triggers"]] == ["605255", "300949"]
+    # 天普股份: 9.37 - 4.30 = 5.07; 奥雅股份: 5.67 - (-1.84) = 7.51
+    assert ab["today_triggers"][0]["space_pct"] == 5.07
+    assert ab["today_triggers"][0]["rule_short"] == "复牌10日同向"
+    assert ab["today_triggers"][0]["tag"] == "重点监控"
+    assert ab["today_triggers"][1]["space_pct"] == 7.51
+    assert ab["today_triggers"][1]["rule_short"] == "30日200%"
+
+    assert len(ab["recent_abnormal"]) == 1
+    assert ab["recent_abnormal"][0]["code"] == "603030"
+    assert ab["recent_abnormal"][0]["is_suspended"] is True
+
+    # 热门股偏离值按 deviation_pct 降序排列
+    assert ab["hot_deviation"][0]["code"] == "300949"
+    assert ab["hot_deviation"][0]["deviation_pct"] == 179.4
+
+    # 开盘红失败时应如实标为不可用
+    dp_dead = build(kpl=DeadClient()).build(date="2026-12-01")
+    assert "abnormal" in dp_dead["unavailable"]
+    assert dp_dead["abnormal"]["available"] is False
+    assert dp_dead["sources"]["abnormal"] == ""

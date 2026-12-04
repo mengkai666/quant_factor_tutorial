@@ -12,6 +12,7 @@ dependencies = [
     "baostock",
     "akshare",
     "wordcloud",
+    "beautifulsoup4>=4.12",
 ]
 
 [project.urls]

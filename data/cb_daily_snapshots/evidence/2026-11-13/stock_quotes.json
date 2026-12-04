@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "symbol": "sh603466",
+      "date": "2026-11-13",
+      "time": "15:34:59",
+      "name": "风语筑",
+      "close": 16.5,
+      "previous_close": 16.03
+    },
+    {
+      "symbol": "sh603786",
+      "date": "2026-11-13",
+      "time": "15:34:59",
+      "name": "科博达",
+      "close": 41.22,
+      "previous_close": 39.11
+    },
+    {
+      "symbol": "sh605058",
+      "date": "2026-11-13",
+      "time": "15:34:59",
+      "name": "澳弘电子",
+      "close": 46.35,
+      "previous_close": 50.71
+    },
+    {
+      "symbol": "sh605488",
+      "date": "2026-11-13",
+      "time": "15:34:59",
+      "name": "福莱新材",
+      "close": 52.4,
+      "previous_close": 56.73
+    },
+    {
+      "symbol": "sh688092",
+      "date": "2026-11-13",
+      "time": "15:00:02",
+      "name": "爱科科技",
+      "close": 21.0,
+      "previous_close": 21.36
+    },
+    {
+      "symbol": "sh688147",
+      "date": "2026-11-13",
+      "time": "15:34:59",
+      "name": "微导纳米",
+      "close": 59.08,
+      "previous_close": 62.64
+    },
+    {
+      "symbol": "sh688300",
+      "date": "2026-11-13",
+      "time": "15:34:59",
+      "name": "联瑞新材",
+      "close": 80.49,
+      "previous_close": 89.31
+    },
+    {
+      "symbol": "sz000887",
+      "date": "2026-11-13",
+      "time": "16:11:00",
+      "name": "中鼎股份",
+      "close": 17.71,
+      "previous_close": 18.05
+    },
+    {
+      "symbol": "sz002913",
+      "date": "2026-11-13",
+      "time": "16:11:15",
+      "name": "奥士康",
+      "close": 61.15,
+      "previous_close": 67.63
+    },
+    {
+      "symbol": "sz300881",
+      "date": "2026-11-13",
+      "time": "16:11:15",
+      "name": "盛德鑫泰",
+      "close": 24.99,
+      "previous_close": 25.67
+    },
+    {
+      "symbol": "sz301059",
+      "date": "2026-11-13",
+      "time": "16:11:15",
+      "name": "金三江",
+      "close": 11.07,
+      "previous_close": 11.24
+    },
+    {
+      "symbol": "sz301459",
+      "date": "2026-11-13",
+      "time": "16:11:45",
+      "name": "丰茂股份",
+      "close": 31.4,
+      "previous_close": 32.0
+    }
+  ],
+  "retrieved_at": "2026-11-15T06:43:50.732443+00:00",
+  "source": "https://hq.sinajs.cn/list="
+}

@@ -36,6 +36,17 @@ def parse_report_html(html_path: Path):
     if not m_date:
         return None
     date_str = m_date.group(1)
+    if soup.html and soup.html.get('data-report-layout') == 'review-plan-v1':
+        companion = html_path.parent / f'mainline_data_{date_str}.html'
+        evidence = BeautifulSoup(companion.read_text(encoding='utf-8'), 'html.parser')
+        saved = evidence.find('script', id='report-history-extract')
+        if saved is None:
+            raise ValueError(f'历史指标提取数据缺失: {companion}')
+        payload = json.loads(saved.string)
+        if payload.get('report_date') != date_str:
+            raise ValueError('历史指标提取日期与主报告不一致')
+        content = payload['html']
+        soup = BeautifulSoup(content, 'html.parser')
     
     # 2. 情绪分数与状态
     score_el = soup.select_one(".dbd-gauge-score")
@@ -266,8 +277,8 @@ def parse_report_html(html_path: Path):
     return bundle, index_item
 
 
-def generate_all_history_bundles():
-    """遍历所有历史报告生成 bundle 与 index"""
+def generate_all_history_bundles(force: bool = False):
+    """增量遍历历史报告生成 bundle 与 index；未变更的历史日期直接复用已有 bundle JSON。"""
     logger.info("Starting historical bundles generation...")
     report_files = sorted(glob.glob(str(PROJECT_ROOT / "output" / "site" / "reports" / "2026-*.html")), reverse=True)
     logger.info(f"Found {len(report_files)} report files.")
@@ -282,6 +293,8 @@ def generate_all_history_bundles():
         d.mkdir(parents=True, exist_ok=True)
         
     history_index = []
+    reused_count = 0
+    rebuilt_count = 0
     
     # 首先检查是否有今日/最新的 bundle.json，提取作为最新日期
     latest_bundle_file = PROJECT_ROOT / "output" / "mobile_api" / "bundle.json"
@@ -292,9 +305,25 @@ def generate_all_history_bundles():
                 ldate = lb.get("meta", {}).get("date")
                 if ldate:
                     mood = lb.get("tab_mood", {})
+                    old_strat = lb.get("tab_strategy") or {}
+                    prev_catalysts = {}
+                    for card in old_strat.get("baotuan_stock_targets") or []:
+                        if not isinstance(card, dict):
+                            continue
+                        for d in card.get("stock_details") or []:
+                            if not isinstance(d, dict):
+                                continue
+                            k = str(d.get("code") or d.get("name") or "").strip()
+                            if not k:
+                                continue
+                            prev_catalysts[k] = {
+                                fld: d[fld]
+                                for fld in ("sector", "plate_name", "sector_label", "concept_tags", "limit_reason", "reason_source", "catalyst_news")
+                                if d.get(fld) not in (None, "", [])
+                            }
                     # 重新提取最新预案，确保使用最新提炼的精简指令与价格锚
                     try:
-                        from plan_parser import get_plan_for_date
+                        from plan_parser import get_plan_for_date, enrich_plan_data
                         new_strat = get_plan_for_date(
                             PROJECT_ROOT,
                             ldate,
@@ -304,7 +333,26 @@ def generate_all_history_bundles():
                             mood.get("dt_count", 0),
                         )
                         if new_strat and (new_strat.get("baotuan_stock_targets") or new_strat.get("priority_matrix")):
-                            lb["tab_strategy"] = new_strat
+                            lb["tab_strategy"] = enrich_plan_data(
+                                new_strat,
+                                mood.get("tianti_stocks", []),
+                                mood.get("degree", 50),
+                                mood.get("status_text", "观察"),
+                                mood.get("dt_count", 0),
+                                ldate,
+                                mood_data=mood,
+                                crowd_data=lb.get("tab_crowding"),
+                            )
+                            # 保留已从实时开盘啦/财联社拉取的板块概念、涨停原因与电报催化
+                            for card in (lb["tab_strategy"] or {}).get("baotuan_stock_targets") or []:
+                                if not isinstance(card, dict):
+                                    continue
+                                for d in card.get("stock_details") or []:
+                                    if not isinstance(d, dict):
+                                        continue
+                                    cached_cat = prev_catalysts.get(str(d.get("code") or "").strip()) or prev_catalysts.get(str(d.get("name") or "").strip())
+                                    if cached_cat:
+                                        d.update(cached_cat)
                     except Exception as err:
                         logger.warning(f"Error refreshing latest strategy: {err}")
 
@@ -323,35 +371,91 @@ def generate_all_history_bundles():
                         "is_latest": True
                     })
                     # 归档到各目录并写回 latest bundle
+                    payload_lb = json.dumps(lb, ensure_ascii=False, indent=2)
                     for d in target_dirs:
-                        with open(d / f"bundle_{ldate}.json", "w", encoding="utf-8") as out_f:
-                            json.dump(lb, out_f, ensure_ascii=False, indent=2)
-                    with open(latest_bundle_file, "w", encoding="utf-8") as out_f:
-                        json.dump(lb, out_f, ensure_ascii=False, indent=2)
-                    with open(PROJECT_ROOT / "mobile_app" / "bundle.json", "w", encoding="utf-8") as out_f:
-                        json.dump(lb, out_f, ensure_ascii=False, indent=2)
+                        (d / f"bundle_{ldate}.json").write_text(payload_lb, encoding="utf-8")
+                    latest_bundle_file.write_text(payload_lb, encoding="utf-8")
+                    (PROJECT_ROOT / "mobile_app" / "bundle.json").write_text(payload_lb, encoding="utf-8")
         except Exception as e:
             logger.warning(f"Error reading latest bundle: {e}")
 
-    # 处理最近 30 个交易日
+    def _index_item_from_cached_bundle(cached_bundle: dict) -> dict | None:
+        d_val = cached_bundle.get("meta", {}).get("date")
+        if not d_val:
+            return None
+        mood = cached_bundle.get("tab_mood", {})
+        degree_val = int(mood.get("degree", 50))
+        color = mood.get("color_tag") or (
+            "rose" if degree_val >= 70 else "amber" if degree_val >= 50 else "blue" if degree_val >= 30 else "emerald"
+        )
+        tianti = mood.get("tianti_stocks") or []
+        focus = cached_bundle.get("tab_focus") or []
+        top_name = tianti[0].get("name", "--") if tianti else (focus[0].get("name", "--") if focus else "--")
+        max_h_val = max((int(s.get("height", 1)) for s in tianti), default=0)
+        return {
+            "date": d_val,
+            "degree": degree_val,
+            "status": mood.get("status_text", "中性震荡"),
+            "color_tag": color,
+            "turnover": mood.get("turnover", "1.85万亿"),
+            "zt_count": int(mood.get("zt_count", 45)),
+            "dt_count": int(mood.get("dt_count", 10)),
+            "top_stock": top_name,
+            "max_height": f"{max_h_val}板" if max_h_val else "4板",
+            "position": cached_bundle.get("tab_strategy", {}).get("recommended_position", "4 ~ 6 成仓"),
+        }
+
+    # 处理最近 30 个交易日（已存在且比 HTML/抱团 JSON 更新鲜时跳过 BeautifulSoup 重解析）
+    primary_dir = target_dirs[0]
     for rf in report_files[:30]:
-        res = parse_report_html(Path(rf))
-        if not res:
+        rf_path = Path(rf)
+        m_date = re.search(r"(\d{4}-\d{2}-\d{2})", rf_path.name)
+        if not m_date:
             continue
-        bundle, index_item = res
-        d_str = bundle["meta"]["date"]
-        
-        # 避免与今日重复
-        if any(h["date"] == d_str for h in history_index):
+        cand_date = m_date.group(1)
+        if any(h["date"] == cand_date for h in history_index):
             continue
-            
+
+        cached_file = primary_dir / f"bundle_{cand_date}.json"
+        crowd_file = PROJECT_ROOT / "output" / f"抱团周期分析_{cand_date}.json"
+        bundle = None
+        index_item = None
+        if not force and cached_file.exists():
+            try:
+                c_mtime = cached_file.stat().st_mtime
+                src_mtime = rf_path.stat().st_mtime
+                crowd_mtime = crowd_file.stat().st_mtime if crowd_file.exists() else 0.0
+                if c_mtime >= max(src_mtime, crowd_mtime):
+                    cached_bundle = json.loads(cached_file.read_text(encoding="utf-8"))
+                    cand_item = _index_item_from_cached_bundle(cached_bundle)
+                    if cand_item and cand_item["date"] == cand_date:
+                        bundle = cached_bundle
+                        index_item = cand_item
+                        reused_count += 1
+            except Exception:
+                bundle = None
+                index_item = None
+
+        if bundle is None or index_item is None:
+            res = parse_report_html(rf_path)
+            if not res:
+                continue
+            bundle, index_item = res
+            rebuilt_count += 1
+            payload_str = json.dumps(bundle, ensure_ascii=False, indent=2)
+            for d in target_dirs:
+                (d / f"bundle_{cand_date}.json").write_text(payload_str, encoding="utf-8")
+        else:
+            # 仅在其它同步副本缺失或陈旧时补齐写入
+            payload_str = None
+            for d in target_dirs[1:]:
+                out_file = d / f"bundle_{cand_date}.json"
+                if not out_file.exists() or out_file.stat().st_mtime < cached_file.stat().st_mtime:
+                    if payload_str is None:
+                        payload_str = json.dumps(bundle, ensure_ascii=False, indent=2)
+                    out_file.write_text(payload_str, encoding="utf-8")
+
         history_index.append(index_item)
-        
-        # 写入各历史目标目录
-        for d in target_dirs:
-            out_file = d / f"bundle_{d_str}.json"
-            with open(out_file, "w", encoding="utf-8") as out_f:
-                json.dump(bundle, out_f, ensure_ascii=False, indent=2)
 
     # 排序：按日期降序
     history_index.sort(key=lambda x: x["date"], reverse=True)
@@ -362,17 +466,19 @@ def generate_all_history_bundles():
         PROJECT_ROOT / "mobile_app" / "history_index.json",
         PROJECT_ROOT / "output" / "site" / "api" / "history_index.json"
     ]
+    idx_payload = json.dumps(history_index, ensure_ascii=False, indent=2)
     for idx_file in index_dirs:
         idx_file.parent.mkdir(parents=True, exist_ok=True)
-        with open(idx_file, "w", encoding="utf-8") as f:
-            json.dump(history_index, f, ensure_ascii=False, indent=2)
+        idx_file.write_text(idx_payload, encoding="utf-8")
             
     # 同时也生成一个 js 文件，方便离线秒开 window.__HISTORY_INDEX__
     js_content = f"window.__HISTORY_INDEX__ = {json.dumps(history_index, ensure_ascii=False)};\n"
-    with open(PROJECT_ROOT / "mobile_app" / "history_index.js", "w", encoding="utf-8") as f:
-        f.write(js_content)
+    (PROJECT_ROOT / "mobile_app" / "history_index.js").write_text(js_content, encoding="utf-8")
         
-    logger.info(f"Successfully generated {len(history_index)} historical date bundles and indexes!")
+    logger.info(
+        f"Successfully generated {len(history_index)} historical date bundles "
+        f"(reused={reused_count}, rebuilt={rebuilt_count})!"
+    )
     return history_index
 
 if __name__ == "__main__":
