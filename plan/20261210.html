@@ -1,0 +1,2396 @@
+<!doctype html><html lang="zh-CN" data-report-theme="mainline" data-report-theme-revision="94c764d064dc8ed3"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="report-date" content="2026-12-10">
+<title>今日深度复盘与明日实战预案 · 2026-12-11</title><style>
+:root {
+  --bg-primary: #0d1117;
+  --bg-card: #161b22;
+  --bg-card-sub: #0f141c;
+  --border-color: #30363d;
+  --border-hover: #58a6ff;
+  --text-primary: #f0f6fc;
+  --text-secondary: #8b949e;
+  --accent-red: #f85149;
+  --accent-green: #3fb950;
+  --accent-blue: #58a6ff;
+  --accent-yellow: #d29922;
+  --accent-purple: #bc8cff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg-primary);
+  color: #c9d1d9;
+  font: 14px/1.65 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.wrap { max-width: 1140px; margin: 0 auto; padding: 24px 20px 60px; }
+.back-link { margin-bottom: 16px; }
+.back-link a { color: var(--accent-blue); text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.back-link a:hover { text-decoration: underline; }
+
+/* Hero Header */
+.hero {
+  background: linear-gradient(135deg, rgba(88, 166, 255, 0.12) 0%, rgba(210, 153, 34, 0.08) 50%, rgba(248, 81, 73, 0.12) 100%);
+  border: 1px solid rgba(88, 166, 255, 0.3);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+.hero-title { font-size: 24px; font-weight: 800; color: #f0f6fc; margin: 0 0 6px; }
+.hero-sub { color: var(--text-secondary); font-size: 13px; margin: 0; }
+.pulse-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700;
+  background: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid rgba(248, 81, 73, 0.4);
+}
+.pulse-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #f85149;
+  box-shadow: 0 0 0 0 rgba(248, 81, 73, 0.7);
+  animation: pulse-ring 2s infinite;
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(248, 81, 73, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(248, 81, 73, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(248, 81, 73, 0); }
+}
+
+h2 {
+  font-size: 16px; margin: 32px 0 12px; color: #f0f6fc;
+  border-left: 3px solid var(--accent-blue); padding-left: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sub { color: var(--text-secondary); font-size: 12.5px; margin: -4px 0 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.card:hover { border-color: rgba(88, 166, 255, 0.4); }
+.k { color: var(--text-secondary); font-size: 11.5px; margin-bottom: 2px; }
+.v { font-size: 20px; font-weight: 800; color: #f0f6fc; }
+.gate h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--text-primary); }
+.gate .hl { font-weight: 700; color: #f0f6fc; font-size: 15px; margin-bottom: 4px; }
+.gate .chk { color: var(--text-secondary); font-size: 12px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #21262d; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #21262d; text-align: left; vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; background: rgba(0, 0, 0, 0.2); }
+.tw { overflow-x: auto; }
+.up { color: var(--accent-red); font-weight: 600; }
+.down { color: var(--accent-green); font-weight: 600; }
+.muted { color: #8b949e; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; border: 1px solid var(--border-color); font-weight: 600; }
+.primary { border-color: #d29922; background: rgba(210, 153, 34, 0.05); }
+.primary .tag { color: #d29922; border-color: #d29922; }
+ul { margin: 6px 0 0; padding-left: 18px; }
+li { margin-bottom: 4px; }
+.phase { margin-top: 8px; background: var(--bg-card-sub); padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--accent-blue); }
+.phase b { color: var(--accent-blue); font-weight: 600; margin-right: 8px; display: inline-block; min-width: 72px; }
+
+/* Tactical Breakdown & Priority Matrix */
+.law-card {
+  background: rgba(22, 27, 34, 0.95); border: 1px solid rgba(248, 81, 73, 0.35); border-left: 4px solid var(--accent-red);
+  border-radius: 8px; padding: 14px 18px; margin-bottom: 12px;
+}
+.law-title { font-weight: 700; color: #f0f6fc; font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.law-desc { color: #c9d1d9; font-size: 13px; line-height: 1.6; }
+.law-rule { color: var(--accent-red); font-weight: 600; margin-top: 6px; font-size: 12.5px; }
+
+.pm-card {
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px;
+  padding: 14px 18px; margin-bottom: 12px; border-left: 4px solid var(--border-color);
+}
+.pm-p0 { border-left-color: var(--accent-red); }
+.pm-p1 { border-left-color: var(--accent-yellow); }
+.pm-p2 { border-left-color: var(--accent-blue); }
+.pm-p3 { border-left-color: var(--accent-purple); }
+.pm-black { border-left-color: #da3633; background: rgba(218, 54, 51, 0.08); border-color: rgba(218, 54, 51, 0.3); }
+
+.pm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pm-badge { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 12px; }
+.pm-p0 .pm-badge { background: rgba(248, 81, 73, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red); }
+.pm-p1 .pm-badge { background: rgba(210, 153, 34, 0.2); color: var(--accent-yellow); border: 1px solid var(--accent-yellow); }
+.pm-p2 .pm-badge { background: rgba(88, 166, 255, 0.2); color: var(--accent-blue); border: 1px solid var(--accent-blue); }
+.pm-p3 .pm-badge { background: rgba(188, 140, 255, 0.2); color: var(--accent-purple); border: 1px solid var(--accent-purple); }
+.pm-black .pm-badge { background: rgba(248, 81, 73, 0.25); color: #ff7b72; border: 1px solid #da3633; }
+
+.checklist-table td { padding: 9px 12px; }
+.time-tag { background: rgba(88, 166, 255, 0.15); color: var(--accent-blue); border: 1px solid rgba(88, 166, 255, 0.3); padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 12px; }
+
+/* 移动端表格首列吸顶冻结 */
+.tw table th:first-child,
+.tw table td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bg-card);
+  z-index: 2;
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.25);
+}
+.tw table th:first-child {
+  background: #1c2128;
+}
+
+.copy-btn {
+  background: #238636; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  transition: all 0.2s ease;
+}
+.copy-btn:hover { background: #2ea043; transform: translateY(-1px); }
+.melt-banner {
+  background: linear-gradient(135deg, rgba(218, 54, 51, 0.22) 0%, rgba(248, 81, 73, 0.12) 100%);
+  border: 1px solid #f85149; border-left: 5px solid #da3633; border-radius: 8px;
+  padding: 10px 16px; margin-bottom: 16px; display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 8px; box-shadow: 0 4px 14px rgba(218,54,51,0.25);
+}
+
+a { color: var(--accent-blue); }
+footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); color: var(--text-secondary); font-size: 12px; text-align: center; }
+
+/* 核心两大部分架构与导航 */
+.top-part-navigator {
+  display: flex;
+  gap: 12px;
+  margin: 16px 0 24px;
+  position: sticky;
+  top: 10px;
+  z-index: 100;
+  background: rgba(13, 17, 23, 0.94);
+  backdrop-filter: blur(10px);
+  padding: 8px 12px;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+.nav-part-btn {
+  flex: 1;
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  color: #c9d1d9;
+  background: #161b22;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.nav-part-btn:hover {
+  border-color: #58a6ff;
+  color: #f0f6fc;
+}
+.nav-part-btn.p2-btn {
+  background: linear-gradient(135deg, rgba(210, 153, 34, 0.2) 0%, rgba(248, 81, 73, 0.15) 100%);
+  border-color: #d29922;
+  color: #f0883e;
+}
+.nav-part-btn.p2-btn:hover {
+  background: linear-gradient(135deg, rgba(210, 153, 34, 0.35) 0%, rgba(248, 81, 73, 0.25) 100%);
+  color: #f0f6fc;
+}
+
+.part-container {
+  margin-bottom: 40px;
+}
+.part-banner {
+  background: linear-gradient(135deg, rgba(31, 111, 235, 0.18) 0%, rgba(13, 17, 23, 0.95) 100%);
+  border: 1px solid #388bfd;
+  border-left: 6px solid #58a6ff;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.part-banner-p2 {
+  background: linear-gradient(135deg, rgba(210, 153, 34, 0.25) 0%, rgba(248, 81, 73, 0.18) 50%, rgba(13, 17, 23, 0.98) 100%);
+  border: 2px solid #e3b341;
+  border-left: 6px solid #f85149;
+  box-shadow: 0 8px 32px rgba(210, 153, 34, 0.2);
+}
+.part-title {
+  font-size: 20px;
+  font-weight: 900;
+  color: #f0f6fc;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.part-tag {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.part-subtitle {
+  font-size: 12.5px;
+  color: #8b949e;
+  margin-top: 4px;
+}
+.hist-table th { background: #21262d; color: #8b949e; padding: 8px 10px; border-bottom: 1px solid #30363d; font-size: 12px; }
+.hist-table td { padding: 9px 10px; border-bottom: 1px solid #21262d; font-size: 12.5px; }
+.role-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-block; }
+.tag-hero { background: rgba(248,81,73,0.18); color: #f85149; border: 1px solid rgba(248,81,73,0.4); }
+.tag-space { background: rgba(227,179,65,0.18); color: #e3b341; border: 1px solid rgba(227,179,65,0.4); }
+.tag-flex { background: rgba(188,140,255,0.18); color: #bc8cff; border: 1px solid rgba(188,140,255,0.4); }
+.tag-army { background: rgba(56,139,253,0.18); color: #58a6ff; border: 1px solid rgba(56,139,253,0.4); }
+</style><!-- mainline-report-theme:start --><style id="mainline-report-theme">/* ==========================================================================
+   主线强度追踪终端 · OpenBB Borderless Zinc Design System
+   默认：深炭锌灰终端 (Dark Zinc-950) · 顶部一键切换：高对比纸感浅色 (Light Zinc)
+   核心克制：去重边框与霓虹光晕，以微表面阶梯层级 + 等宽右对齐数值 + 语义克制替代装饰
+   ========================================================================== */
+
+html[data-report-theme="mainline"] {
+  color-scheme: dark;
+  --rt-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rt-font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Dark Palette: OpenBB Zinc */
+  --rt-bg: #09090b;
+  --rt-surface: #111114;
+  --rt-card: #16161a;
+  --rt-well: #0d0d10;
+  --rt-soft: #1d1d22;
+  --rt-hover: #27272e;
+  --rt-border: rgba(255, 255, 255, 0.08);
+  --rt-border-strong: rgba(255, 255, 255, 0.14);
+  --rt-divider: rgba(255, 255, 255, 0.055);
+
+  --rt-text: #f4f4f5;
+  --rt-text-sec: #d4d4d8;
+  --rt-muted: #a1a1aa;
+  --rt-dim: #71717a;
+
+  /* Semantic & Terminal Accents (严格克制，保留A股红涨绿跌) */
+  --rt-link: #38bdf8;
+  --rt-link-soft: rgba(56, 189, 248, 0.12);
+  --rt-link-border: rgba(56, 189, 248, 0.30);
+
+  --rt-up: #f43f5e;
+  --rt-up-soft: rgba(244, 63, 94, 0.12);
+  --rt-red: #f43f5e;
+  --rt-down: #10b981;
+  --rt-down-soft: rgba(16, 185, 129, 0.12);
+  --rt-warn: #f59e0b;
+  --rt-warn-soft: rgba(245, 158, 11, 0.12);
+
+  /* Preserve dark stage for pastel SVG wordclouds */
+  --rt-wc-bg: #121216;
+  --rt-wc-border: rgba(255, 255, 255, 0.09);
+
+  /* Bridge legacy inline variables across all report modules */
+  --bg: var(--rt-bg);
+  --bg-color: var(--rt-bg);
+  --bg-primary: var(--rt-bg);
+  --bg-main: var(--rt-bg);
+  --surface: var(--rt-surface);
+  --card: var(--rt-surface);
+  --card-bg: var(--rt-surface);
+  --bg-card: var(--rt-surface);
+  --bg-card-sub: var(--rt-well);
+  --bg-card-hover: var(--rt-hover);
+  --soft: var(--rt-soft);
+  --line: var(--rt-border);
+  --border-color: var(--rt-border);
+  --text: var(--rt-text);
+  --text-primary: var(--rt-text);
+  --text-main: var(--rt-text);
+  --text-bright: var(--rt-text);
+  --text-white: var(--rt-text);
+  --text-secondary: var(--rt-muted);
+  --text-sub: var(--rt-muted);
+  --bg-secondary: var(--rt-well);
+  --border-subtle: var(--rt-border);
+  --muted: var(--rt-muted);
+  --accent-blue: var(--rt-link);
+  --accent-red: var(--rt-up);
+  --accent-red-deep: var(--rt-text);
+  --accent-green: var(--rt-down);
+  --accent-gold: var(--rt-warn);
+  --red: var(--rt-up);
+  --green: var(--rt-down);
+  --amber: var(--rt-warn);
+  --up: var(--rt-up);
+  --down: var(--rt-down);
+  --glass-blur: blur(10px);
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] {
+  color-scheme: light;
+  --rt-bg: #f8fafc;
+  --rt-surface: #ffffff;
+  --rt-card: #ffffff;
+  --rt-well: #f1f5f9;
+  --rt-soft: #eef2f6;
+  --rt-hover: #e2e8f0;
+  --rt-border: rgba(15, 23, 42, 0.09);
+  --rt-border-strong: rgba(15, 23, 42, 0.17);
+  --rt-divider: rgba(15, 23, 42, 0.06);
+
+  --rt-text: #09090b;
+  --rt-text-sec: #27272a;
+  --rt-muted: #52525b;
+  --rt-dim: #71717a;
+
+  --rt-link: #0284c7;
+  --rt-link-soft: rgba(2, 132, 199, 0.10);
+  --rt-link-border: rgba(2, 132, 199, 0.30);
+
+  --rt-up: #dc2626;
+  --rt-up-soft: rgba(220, 38, 38, 0.08);
+  --rt-red: #dc2626;
+  --rt-down: #059669;
+  --rt-down-soft: rgba(5, 150, 105, 0.09);
+  --rt-warn: #b45309;
+  --rt-warn-soft: rgba(180, 83, 9, 0.10);
+
+  /* Wordcloud SVGs contain bright pastel ink calibrated for #161b22 */
+  --rt-wc-bg: #141418;
+  --rt-wc-border: rgba(15, 23, 42, 0.14);
+}
+
+/* Global reset & typographic precision */
+html[data-report-theme="mainline"],
+html[data-report-theme="mainline"] body {
+  background: var(--rt-bg) !important;
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-sans) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.62;
+  letter-spacing: -0.005em;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-report-theme="mainline"] *,
+html[data-report-theme="mainline"] *::before,
+html[data-report-theme="mainline"] *::after {
+  box-sizing: border-box;
+}
+
+html[data-report-theme="mainline"] ::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: var(--rt-text);
+}
+
+html[data-report-theme="mainline"] :focus-visible {
+  outline: 2px solid var(--rt-link) !important;
+  outline-offset: 2px;
+}
+
+/* Subtle terminal scrollbars */
+html[data-report-theme="mainline"] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-track {
+  background: var(--rt-bg);
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.28);
+  border-radius: 999px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.48);
+}
+
+/* Container width rhythm */
+html[data-report-theme="mainline"] .container,
+html[data-report-theme="mainline"] .wrap,
+html[data-report-theme="mainline"] main {
+  max-width: 1420px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Headings: Neutral crisp ink, zero heavy left border stripe or red-flooded headers */
+html[data-report-theme="mainline"] h1,
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] h3,
+html[data-report-theme="mainline"] h4 {
+  font-family: var(--rt-font-sans);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+html[data-report-theme="mainline"] h1 {
+  color: var(--rt-text) !important;
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 700;
+  line-height: 1.24;
+  text-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] .section-title {
+  color: var(--rt-text) !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.38 !important;
+  margin: 34px 0 14px !important;
+  padding: 0 0 10px 0 !important;
+  border: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid var(--rt-border) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-report-theme="mainline"] h3 {
+  color: var(--rt-text) !important;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-report-theme="mainline"] a {
+  color: var(--rt-link);
+}
+
+/* Scroll targets under sticky nav */
+html[data-report-theme="mainline"] section[id],
+html[data-report-theme="mainline"] [id^="sec-"],
+html[data-report-theme="mainline"] h2[id] {
+  scroll-margin-top: 76px;
+}
+
+/* Top Navigation Dock (Unified Glass Zinc Utility Bar - higher specificity to beat body styles) */
+html[data-report-theme="mainline"]:root body .top-nav,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .topbar,
+html[data-report-theme="mainline"] .nav-bar,
+html[data-report-theme="mainline"] header.nav,
+html[data-report-theme="mainline"] body > nav {
+  background: color-mix(in srgb, var(--rt-surface) 92%, transparent) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(12px);
+  box-shadow: none !important;
+  margin: 0 auto 14px !important;
+  padding: 8px 14px !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav {
+  max-width: 1420px;
+}
+
+html[data-report-theme="mainline"] .top-nav-pills,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a,
+html[data-report-theme="mainline"] .report-nav a,
+html[data-report-theme="mainline"] .top-nav .nav-item,
+html[data-report-theme="mainline"] body > nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--rt-border) !important;
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a:hover,
+html[data-report-theme="mainline"] .report-nav a:hover,
+html[data-report-theme="mainline"] body > nav a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a.active,
+html[data-report-theme="mainline"] .top-nav .nav-item.active,
+html[data-report-theme="mainline"] .top-nav span[style*="rgba(88,166,255"],
+html[data-report-theme="mainline"] .report-nav a.active {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+  font-weight: 650 !important;
+}
+
+html[data-report-theme="mainline"] .top-nav .nav-title,
+html[data-report-theme="mainline"] .top-nav-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Segmented Dark / Light Theme Switcher */
+html[data-report-theme="mainline"] .qt-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--rt-well);
+  border: 1px solid var(--rt-border);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+html[data-report-theme="mainline"] .qt-theme-switch.qt-theme-floating {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 9999;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rt-muted);
+  font-family: var(--rt-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn:hover {
+  color: var(--rt-text);
+  background: var(--rt-soft);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn[aria-pressed="true"] {
+  background: var(--rt-surface);
+  color: var(--rt-text);
+  border-color: var(--rt-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+/* Masthead / Dashboard Header */
+html[data-report-theme="mainline"] .dashboard-header {
+  max-width: 1420px;
+  margin: 0 auto 18px !important;
+  padding: 16px 20px !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header h1 {
+  margin: 0 !important;
+  font-size: 22px !important;
+  color: var(--rt-text) !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links,
+html[data-report-theme="mainline"] .dashboard-header .meta-row {
+  justify-content: flex-start !important;
+  color: var(--rt-muted) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 12px !important;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links a,
+html[data-report-theme="mainline"] .dashboard-header .nav-links span {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  font-family: var(--rt-font-sans);
+  font-size: 12px !important;
+}
+
+/* In-Page Quick Directory (.report-toc) */
+html[data-report-theme="mainline"] .report-toc {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  margin: 12px 0 18px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .report-toc strong {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .report-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px !important;
+  border-radius: 6px !important;
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .report-toc a:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* OpenBB Borderless Surface Panels & Cards (No Glowing Halos, No Thick Side Bars) */
+html[data-report-theme="mainline"] .card,
+html[data-report-theme="mainline"] .panel,
+html[data-report-theme="mainline"] .summary-card,
+html[data-report-theme="mainline"] .conclusion-card,
+html[data-report-theme="mainline"] .chart-container,
+html[data-report-theme="mainline"] .sub-tracks-drawer,
+html[data-report-theme="mainline"] .section-card,
+html[data-report-theme="mainline"] .box {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .summary-card:hover {
+  transform: none !important;
+  border-color: var(--rt-border-strong) !important;
+  background: var(--rt-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .label {
+  color: var(--rt-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .value {
+  font-family: var(--rt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Enforce <=1px borders on cards/callouts to satisfy Craft Floor */
+html[data-report-theme="mainline"] [style*="border-left:4px"],
+html[data-report-theme="mainline"] [style*="border-left: 4px"],
+html[data-report-theme="mainline"] [style*="border-left:5px"],
+html[data-report-theme="mainline"] [style*="border-left: 5px"],
+html[data-report-theme="mainline"] [style*="border-left:3px"],
+html[data-report-theme="mainline"] [style*="border-left: 3px"],
+html[data-report-theme="mainline"] .r-body,
+html[data-report-theme="mainline"] .fp-block-title,
+html[data-report-theme="mainline"] .dbd-card h4,
+html[data-report-theme="mainline"] .dbd-pb-title,
+html[data-report-theme="mainline"] .dbd-pb-cmd,
+html[data-report-theme="mainline"] .phase {
+  border-left-width: 1px !important;
+}
+
+html[data-report-theme="mainline"] [style*="box-shadow: 0 0"],
+html[data-report-theme="mainline"] [style*="box-shadow:0 0"] {
+  box-shadow: none !important;
+}
+
+/* Decision Dashboard (.dbd-*) OpenBB Terminal Polish */
+html[data-report-theme="mainline"] .dbd-wrap {
+  margin: 18px 0 28px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+  border-radius: 10px !important;
+  padding: 18px 22px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left h2 {
+  border-bottom: none !important;
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  color: var(--rt-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left .dbd-sub,
+html[data-report-theme="mainline"] .dbd-desc {
+  color: var(--rt-text-sec) !important;
+  border-top-color: var(--rt-divider) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-right {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-radius: 8px !important;
+  padding: 10px 16px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-value {
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 20px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-win {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox,
+html[data-report-theme="mainline"] .dbd-card,
+html[data-report-theme="mainline"] .dbd-playbook,
+html[data-report-theme="mainline"] details.dbd-evidence {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox-primary {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbig {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hsub,
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 7px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-card h4 {
+  border-left: none !important;
+  padding-left: 0 !important;
+  color: var(--rt-muted) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi {
+  font-family: var(--rt-font-mono);
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi.dbd-red {
+  color: var(--rt-up) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-green {
+  color: var(--rt-down) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-yellow {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"]:root body .dbd-pb-title {
+  border-left: none !important;
+  border-left-width: 0 !important;
+  padding-left: 0 !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-scen.dbd-base {
+  box-shadow: none !important;
+  border: 1px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+/* Wordclouds: Always maintain calibrated dark stage for pastel inks */
+html[data-report-theme="mainline"] [data-wc-stage],
+html[data-report-theme="mainline"] .wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  border-radius: 10px !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"] [data-wc-stage] h3,
+html[data-report-theme="mainline"] [data-wc-stage] h4,
+html[data-report-theme="mainline"] [data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Tables: Crisp borderless horizontal hairlines + dense scannability */
+html[data-report-theme="mainline"] .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+html[data-report-theme="mainline"] table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--rt-surface) !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+html[data-report-theme="mainline"] thead th,
+html[data-report-theme="mainline"] th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+  border-bottom: 1px solid var(--rt-border-strong) !important;
+  font-weight: 600 !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 9px 10px !important;
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] td {
+  border-bottom: 1px solid var(--rt-divider) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12.5px;
+  padding: 8px 10px !important;
+  vertical-align: middle;
+}
+
+html[data-report-theme="mainline"] tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+
+/* Override global legacy tr:nth-child(2n) { background:#1b2128 } in both Dark & Light modes */
+html[data-report-theme="mainline"]:root body table tr,
+html[data-report-theme="mainline"]:root body table tr:nth-child(2n),
+html[data-report-theme="mainline"]:root body table tr:nth-child(even),
+html[data-report-theme="mainline"]:root body table tr:nth-child(odd) {
+  background: transparent !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--rt-soft) 50%, transparent) !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+html[data-report-theme="mainline"]:root body table th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] td.report-num,
+html[data-report-theme="mainline"] th.report-num {
+  text-align: right;
+  font-family: var(--rt-font-mono);
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] .echelon-table .height-cell {
+  background: var(--rt-soft) !important;
+  color: var(--rt-link) !important;
+  font-family: var(--rt-font-mono);
+}
+
+html[data-report-theme="mainline"] .matrix-table .sub-th {
+  background: var(--rt-well) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] .r-body {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Status Chips & Trend Tags */
+html[data-report-theme="mainline"] .rating-bar {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+}
+html[data-report-theme="mainline"] .rating-tag,
+html[data-report-theme="mainline"] .lb-item,
+html[data-report-theme="mainline"] .lb-tab {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"] .lb-tab.active {
+  background: var(--rt-up) !important;
+  border-color: var(--rt-up) !important;
+  color: #ffffff !important;
+}
+
+/* Specialized Subpage Hub Cards (Screenshot 5 Upgrade) */
+html[data-report-theme="mainline"] .bottom-subpage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 22px;
+}
+
+html[data-report-theme="mainline"] .hub-card {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 16px 18px !important;
+  box-shadow: none !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"] .hub-card::before {
+  height: 2px !important;
+  opacity: 0.85;
+}
+
+html[data-report-theme="mainline"] .hub-card h3 {
+  color: var(--rt-text) !important;
+  font-size: 15px !important;
+  margin: 0 0 6px !important;
+}
+
+html[data-report-theme="mainline"] .hub-card p {
+  color: var(--rt-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 12px !important;
+  border-radius: 7px !important;
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* Subpage Conclusions & Legacy Inline Surface Bridges (Dark & Light Parity) */
+html[data-report-theme="mainline"] [style*="background:#0d1117"],
+html[data-report-theme="mainline"] [style*="background: #0d1117"],
+html[data-report-theme="mainline"] [style*="background:#0b0f19"],
+html[data-report-theme="mainline"] [style*="background:#0f141c"],
+html[data-report-theme="mainline"] [style*="background:#010409"],
+html[data-report-theme="mainline"] [style*="background:#090e15"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#161b22"],
+html[data-report-theme="mainline"] [style*="background: #161b22"],
+html[data-report-theme="mainline"] [style*="background:#111620"],
+html[data-report-theme="mainline"] [style*="background:rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22, 27, 34"],
+html[data-report-theme="mainline"] [style*="background:rgba(0,0,0,0.5)"],
+html[data-report-theme="mainline"] [style*="background: rgba(0,0,0,0.5)"] {
+  background: var(--rt-surface) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#1c2128"],
+html[data-report-theme="mainline"] [style*="background: #1c2128"],
+html[data-report-theme="mainline"] [style*="background:#21262d"],
+html[data-report-theme="mainline"] [style*="background: #21262d"],
+html[data-report-theme="mainline"] [style*="background:#182637"],
+html[data-report-theme="mainline"] [style*="background:#192a40"] {
+  background: var(--rt-soft) !important;
+}
+
+html[data-report-theme="mainline"] [style*="border:1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border-color:#30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #527a9c"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #54718f"] {
+  border-color: var(--rt-border) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#dbe7f3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e0e0e0"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8eef5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="background:#0d1117"] b[style*="color:#fff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [data-wc-preserve-skip] {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#b1bac4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#9aa7b4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #9aa7b4"] {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79b8ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79c0ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#00cccc"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-plate {
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#bc8cff"] {
+  color: #7c3aed !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffcc00"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffd700"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e3b341"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#d29922"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0883e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8b66a"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-name {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff8888"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff7b72"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f85149"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-stop {
+  color: var(--rt-up) !important;
+}
+
+/* Hot Theme Section (.hot-theme-section) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hot-theme-section {
+  --ht-bg: var(--rt-surface) !important;
+  --ht-card: var(--rt-well) !important;
+  --ht-line: var(--rt-border) !important;
+  --ht-text: var(--rt-text-sec) !important;
+  --ht-accent: var(--rt-link) !important;
+  --ht-muted: var(--rt-muted) !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section h2,
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card h3,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-verdict {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-focus-item,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-thesis {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-follow {
+  color: var(--rt-muted) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .learned-theme-card header span,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-metric,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-cooling b {
+  color: var(--rt-warn) !important;
+}
+
+/* Portal Page (.wrap / publish_site.py) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hero,
+html[data-report-theme="mainline"]:root body .verdict,
+html[data-report-theme="mainline"]:root body .dashboard-entry,
+html[data-report-theme="mainline"]:root body .dragon-entry,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"],
+html[data-report-theme="mainline"]:root body div[style*="linear-gradient"]:not(.dbd-gauge-track):not([data-wc-stage]),
+html[data-report-theme="mainline"]:root body section[style*="linear-gradient"] {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+  box-shadow: none !important;
+}
+html[data-report-theme="mainline"]:root body .dashboard-entry:hover,
+html[data-report-theme="mainline"]:root body .dragon-entry:hover,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"]:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+html[data-report-theme="mainline"]:root body .day {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .day:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+}
+html[data-report-theme="mainline"]:root body .de-title,
+html[data-report-theme="mainline"]:root body .verdict-head,
+html[data-report-theme="mainline"]:root body .verdict-play,
+html[data-report-theme="mainline"]:root body .verdict-reads b,
+html[data-report-theme="mainline"]:root body .hero-info .date {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .de-label,
+html[data-report-theme="mainline"]:root body .de-right {
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .de-sub,
+html[data-report-theme="mainline"]:root body .tagline,
+html[data-report-theme="mainline"]:root body .hero-info .sub {
+  color: var(--rt-muted) !important;
+}
+
+/* Re-apply subtle borderless spacing & clean conclusion cards */
+html[data-report-theme="mainline"] .qt-concl-card {
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+html[data-report-theme="mainline"] .qt-concl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+html[data-report-theme="mainline"] .qt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--rt-soft);
+  border: 1px solid var(--rt-border);
+  color: var(--rt-text-sec);
+}
+
+/* Keep crowding opportunity links readable */
+html[data-report-theme="mainline"] #sec-crowding-opportunity > a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Daily Fupan Section + Recap + Next-Day Plan + Zhao Subpage Parity */
+html[data-report-theme="mainline"]:root body .daily-fupan-section,
+html[data-report-theme="mainline"]:root body .trend-regime,
+html[data-report-theme="mainline"]:root body .phase-resonance-block,
+html[data-report-theme="mainline"]:root body .law-card,
+html[data-report-theme="mainline"]:root body .summary-item,
+html[data-report-theme="mainline"]:root body .top-part-navigator {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"]:root body .part-banner {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--rt-link) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .hero-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .sec-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .part-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .law-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .chart-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .stock-name,
+html[data-report-theme="mainline"][data-color-mode="light"] .card .v,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-val,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-action-box {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .part-subtitle,
+html[data-report-theme="mainline"][data-color-mode="light"] .top-part-navigator {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"]:root body .nav-cur {
+  background: var(--rt-link-soft) !important;
+  border: 1px solid var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.red {
+  color: var(--rt-up) !important;
+  background: var(--rt-up-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.blue {
+  color: var(--rt-link) !important;
+  background: var(--rt-link-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.amber {
+  color: var(--rt-warn) !important;
+  background: var(--rt-warn-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.green {
+  color: var(--rt-down) !important;
+  background: var(--rt-down-soft) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *),
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *) {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#30363d"],
+html[data-report-theme="mainline"] [style*="background: #30363d"],
+html[data-report-theme="mainline"] [style*="background:rgba(48,54,61"],
+html[data-report-theme="mainline"] [style*="background: rgba(48, 54, 61"],
+html[data-report-theme="mainline"] [style*="background:rgba(13,17,23"],
+html[data-report-theme="mainline"] [style*="background: rgba(13, 17, 23"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Highest specificity guard for dark wordcloud stages & inner concept strip */
+html[data-report-theme="mainline"]:root body div[data-wc-stage],
+html[data-report-theme="mainline"]:root body section[data-wc-stage],
+html[data-report-theme="mainline"]:root body div.wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] h3,
+html[data-report-theme="mainline"]:root body div[data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] {
+  background: #18181f !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] h4 {
+  color: #38bdf8 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span {
+  background: #0d0d10 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span b {
+  color: #f4f4f5 !important;
+}
+
+/* Mobile Responsive Layout */
+@media (max-width: 760px) {
+  html[data-report-theme="mainline"] body {
+    padding: 10px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header {
+    padding: 14px 14px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header h1 {
+    font-size: 19px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav a,
+  html[data-report-theme="mainline"] .report-nav a {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+  html[data-report-theme="mainline"] .qt-theme-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  html[data-report-theme="mainline"] h2,
+  html[data-report-theme="mainline"] .section-title {
+    font-size: 15.5px !important;
+    margin: 24px 0 12px !important;
+  }
+  html[data-report-theme="mainline"] .bottom-subpage-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-report-theme="mainline"] .summary-grid,
+  html[data-report-theme="mainline"] .dbd-grid,
+  html[data-report-theme="mainline"] .dbd-headline {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Print Paper Styles */
+@media print {
+  html[data-report-theme="mainline"],
+  html[data-report-theme="mainline"] body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  html[data-report-theme="mainline"] .top-nav,
+  html[data-report-theme="mainline"] .report-nav,
+  html[data-report-theme="mainline"] .qt-theme-switch,
+  html[data-report-theme="mainline"] .report-toc {
+    display: none !important;
+  }
+  html[data-report-theme="mainline"] .card,
+  html[data-report-theme="mainline"] .summary-card,
+  html[data-report-theme="mainline"] .dbd-hero,
+  html[data-report-theme="mainline"] .dbd-card,
+  html[data-report-theme="mainline"] .hub-card {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  html[data-report-theme="mainline"] table {
+    break-inside: auto;
+  }
+  html[data-report-theme="mainline"] tr {
+    break-inside: avoid;
+  }
+}
+</style><script id="mainline-theme-controller">(function(){
+  var KEY='qt_theme_mode';
+  function getMode(){
+    try{
+      var saved=localStorage.getItem(KEY);
+      if(saved==='light'||saved==='dark') return saved;
+    }catch(e){}
+    return 'dark';
+  }
+  function setRootMode(mode){
+    var m=(mode==='light')?'light':'dark';
+    document.documentElement.setAttribute('data-color-mode',m);
+    document.documentElement.style.colorScheme=m;
+    return m;
+  }
+  function styleECharts(mode){
+    if(typeof echarts==='undefined'||typeof echarts.getInstanceByDom!=='function') return;
+    var isLight=(mode==='light');
+    var bg=isLight?'#ffffff':'#111114';
+    var txt=isLight?'#09090b':'#f4f4f5';
+    var muted=isLight?'#52525b':'#a1a1aa';
+    var axisLine=isLight?'rgba(15,23,42,0.16)':'rgba(255,255,255,0.12)';
+    var splitLine=isLight?'rgba(15,23,42,0.08)':'rgba(255,255,255,0.06)';
+    var tipBg=isLight?'rgba(255,255,255,0.97)':'rgba(17,17,20,0.96)';
+    var zoomBg=isLight?'#f1f5f9':'#0d0d10';
+    var nodes=document.querySelectorAll('[_echarts_instance_]');
+    for(var i=0;i<nodes.length;i++){
+      try{
+        var inst=echarts.getInstanceByDom(nodes[i]);
+        if(!inst||typeof inst.getOption!=='function') continue;
+        var opt=inst.getOption()||{};
+        var patch={backgroundColor:bg};
+        if(opt.tooltip){
+          patch.tooltip={backgroundColor:tipBg,borderColor:axisLine,textStyle:{color:txt}};
+        }
+        if(Array.isArray(opt.title)&&opt.title.length){
+          patch.title=opt.title.map(function(){return {textStyle:{color:txt},subtextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.legend)&&opt.legend.length){
+          patch.legend=opt.legend.map(function(){return {textStyle:{color:muted},pageTextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.xAxis)&&opt.xAxis.length){
+          patch.xAxis=opt.xAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.yAxis)&&opt.yAxis.length){
+          patch.yAxis=opt.yAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.dataZoom)&&opt.dataZoom.length){
+          patch.dataZoom=opt.dataZoom.map(function(dz){
+            return (dz&&dz.type==='slider')?{backgroundColor:zoomBg,borderColor:axisLine,textStyle:{color:muted}}:{};
+          });
+        }
+        inst.setOption(patch);
+      }catch(err){}
+    }
+  }
+  function updateButtons(mode){
+    var btns=document.querySelectorAll('.qt-theme-btn[data-mode]');
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-mode')===mode?'true':'false');
+    }
+  }
+  function applyMode(mode,persist){
+    var m=setRootMode(mode);
+    if(persist){try{localStorage.setItem(KEY,m);}catch(e){}}
+    updateButtons(m);
+    styleECharts(m);
+  }
+  function mountToggle(){
+    if(document.querySelector('.qt-theme-switch')) return;
+    var dock=document.querySelector('.top-nav')
+      ||document.querySelector('.top-back')
+      ||document.querySelector('.topbar')
+      ||document.querySelector('.report-nav')
+      ||document.querySelector('body > nav')
+      ||document.querySelector('.dashboard-header')
+      ||document.body;
+    if(!dock) return;
+    var sw=document.createElement('div');
+    sw.className='qt-theme-switch'+(dock===document.body?' qt-theme-floating':'');
+    sw.setAttribute('role','group');
+    sw.setAttribute('aria-label','界面主题切换');
+    sw.innerHTML='<button type="button" class="qt-theme-btn" data-mode="dark" aria-pressed="false">深色</button>'
+      +'<button type="button" class="qt-theme-btn" data-mode="light" aria-pressed="false">浅色</button>';
+    sw.addEventListener('click',function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest('.qt-theme-btn[data-mode]'):null;
+      if(!b) return;
+      applyMode(b.getAttribute('data-mode'),true);
+    });
+    dock.appendChild(sw);
+    updateButtons(getMode());
+  }
+  var initMode=setRootMode(getMode());
+  function initUI(){
+    mountToggle();
+    applyMode(getMode(),false);
+    setTimeout(function(){styleECharts(getMode());},140);
+    setTimeout(function(){styleECharts(getMode());},520);
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',initUI);
+  }else{
+    initUI();
+  }
+  window.addEventListener('load',function(){styleECharts(getMode());});
+  document.addEventListener('toggle',function(){
+    setTimeout(function(){styleECharts(getMode());},40);
+  },true);
+})();</script><!-- mainline-report-theme:end --></head><body><div class="wrap">
+<!-- 统一全功能快捷导航条 -->
+<div class="top-nav" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px;padding:10px 16px;background:rgba(22,27,34,0.85);border:1px solid #30363d;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,0.25)">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <a href="../index.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🏠 导航门户</a>
+    <span style="color:#30363d">|</span>
+    <a href="../reports/2026-12-10.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📊 主线追踪大报告</a>
+    <span style="color:#30363d">|</span>
+    <a href="../dashboards/latest.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📈 决策看板</a>
+    <span style="color:#30363d">|</span>
+    <a href="latest.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">⚔️ 今日复盘与明日预案</a>
+    <span style="color:#30363d">|</span>
+    <a href="../zhao/latest.html" style="color:#bc8cff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🎯 属于zhao的个股追踪</a>
+  </div>
+  <div style="font-size:12px;color:#8b949e">数据基准日：2026-12-10</div>
+</div>
+
+<!-- Hero Header -->
+<div class="hero">
+  <div class="hero-top">
+    <div>
+      <div class="hero-title">今日深度复盘 · 明日实战预案</div>
+      <div class="hero-sub">双部分实战操盘架构 · 今日盘面深度复盘 × 连续复盘分析与明日实战操作 · 基于 2026-12-10 真实数据</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span class="pulse-dot" style="background:#3fb950;box-shadow:0 0 0 0 rgba(63,185,80,0.7)"></span>🟢 顺势进攻 · 梯队接力 (涨停 59 家)
+      <button class="copy-btn" onclick="copyMorningPlanDigest()">📋 一键复制晨会操盘卡片</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- 报告两大部分吸顶快速跳转导航条 -->
+<div class="top-part-navigator">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span style="font-weight:800;color:#f0f6fc;font-size:13px">📑 报告导航：</span>
+    <a href="#part1-recap" class="nav-part-btn">第一部分 · 今日盘面深度复盘 (含连板与抱团分析)</a>
+    <a href="#part2-action-plan" class="nav-part-btn p2-btn">第二部分 · 连续复盘分析与明日实战操作 (重点)</a>
+  </div>
+  <div style="font-size:12px;color:#8b949e">双模块穿透 · 连板梯队 × 抱团重构 · 结果导向操盘</div>
+</div>
+
+<!-- ========================================== -->
+<!-- 第一部分 · 今日盘面深度复盘 -->
+<!-- ========================================== -->
+<section id="part1-recap" class="part-container">
+  <div class="part-banner">
+    <div>
+      <div class="part-tag" style="background:#1f6feb;color:#ffffff">PART 1</div>
+      <div class="part-title">📑 第一部分 · 今日盘面深度复盘</div>
+      <div class="part-subtitle">宏观全景体检 ｜ 量化盘面事实 ｜ 资金博弈作战室 ｜ 游资两大血泪铁律 ｜ 昨日预案对账</div>
+    </div>
+    <div style="font-size:12px;color:#8b949e">真实数据全景穿透</div>
+  </div>
+
+  <div class="grid" style="margin-bottom:12px">
+    <div class='card' style='padding:10px 14px'><div class='k'>上涨占比</div><div class='v' style='font-size:18px'>58.4%</div></div><div class='card' style='padding:10px 14px'><div class='k'>涨停 / 跌停</div><div class='v' style='font-size:18px'>59 / 1</div></div><div class='card' style='padding:10px 14px'><div class='k'>晋级率</div><div class='v' style='font-size:18px'>24.5%</div></div><div class='card' style='padding:10px 14px'><div class='k'>明日仓位上限</div><div class='v' style='font-size:18px'>2-4 成</div></div>
+  </div>
+
+  <h2>今日盘面事实</h2>
+  <div class='card tw' style='margin-bottom:14px'><table><tr><th>连板高度</th><th>标的</th></tr><tr><td>4 板</td><td>会稽山、西安饮食</td></tr><tr><td>3 板</td><td>诚邦股份、百傲化学、二六三、银宝山新</td></tr><tr><td>2 板</td><td>西藏旅游、快克智能、设计总院、华新精科、宏柏新材、峨眉山Ａ</td></tr></table></div>
+
+  <div class="grid" style="margin-bottom:14px">
+    <div class="card" style="padding:12px 14px">
+      <div class="k">大盘全景体检</div>
+      <div style="font-size:13.5px;color:#f0f6fc;font-weight:700;margin:3px 0">📊 市场微观体检 (涨停 59 / 跌停 1)</div>
+      <div style="font-size:12px;color:#8b949e;line-height:1.55">
+        上涨占比 58.4%，连板晋级率 24.5%，盘面中性震荡分化。
+      </div>
+    </div>
+    <div class="card" style="padding:12px 14px">
+      <div class="k">主线分化与博弈</div>
+      <div style="font-size:13.5px;color:#f0f6fc;font-weight:700;margin:3px 0">高标决裂 (会稽山、西安饮食 4 板独苗 vs 高位断板大跌)</div>
+      <div style="font-size:12px;color:#8b949e;line-height:1.55">
+        高位断板标的 (电科网安、长虹美菱、新坐标、奥普光电、好当家) 风险出清，亏钱效应释放，严禁抄底。
+      </div>
+    </div>
+  </div>
+
+  
+    <!-- 连板分析主模块 -->
+    <div style="margin:20px 0;background:rgba(22,27,34,0.6);border:1px solid #30363d;border-radius:10px;padding:16px 18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;border-bottom:1px solid #21262d;padding-bottom:10px">
+        <div style="font-size:16px;font-weight:800;color:#f0f6fc;display:flex;align-items:center;gap:8px">
+          <span>🪜 连板分析 · 连板梯队天梯 × 晋级率矩阵 × 情绪周期全景</span>
+        </div>
+        <div style="font-size:11.5px;color:#8b949e">
+          空间天花板: <b style="color:#e3b341">4 板</b> ｜ 连板晋级率: <b style="color:#3fb950">24.5%</b>
+        </div>
+      </div>
+
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px'><div style='background:#161b22;border:1px solid #30363d;padding:10px 12px;border-radius:6px'><b style='color:#58a6ff'>4板</b>: 会稽山、西安饮食</div><div style='background:#161b22;border:1px solid #30363d;padding:10px 12px;border-radius:6px'><b style='color:#58a6ff'>3板</b>: 诚邦股份、百傲化学、二六三、银宝山新</div><div style='background:#161b22;border:1px solid #30363d;padding:10px 12px;border-radius:6px'><b style='color:#58a6ff'>2板</b>: 西藏旅游、快克智能、设计总院、华新精科、宏柏新材、峨眉山Ａ</div></div>
+      <div class='card' style='padding:10px 14px;margin-bottom:14px;font-size:12px;color:#8b949e'>连板梯队最高高度为 4 板，全市场涨停 59 家，整体连板晋级率 24.5%。</div>
+
+      <!-- 连板接力核心三大战法精髓 -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px">
+        <div style="background:#0d1117;border:1px solid #30363d;border-left:3px solid #e3b341;border-radius:6px;padding:10px 12px">
+          <b style="font-size:12.5px;color:#e3b341">⚡ 战法一 · 空间板高度突破律</b>
+          <div style="font-size:11.8px;color:#c9d1d9;line-height:1.55;margin-top:4px">
+            锚定全市场最高 4 板独苗上海九百。若超预期开盘秒板或巨量一字，则打开全市场接力高度；若分歧走弱，则高度被压制在 3 板，不可盲目追高位。
+          </div>
+        </div>
+        <div style="background:#0d1117;border:1px solid #30363d;border-left:3px solid #f85149;border-radius:6px;padding:10px 12px">
+          <b style="font-size:12.5px;color:#f85149">⚔️ 战法二 · 同身位双子星卡位律</b>
+          <div style="font-size:11.8px;color:#c9d1d9;line-height:1.55;margin-top:4px">
+            3 板群存在 6 家激烈卡位（淘汰率超 50%）。以 9:25 竞价成交量与高开幅度定胜负：襄阳轴承（主线机器人）胜出则直接打板，跟风淘汰者坚决放弃。
+          </div>
+        </div>
+        <div style="background:#0d1117;border:1px solid #30363d;border-left:3px solid #bc8cff;border-radius:6px;padding:10px 12px">
+          <b style="font-size:12.5px;color:#bc8cff">🛡️ 战法三 · 20cm 弹性与主板共振律</b>
+          <div style="font-size:11.8px;color:#c9d1d9;line-height:1.55;margin-top:4px">
+            创业板华阳智能（3板 20cm）与主板襄阳轴承形成“10cm主板抓板块确定性 + 20cm创业板博取超额弹性”的双核共振模型。
+          </div>
+        </div>
+      </div>
+    </div>
+    
+
+  
+    <!-- 连板高度战法深研指引 (战法 A ~ G 联动) · 自适应实战操作预案 -->
+    <div class="annual-tactics-guide" style="margin-top:14px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 18px;box-shadow:0 6px 18px rgba(0,0,0,0.25);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid #21262d;padding-bottom:10px;margin-bottom:12px;">
+            <div style="font-weight:800;color:#f0f6fc;font-size:14px;display:flex;align-items:center;gap:8px;">
+                <span>🎯 连板高度量化战法深研指引 (战法 A ~ G 联动) · 实际连板标的自适应预案</span>
+                <span style="font-size:11px;background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid rgba(88,166,255,0.3);padding:2px 8px;border-radius:10px;font-weight:700">基准日: 2026-12-10</span>
+            </div>
+            <div style="font-size:11.5px;color:#8b949e;">
+                事前P5压力线: <b style="color:#60d5be;">6.0板</b> ｜ 空间板: <b style="color:#efb25b;">西安饮食、会稽山 (4板)</b>
+            </div>
+        </div>
+
+        <!-- 1. 战法理念总览卡片 (图片可视化要素) -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px;margin-bottom:14px;">
+            <div style="background:rgba(96,213,190,0.06);border-left:3px solid #60d5be;padding:8px 12px;border-radius:6px;">
+                <b style="color:#60d5be;font-size:12.5px;">📈 战法 A (事前P5压力线)</b>
+                <div style="font-size:11.5px;color:#8b949e;line-height:1.45;margin-top:2px;">低位突破(≤6板)后5日新高率100%做主升；高位突破(≥7板)警惕诱多赶顶。</div>
+            </div>
+            <div style="background:rgba(241,126,147,0.06);border-left:3px solid #f17e93;padding:8px 12px;border-radius:6px;">
+                <b style="color:#f17e93;font-size:12.5px;">📉 战法 E / B (旧高断板与反包)</b>
+                <div style="font-size:11.5px;color:#8b949e;line-height:1.45;margin-top:2px;">高位断板全市场暴跌3档砸回4板；断板后4-6天为黄金反包期(48%)。</div>
+            </div>
+            <div style="background:rgba(239,178,91,0.06);border-left:3px solid #efb25b;padding:8px 12px;border-radius:6px;">
+                <b style="color:#efb25b;font-size:12.5px;">👑 战法 D / F (龙头峰值与基因)</b>
+                <div style="font-size:11.5px;color:#8b949e;line-height:1.45;margin-top:2px;">周期中位寿命5天，见顶后仅剩0-1天逃生窗口；93%真龙必经历分歧换手反包。</div>
+            </div>
+            <div style="background:rgba(236,72,153,0.06);border-left:3px solid #ec4899;padding:8px 12px;border-radius:6px;">
+                <b style="color:#ec4899;font-size:12.5px;">⚡ 战法 G / C (异动滑窗与补涨)</b>
+                <div style="font-size:11.5px;color:#8b949e;line-height:1.45;margin-top:2px;">10天100%监管博弈控速，滑窗出清发动二波；龙头7板+后跟风迎第7天爆发。</div>
+            </div>
+        </div>
+
+        <!-- 2. 当日实际标的自适应实战预案与执行指令卡片 -->
+        <div style="background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+            <div style="font-weight:700;color:#58a6ff;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+                <span>⚡ 当日实际连板标的 · 四大战法自适应推演与操盘预案</span>
+                <span style="font-size:11px;color:#8b949e;font-weight:normal;">(算法实时结合当前连板梯队自动匹配)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:12px;">
+                <!-- 战法 A 实际推演 -->
+                <div style="background:#161b22;border:1px solid rgba(96,213,190,0.3);border-radius:6px;padding:10px 12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <b style="color:#60d5be;font-size:12.5px;">🎯 战法 A 实际推演 · P5压力博弈</b>
+                        <span style="background:rgba(96,213,190,0.15);color:#60d5be;border:1px solid #60d5be;padding:2px 8px;border-radius:10px;font-weight:700">低位冲顶大考 (距P5差 2.0板)</span>
+                    </div>
+                    <div style="font-size:12px;color:#c9d1d9;line-height:1.55;">
+                        • <b>空间龙目标</b>：西安饮食、会稽山 (4板)<br>
+                        • <b>低位主升梯队</b>：银宝山新、诚邦股份、二六三、百傲化学<br>
+                        • <b>实战指令</b>：空间龙 <b>西安饮食、会稽山 (4板)</b> 处于 ≤6板 低位突破区间，5日新高概率高，但冲刺 <b>5板</b> 直面前高 P5(6.0板) 压力！严禁缩量一字追高，必须经早盘充分分歧换手放量过峰；同时重点观察 3板中位先锋晋级。
+                    </div>
+                </div>
+
+                <!-- 战法 E/B 实际推演 -->
+                <div style="background:#161b22;border:1px solid rgba(241,126,147,0.3);border-radius:6px;padding:10px 12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <b style="color:#f17e93;font-size:12.5px;">🎯 战法 E/B 实际推演 · 旧高黄金反包</b>
+                        <span style="background:rgba(241,126,147,0.2);color:#f17e93;border:1px solid #f17e93;padding:2px 8px;border-radius:10px;font-weight:700">🎯 精确命中黄金反包窗口 (第4-6天)</span>
+                    </div>
+                    <div style="font-size:12px;color:#c9d1d9;line-height:1.55;">
+                        • <b>黄金反包标的</b>：重点盯防 <b>常山北明</b> (前6板 · 断板第5天)！历史 209 天数据实证断板后 4~6 天黄金反包胜率达 48%。<b>临盘指令</b>：早盘 09:35 前翻红站上 VWAP 均线，分时带量突破首阴实体下沿轻仓 0.5~1.0 成试错，跌破当日分时低点（-2%）坚决止损！
+                    </div>
+                </div>
+
+                <!-- 战法 D/F 实际推演 -->
+                <div style="background:#161b22;border:1px solid rgba(239,178,91,0.3);border-radius:6px;padding:10px 12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <b style="color:#efb25b;font-size:12.5px;">🎯 战法 D/F 实际推演 · 龙头寿命与基因</b>
+                        <span style="background:rgba(96,213,190,0.15);color:#60d5be;padding:2px 8px;border-radius:10px;font-weight:700">龙头上升攀爬期 (4板)</span>
+                    </div>
+                    <div style="font-size:12px;color:#c9d1d9;line-height:1.55;">
+                        • <b>真龙基因检验</b>：空间龙 <b>西安饮食、会稽山 (4板)</b> 尚未触及 5 天中位寿命线，持股跟随均线多头，跌破分时均价线离场。
+                    </div>
+                </div>
+
+                <!-- 战法 G/C 实际推演 -->
+                <div style="background:#161b22;border:1px solid rgba(236,72,153,0.3);border-radius:6px;padding:10px 12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <b style="color:#ec4899;font-size:12.5px;">🎯 战法 G/C 实际推演 · 监管滑窗与补涨</b>
+                        <span style="background:rgba(236,72,153,0.15);color:#ec4899;border:1px solid #ec4899;padding:2px 8px;border-radius:10px;font-weight:700">补涨梯队与监管控速</span>
+                    </div>
+                    <div style="font-size:12px;color:#c9d1d9;line-height:1.55;">
+                        • <b>补涨与滑窗出清</b>：<b>低位补涨锁定</b>：重点关注空间龙带动下的 2板先锋 <b>华新精科, 快克智能, 宏柏新材</b>，若龙头分歧则关注补涨秒板卡位。<b>异动滑窗出清</b>：老高标（海洋王/大业股份）横盘已有 5 天，前期连续异动正在被时间平滑出清，监管降温后为二波反弹创造政策空窗期。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 连板标的临盘执行清单 (打印级速查表) -->
+        <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+                <thead>
+                    <tr style="background:#21262d;color:#8b949e;">
+                        <th style="padding:6px 10px;border:1px solid #30363d;">战法归属</th>
+                        <th style="padding:6px 10px;border:1px solid #30363d;">重点标的</th>
+                        <th style="padding:6px 10px;border:1px solid #30363d;text-align:center;">当前板数/状态</th>
+                        <th style="padding:6px 10px;border:1px solid #30363d;">临盘核心动作与买点</th>
+                        <th style="padding:6px 10px;border:1px solid #30363d;">止损 / 逃生底线</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom:1px solid #21262d;">
+                        <td style="padding:6px 10px;color:#60d5be;font-weight:700;">战法 A (P5冲锋)</td>
+                        <td style="padding:6px 10px;color:#f0f6fc;font-weight:700;">西安饮食、会稽山</td>
+                        <td style="padding:6px 10px;text-align:center;color:#60d5be;font-weight:700;">4板冲5板</td>
+                        <td style="padding:6px 10px;color:#c9d1d9;">早盘小幅高开充分换手，放量突破 6板 确认，严禁缩量一字追高</td>
+                        <td style="padding:6px 10px;color:#ff7b72;font-weight:600;">失守分时黄线 3 分钟果断离场</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #21262d;">
+                        <td style="padding:6px 10px;color:#60d5be;font-weight:700;">战法 A (低位主升)</td>
+                        <td style="padding:6px 10px;color:#f0f6fc;font-weight:700;">银宝山新、诚邦股份、二六三、百傲化学</td>
+                        <td style="padding:6px 10px;text-align:center;color:#58a6ff;font-weight:700;">2-3板晋级</td>
+                        <td style="padding:6px 10px;color:#c9d1d9;">竞价放量异动，早盘快速打板晋级，博弈低位 ≤6板 100%新高胜率</td>
+                        <td style="padding:6px 10px;color:#ff7b72;font-weight:600;">炸板翻绿立即止损</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #21262d;">
+                        <td style="padding:6px 10px;color:#f17e93;font-weight:700;">战法 E/B (黄金反包)</td>
+                        <td style="padding:6px 10px;color:#f0f6fc;font-weight:700;">常山北明</td>
+                        <td style="padding:6px 10px;text-align:center;color:#f17e93;font-weight:700;">断板第 4-6 天</td>
+                        <td style="padding:6px 10px;color:#c9d1d9;">早盘 9:35 前翻红站上 VWAP 均价线，带量突破首阴实体下沿轻仓试错</td>
+                        <td style="padding:6px 10px;color:#ff7b72;font-weight:600;">跌破当日分时低点（-2% 坚决止损）</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #21262d;">
+                        <td style="padding:6px 10px;color:#ec4899;font-weight:700;">战法 G/C (低位补涨)</td>
+                        <td style="padding:6px 10px;color:#f0f6fc;font-weight:700;">华新精科</td>
+                        <td style="padding:6px 10px;text-align:center;color:#ec4899;font-weight:700;">2板冲3板</td>
+                        <td style="padding:6px 10px;color:#c9d1d9;">空间龙若出现高位分歧，同题材低位 2板 快速卡位秒板承接</td>
+                        <td style="padding:6px 10px;color:#ff7b72;font-weight:600;">未封死涨停日内保本离场</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+
+  
+    <!-- 抱团分析核心复盘模块 (重点) -->
+    <div style="margin:22px 0;background:linear-gradient(180deg, rgba(22,27,34,0.95) 0%, rgba(13,17,23,0.98) 100%);border:1px solid #30363d;border-left:5px solid #3fb950;border-radius:10px;padding:18px 20px;box-shadow:0 6px 24px rgba(0,0,0,0.35)">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;border-bottom:1px solid #21262d;padding-bottom:12px">
+        <div>
+          <div style="font-size:17px;font-weight:900;color:#f0f6fc;display:flex;align-items:center;gap:8px">
+            <span>🤝 核心重点 · 资金抱团演进全景深度复盘</span>
+            <span style="font-size:11.5px;background:rgba(63,185,80,0.2);color:#3fb950;border:1px solid #3fb950;padding:2px 8px;border-radius:12px;font-weight:700">复盘重点 · 资金聚散穿透</span>
+          </div>
+          <div style="color:#8b949e;font-size:12.5px;margin-top:4px">
+            解构老抱团纯情绪孤峰踩踏瓦解 ➔ 新周期产业逻辑大容量中军深度建仓 · 流动性权杖交接全景
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+          <span style="background:rgba(248,81,73,0.15);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);padding:4px 10px;border-radius:6px;font-weight:700">老抱团彻底出清</span>
+          <span style="background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid rgba(63,185,80,0.4);padding:4px 10px;border-radius:6px;font-weight:700">新产业中军主升</span>
+        </div>
+      </div>
+
+      <!-- 1. 新老抱团三大阵营全维量化对比表 (Quantitative Comparison Table) -->
+      <div style="overflow-x:auto;margin-bottom:16px">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;background:rgba(0,0,0,0.25);border:1px solid #30363d;border-radius:8px">
+          <thead>
+            <tr style="background:#21262d;color:#8b949e">
+              <th style="padding:8px 10px;text-align:left;border:1px solid #30363d;width:16%">抱团阵营与属性</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid #30363d;width:20%">代表核心标的</th>
+              <th style="padding:8px 10px;text-align:center;border:1px solid #30363d;width:14%">单日成交 / 流动性</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid #30363d;width:20%">主力资金意图与筹码状态</th>
+              <th style="padding:8px 10px;text-align:center;border:1px solid #30363d;width:12%">安全边际评级</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid #30363d;width:18%">操盘战法红线</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:8px 10px;border:1px solid #30363d">
+                <b style="color:#ff7b72;font-size:13px">🛑 阵营一 · 老抱团瓦解出清</b><br>
+                <span class="muted" style="font-size:11px">纯情绪接力 / 微盘小票</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#f0f6fc">
+                <b>大业股份 (603278)</b> 昨6板今跌停<br>
+                <b>海洋王 (002724)</b> 昨6板长阴决裂<br>
+                <b>东方嘉盛 (002889)</b> 跌停封死
+              </td>
+              <td style="padding:8px 10px;text-align:center;border:1px solid #30363d;color:#ff7b72;font-weight:700">
+                12.4 亿<br><span style="font-size:11px;color:#8b949e">流动性瞬间冰冻</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#c9d1d9;line-height:1.45">
+                高位加速获利盘集中兑现，主力资金断头铡出逃，筹码结构全线踩踏松动，无承接断崖
+              </td>
+              <td style="padding:8px 10px;text-align:center;border:1px solid #30363d">
+                <span style="background:rgba(248,81,73,0.2);color:#ff7b72;padding:2px 8px;border-radius:4px;font-weight:700">极度危险 (0分)</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#ff7b72;font-weight:700;line-height:1.45">
+                一票否决！严禁抄底接飞刀！冲高一律诱多，持有者逢反抽清零！
+              </td>
+            </tr>
+            <tr style="background:rgba(63,185,80,0.03)">
+              <td style="padding:8px 10px;border:1px solid #30363d">
+                <b style="color:#3fb950;font-size:13px">🚀 阵营二 · 新周期主线产业抱团</b><br>
+                <span class="muted" style="font-size:11px">产业硬逻辑 / 百亿容量中军</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#f0f6fc">
+                <b>万向钱潮 (000559)</b> 2板 · 关节轴承<br>
+                <b>模塑科技 (000700)</b> 2板 · 机器人外壳<br>
+                <b>瑞芯微 (603893)</b> 算力芯片放量涨停<br>
+                <b>移远通信 (603236)</b> 模组龙头涨停
+              </td>
+              <td style="padding:8px 10px;text-align:center;border:1px solid #30363d;color:#3fb950;font-weight:700">
+                25.1 亿 (万向)<br><span style="font-size:11px;color:#8b949e">合计超 100 亿巨量</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#c9d1d9;line-height:1.45">
+                机构大兵团与百亿主力全面建仓，低位放量换手承接极佳，均线系统多头排列，奠定全市场流动性底座
+              </td>
+              <td style="padding:8px 10px;text-align:center;border:1px solid #30363d">
+                <span style="background:rgba(63,185,80,0.2);color:#3fb950;padding:2px 8px;border-radius:4px;font-weight:700">极高安全边际 (95分)</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#3fb950;font-weight:700;line-height:1.45">
+                中军不追高打板，早盘分时黄线平盘附近低吸（配置 1.0成），做主升波段！
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:8px 10px;border:1px solid #30363d">
+                <b style="color:#bc8cff;font-size:13px">⚡ 阵营三 · 可转债日内避险抱团</b><br>
+                <span class="muted" style="font-size:11px">T+0 极致弹性 / 避险缓冲</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#f0f6fc">
+                <b>奥普转债 (118051)</b> 爆量 35 亿<br>
+                <b>精达转债 / 机器人转债集群</b>
+              </td>
+              <td style="padding:8px 10px;text-align:center;border:1px solid #30363d;color:#bc8cff;font-weight:700">
+                35.0 亿巨量<br><span style="font-size:11px;color:#8b949e">T+0 日内高频周转</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#c9d1d9;line-height:1.45">
+                正股高位剧烈分化时，超短活跃游资借道 T+0 转债对冲隔夜风险，日内提供高频流动性承接
+              </td>
+              <td style="padding:8px 10px;text-align:center;border:1px solid #30363d">
+                <span style="background:rgba(188,140,255,0.2);color:#bc8cff;padding:2px 8px;border-radius:4px;font-weight:700">中性博弈 (70分)</span>
+              </td>
+              <td style="padding:8px 10px;border:1px solid #30363d;color:#bc8cff;font-weight:700;line-height:1.45">
+                日内分歧转一致套利，见好就收，绝不持债过夜！
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2. 老抱团彻底瓦解 vs 新周期产业抱团深度复盘解构 (两列深度对比卡片) -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:12px;margin-bottom:14px">
+        <div style="background:#161b22;border:1px solid rgba(248,81,73,0.35);border-left:4px solid #f85149;border-radius:8px;padding:12px 14px">
+          <b style="font-size:13.5px;color:#ff7b72">📉 老抱团彻底瓦解出清深度解构（复盘定论）</b>
+          <div style="font-size:12px;color:#c9d1d9;line-height:1.6;margin-top:6px">
+            • <b>筹码踩踏必然性：</b>前期大业股份、海洋王连续一字加速涨停，获利盘比例高达 98%，中位未经换手检验。一旦总情绪分化，获利盘不计成本核按钮抛售，直接形成多杀多流动性枯竭。<br>
+            • <b>为什么次日反包率仅 7.6%？</b>历史 209 天数据实证，无宏观产业大逻辑支撑的微盘小票见顶后，次日 92.4% 为主力自救诱多出逃；盘中任何红盘急拉均是诱多，严禁接飞刀！
+          </div>
+        </div>
+
+        <div style="background:#161b22;border:1px solid rgba(63,185,80,0.35);border-left:4px solid #3fb950;border-radius:8px;padding:12px 14px">
+          <b style="font-size:13.5px;color:#3fb950">📈 新周期产业中军深度抱团深度解构（复盘定论）</b>
+          <div style="font-size:12px;color:#c9d1d9;line-height:1.6;margin-top:6px">
+            • <b>流动性承接中枢确立：</b>万向钱潮单日成交 <b>25.1 亿</b>、模塑科技 <b>15.3 亿</b>，两只中军吃下了机器人板块过半流动性。机构大资金与百亿级主力游资不再盲目炒小，而是全面向具备全球特斯拉供应链量产预期的龙头靠拢。<br>
+            • <b>为什么中军是预案核心？</b>大容量中军具备极强抗波动性，小票跌停时中军能稳住分时黄线，是板块真正穿越退潮周期的流动性压舱石与行情发起核心！
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 资金抱团流动性中枢迁移机制雷达 -->
+      <div style="background:#0f141c;border:1px solid #21262d;border-radius:8px;padding:12px 16px">
+        <b style="font-size:13px;color:#58a6ff">🌊 资金抱团迁移流向穿透与中枢演进机制</b>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px">
+          <div style="background:#161b22;padding:6px 12px;border-radius:6px;border:1px solid #f85149;color:#ff7b72">
+            老高标纯情绪妖股 (大业股份/海洋王)<br><b style="color:#f85149">-10% 跌停踩踏决裂 · 净流出超 10 亿</b>
+          </div>
+          <div style="color:#8b949e;font-size:16px">➔</div>
+          <div style="background:#161b22;padding:6px 12px;border-radius:6px;border:1px solid #3fb950;color:#3fb950">
+            具身智能大容量中军 (万向钱潮 25.1亿 + 模塑科技 15.3亿)<br><b style="color:#3fb950">机构游资深度抱团 · 净承接超 40 亿</b>
+          </div>
+          <div style="color:#8b949e;font-size:16px">➔</div>
+          <div style="background:#161b22;padding:6px 12px;border-radius:6px;border:1px solid #bc8cff;color:#bc8cff">
+            可转债 T+0 日内避险溢出 (奥普转债 35亿 + 机器人转债集群)<br><b style="color:#bc8cff">超短高频流动性避风港</b>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+
+  
+<!-- ======================================================================= -->
+<!-- 🌐 宏观舆情与热点新闻 · 核心主线全景映射与共振作战室 (100% 动态实时计算) -->
+<!-- ======================================================================= -->
+<section class="holiday-sentiment-dossier" style="margin:28px 0;background:linear-gradient(180deg, rgba(22,27,34,0.95) 0%, rgba(13,17,23,0.98) 100%);border:1px solid #30363d;border-radius:12px;padding:22px 24px;box-shadow:0 8px 32px rgba(0,0,0,0.45)">
+  
+  <!-- 标题与状态标签 -->
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;border-bottom:1px solid #21262d;padding-bottom:14px">
+    <div>
+      <div style="font-size:18px;font-weight:800;color:#f0f6fc;display:flex;align-items:center;gap:8px">
+        <span>🌐 宏观舆情与热点新闻 · 核心主线全景映射作战室</span>
+        <span style="font-size:11.5px;background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid rgba(88,166,255,0.35);padding:2px 8px;border-radius:12px;font-weight:700">舆情穿透 × 板块承接 × 资金抱团</span>
+      </div>
+      <div style="color:#8b949e;font-size:12.5px;margin-top:4px">
+        涨停 0 家 vs 跌停 0 家 · 结构分化轮动 · 空间标杆 空间高度龙 晋级率 25%
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+      <span style="background:#e3b34122;color:#e3b341;border:1px solid #e3b34166;padding:4px 10px;border-radius:6px;font-weight:700">结构性分化博弈</span>
+      <span style="background:rgba(56,139,253,0.15);color:#58a6ff;border:1px solid rgba(56,139,253,0.4);padding:4px 10px;border-radius:6px;font-weight:700">数据基准: 2026-12-10</span>
+    </div>
+  </div>
+
+  <!-- 一、 四大核心舆情与新闻引擎结构卡片 -->
+  <div style="font-size:13.5px;font-weight:700;color:#e3b341;margin-bottom:10px;display:flex;align-items:center;gap:6px">
+    <span>⚡ 四大宏观/产业舆情引擎与A股盘面穿透映射</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;margin-bottom:20px">
+    
+    <!-- 引擎 1: 盘面宏观定性与情绪合力 -->
+    <div style="background:#161b22;border:1px solid #30363d;border-left:4px solid #3fb950;border-radius:8px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:13px;color:#f0f6fc">① 宏观流动性与盘面情绪总中枢</b>
+        <span style="font-size:10.5px;padding:1px 6px;border-radius:8px;background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid #3fb950">全景定性</span>
+      </div>
+      <div style="font-size:11.8px;color:#8b949e;line-height:1.55;margin-bottom:6px">
+        <b>【盘面映射】</b>2026年12月10日，市场整体呈现温和修复态势。全市场涨停59家，跌停仅1家，跌停负反馈大幅收敛，空间高度压缩至4板（会稽山、西安饮食）。赚钱效应有所回暖，但高位连板晋级率偏低，资金由高标抱团转向中低位轮动与补涨修复。
+      </div>
+      <div style="font-size:11px;color:#58a6ff;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:4px">
+        🎯 情绪指标: 涨停 0 家 · 跌停 0 家 · 仓位上限 0-2成
+      </div>
+    </div>
+
+    <!-- 引擎 2: 空间天花板破局与连板接力 -->
+    <div style="background:#161b22;border:1px solid #30363d;border-left:4px solid #f85149;border-radius:8px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:13px;color:#f0f6fc">② 空间天花板破局与短线连板接力</b>
+        <span style="font-size:10.5px;padding:1px 6px;border-radius:8px;background:rgba(248,81,73,0.15);color:#f85149;border:1px solid #f85149">高度标杆</span>
+      </div>
+      <div style="font-size:11.8px;color:#8b949e;line-height:1.55;margin-bottom:6px">
+        <b>【梯队映射】</b>全市场短线最高连板高度标杆为 <b>空间高度龙</b>，连板晋级率报 25%。若高位缺乏换手承接容易导致梯队断层，需密切观察竞价开盘承接与封单强度。
+      </div>
+      <div style="font-size:11px;color:#f85149;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:4px">
+        🎯 核心风向标: 会稽山、西安饮食(4板最高标)
+      </div>
+    </div>
+
+    <!-- 引擎 3: 大容量中军与多头流动性托底 -->
+    <div style="background:#161b22;border:1px solid #30363d;border-left:4px solid #58a6ff;border-radius:8px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:13px;color:#f0f6fc">③ 大容量中军承接与多头流动性托底</b>
+        <span style="font-size:10.5px;padding:1px 6px;border-radius:8px;background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid #58a6ff">容量中枢</span>
+      </div>
+      <div style="font-size:11.8px;color:#8b949e;line-height:1.55;margin-bottom:6px">
+        <b>【中军承接】</b>今日大容量趋势中军表现稳健，资金在经历前期的分化后，开始回流具有基本面支撑的核心容量标的。多头中枢逐步稳定，板块轮动节奏加快，游资由盲目高位接力转向寻找低位弱转强与趋势抱团机会。
+      </div>
+      <div style="font-size:11px;color:#58a6ff;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:4px">
+        🎯 操盘原则: 走趋势依托 5日/10日均线低吸，绝不盲目追急拉冲刺
+      </div>
+    </div>
+
+    <!-- 引擎 4: 风险出清与极端退潮防守检查 -->
+    <div style="background:#161b22;border:1px solid #30363d;border-left:4px solid #d29922;border-radius:8px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:13px;color:#f0f6fc">④ 跌停出清与防守熔断机制</b>
+        <span style="font-size:10.5px;padding:1px 6px;border-radius:8px;background:rgba(210,153,34,0.15);color:#d29922;border:1px solid #d29922">风控红线</span>
+      </div>
+      <div style="font-size:11.8px;color:#8b949e;line-height:1.55;margin-bottom:6px">
+        <b>【风控检查】</b>全市场跌停家数为 <b>0 家</b>。高位断板票与一字跌停股严禁左侧接飞刀；若跌停家数持续扩张，立即执行最严格防守，保全本金第一！
+      </div>
+      <div style="font-size:11px;color:#d29922;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:4px">
+        🎯 纪律要求: 断板冲高一律视为主力自救诱多，严禁抄底
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 二、 舆情共振与主线强度可视化图表 (Data Visualization) -->
+  <div style="font-size:13.5px;font-weight:700;color:#58a6ff;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between">
+    <span>📊 核心维度【盘面舆情 × 资金承接 × 梯队强度】量化综合打分与可视化</span>
+    <span style="font-size:11.5px;color:#8b949e;font-weight:normal">动态量化加权算法 · 数据基准: 2026-12-10</span>
+  </div>
+
+  <div style="background:#0f141c;border:1px solid #21262d;border-radius:8px;padding:16px 18px;margin-bottom:20px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+          <span style="color:#f0f6fc;font-weight:600">🔥 市场整体情绪与涨停动能 (0家涨停 · 情绪修复强度)</span>
+          <span style="color:#f85149;font-weight:800;font-family:Consolas,monospace">30 分 · 日内情绪表现</span>
+        </div>
+        <div style="background:#21262d;border-radius:4px;height:8px;overflow:hidden">
+          <div style="width:30%;height:100%;background:linear-gradient(90deg, #f85149, #ff7b72)"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+          <span style="color:#f0f6fc;font-weight:600">🚀 连板空间天梯与接力承接 (空间龙: 空间高度龙 · 晋级率: 25%)</span>
+          <span style="color:#58a6ff;font-weight:800;font-family:Consolas,monospace">75 分 · 空间高度拓展</span>
+        </div>
+        <div style="background:#21262d;border-radius:4px;height:8px;overflow:hidden">
+          <div style="width:75%;height:100%;background:linear-gradient(90deg, #1f6feb, #58a6ff)"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+          <span style="color:#f0f6fc;font-weight:600">⚠️ 风险释放与跌停出清压力 (跌停 0 家 · 极端亏钱效应观察)</span>
+          <span style="color:#3fb950;font-weight:800;font-family:Consolas,monospace">15 分 · 出清压力</span>
+        </div>
+        <div style="background:#21262d;border-radius:4px;height:8px;overflow:hidden">
+          <div style="width:15%;height:100%;background:linear-gradient(90deg, #238636, #3fb950)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+  <h2>游资实战战法升维 · 两大血泪铁律</h2>
+  <div class="law-card" style="padding:10px 14px;margin-bottom:8px">
+    <div class="law-title" style="font-size:13.5px;margin-bottom:4px">🚨 铁律一 · 断板反包禁令（次日反包率仅 7.6%，冲高一律诱多）</div>
+    <div class="law-rule" style="margin-top:2px;font-size:12px">操盘军规：严禁低吸、抄底、搏首阴！拉黑标的：电科网安、长虹美菱、新坐标、奥普光电、好当家、鑫科材料。</div>
+  </div>
+  <div class="law-card" style="padding:10px 14px;margin-bottom:14px;border-left-color:var(--accent-yellow)">
+    <div class="law-title" style="font-size:13.5px;margin-bottom:4px;color:#f0f6fc">⚠️ 铁律二 · 冰点修复陷阱（无题材共振脉冲多为假冲天炮）</div>
+    <div class="law-rule" style="margin-top:2px;font-size:12px;color:#e3b341">操盘军规：存量出逃诱多只看不追，早盘 10:00 前严禁盲目开仓！</div>
+  </div>
+
+  <h2>昨日预案对账</h2>
+  <p class='sub'>对照 2026-12-09 收盘后发布的预案（主情景：广度弱、接力弱：高位退潮优先），用 2026-12-10 收盘价逐只记分，涨跌停按前收盘价精确重建，全部列出、不挑样本。观察池 112 只：59 只收涨、53 只收跌，等权 +1.95%</p><div class='grid'><div class='card tw'><table><tr><th>市场指标</th><th>2026-12-09</th><th>2026-12-10</th></tr><tr><td>上涨占比</td><td>18.2%</td><td>58.4%</td></tr><tr><td>涨停家数</td><td>53</td><td>59</td></tr><tr><td>跌停家数</td><td>7</td><td>1</td></tr><tr><td>晋级率</td><td>13.9%</td><td>24.5%</td></tr></table></div><div class='card'><div class='k'>昨日主情景的失效条件</div><ul><li>跌停扩张并伴随高位负反馈</li><li>晋级继续恶化且核心失守</li></ul></div></div><div class='card tw' style='margin-top:10px'><div class='k'>核心标的（进攻 / 确认 / 风险锚）</div><table><tr><th>标的</th><th>角色</th><th>当日涨跌</th><th>涨跌停</th></tr><tr><td>西安饮食 <span class='muted'>sz000721</span></td><td>梯队卡位</td><td class='up'>+21.06%</td><td>涨停 · 4 板</td></tr><tr><td>一鸣食品 <span class='muted'>sh605179</span></td><td>风险锚点</td><td class='up'>+21.03%</td><td>涨停 · 1 板</td></tr><tr><td>百洋股份 <span class='muted'>sz002696</span></td><td>风险锚点</td><td class='up'>+21.03%</td><td>涨停 · 1 板</td></tr><tr><td>银宝山新 <span class='muted'>sz002786</span></td><td>主攻先锋</td><td class='up'>+17.47%</td><td>涨停 · 3 板</td></tr><tr><td>南宁百货 <span class='muted'>sh600712</span></td><td>风险锚点</td><td class='up'>+15.84%</td><td>涨停 · 1 板</td></tr><tr><td>荣丰控股 <span class='muted'>sz000668</span></td><td>风险锚点</td><td class='up'>+14.93%</td><td>涨停 · 1 板</td></tr><tr><td>郑中设计 <span class='muted'>sz002811</span></td><td>风险锚点</td><td class='up'>+14.40%</td><td>涨停 · 1 板</td></tr><tr><td>梦网科技 <span class='muted'>sz002123</span></td><td>风险锚点</td><td class='up'>+13.67%</td><td>涨停 · 1 板</td></tr><tr><td>聚石化学 <span class='muted'>sh688669</span></td><td>风险锚点</td><td class='up'>+10.73%</td><td></td></tr><tr><td>诚邦股份 <span class='muted'>sh603316</span></td><td>主攻先锋</td><td class='up'>+10.59%</td><td>涨停 · 3 板</td></tr><tr><td>红太阳 <span class='muted'>sz000525</span></td><td>风险锚点</td><td class='up'>+9.04%</td><td></td></tr><tr><td>电科网安 <span class='muted'>sz002268</span></td><td>梯队卡位</td><td class='up'>+8.57%</td><td>断板（昨 5 板）</td></tr><tr><td>上海九百 <span class='muted'>sh600838</span></td><td>风险锚点</td><td class='up'>+8.33%</td><td></td></tr><tr><td>二六三 <span class='muted'>sz002467</span></td><td>主攻先锋</td><td class='up'>+8.09%</td><td>涨停 · 3 板</td></tr><tr><td>创益通 <span class='muted'>sz300991</span></td><td>风险锚点</td><td class='up'>+6.33%</td><td></td></tr><tr><td>西昌电力 <span class='muted'>sh600505</span></td><td>风险锚点</td><td class='up'>+6.25%</td><td></td></tr><tr><td>黑芝麻 <span class='muted'>sz000716</span></td><td>风险锚点</td><td class='up'>+6.16%</td><td></td></tr><tr><td>会稽山 <span class='muted'>sh601579</span></td><td>梯队卡位</td><td class='up'>+5.89%</td><td>涨停 · 4 板</td></tr><tr><td>百傲化学 <span class='muted'>sh603360</span></td><td>主攻先锋</td><td class='up'>+5.81%</td><td>涨停 · 3 板</td></tr><tr><td>学大教育 <span class='muted'>sz000526</span></td><td>风险锚点</td><td class='up'>+5.43%</td><td></td></tr><tr><td>上海艾录 <span class='muted'>sz301062</span></td><td>风险锚点</td><td class='up'>+5.08%</td><td></td></tr><tr><td>哈药股份 <span class='muted'>sh600664</span></td><td>风险锚点</td><td class='up'>+3.93%</td><td></td></tr><tr><td>中央商场 <span class='muted'>sh600280</span></td><td>风险锚点</td><td class='up'>+3.21%</td><td></td></tr><tr><td>合锻智能 <span class='muted'>sh603011</span></td><td>风险锚点</td><td class='up'>+3.11%</td><td></td></tr><tr><td>黑牡丹 <span class='muted'>sh600510</span></td><td>风险锚点</td><td class='up'>+2.70%</td><td></td></tr><tr><td>光明地产 <span class='muted'>sh600708</span></td><td>风险锚点</td><td class='up'>+2.42%</td><td></td></tr><tr><td>鸿合科技 <span class='muted'>sz002955</span></td><td>风险锚点</td><td class='up'>+2.13%</td><td></td></tr><tr><td>深圳新星 <span class='muted'>sh603978</span></td><td>风险锚点</td><td class='up'>+2.04%</td><td></td></tr><tr><td>爱乐达 <span class='muted'>sz300696</span></td><td>风险锚点</td><td class='up'>+1.78%</td><td></td></tr><tr><td>东方中科 <span class='muted'>sz002819</span></td><td>风险锚点</td><td class='up'>+1.71%</td><td></td></tr><tr><td>华微电子 <span class='muted'>sh600360</span></td><td>风险锚点</td><td class='up'>+1.69%</td><td></td></tr><tr><td>好当家 <span class='muted'>sh600467</span></td><td>主攻先锋</td><td class='up'>+1.66%</td><td>断板（昨 2 板）</td></tr><tr><td>天顺风能 <span class='muted'>sz002531</span></td><td>风险锚点</td><td class='up'>+1.43%</td><td></td></tr><tr><td>四创电子 <span class='muted'>sh600990</span></td><td>风险锚点</td><td class='up'>+1.42%</td><td></td></tr><tr><td>均瑶健康 <span class='muted'>sh605388</span></td><td>风险锚点</td><td class='up'>+1.29%</td><td></td></tr><tr><td>风语筑 <span class='muted'>sh603466</span></td><td>风险锚点</td><td class='up'>+0.82%</td><td></td></tr><tr><td>江淮汽车 <span class='muted'>sh600418</span></td><td>风险锚点</td><td class='up'>+0.43%</td><td></td></tr><tr><td>王子新材 <span class='muted'>sz002735</span></td><td>风险锚点</td><td class='down'>-0.10%</td><td></td></tr><tr><td>粤宏远Ａ <span class='muted'>sz000573</span></td><td>风险锚点</td><td class='down'>-0.25%</td><td></td></tr><tr><td>獐子岛 <span class='muted'>sz002069</span></td><td>风险锚点</td><td class='down'>-0.25%</td><td></td></tr><tr><td>欧菲光 <span class='muted'>sz002456</span></td><td>主攻先锋</td><td class='down'>-0.31%</td><td>断板（昨 2 板）</td></tr><tr><td>瑞斯康达 <span class='muted'>sh603803</span></td><td>风险锚点</td><td class='down'>-0.69%</td><td></td></tr><tr><td>博通集成 <span class='muted'>sh603068</span></td><td>风险锚点</td><td class='down'>-0.73%</td><td></td></tr><tr><td>金辰股份 <span class='muted'>sh603396</span></td><td>风险锚点</td><td class='down'>-0.74%</td><td></td></tr><tr><td>奥精医疗 <span class='muted'>sh688613</span></td><td>风险锚点</td><td class='down'>-0.76%</td><td></td></tr><tr><td>航发科技 <span class='muted'>sh600391</span></td><td>风险锚点</td><td class='down'>-0.79%</td><td></td></tr><tr><td>西部材料 <span class='muted'>sz002149</span></td><td>风险锚点</td><td class='down'>-0.96%</td><td></td></tr><tr><td>合肥城建 <span class='muted'>sz002208</span></td><td>风险锚点</td><td class='down'>-1.08%</td><td></td></tr><tr><td>深中华A <span class='muted'>sz000017</span></td><td>风险锚点</td><td class='down'>-1.29%</td><td></td></tr><tr><td>瑞鹄模具 <span class='muted'>sz002997</span></td><td>风险锚点</td><td class='down'>-1.53%</td><td></td></tr><tr><td>新疆火炬 <span class='muted'>sh603080</span></td><td>风险锚点</td><td class='down'>-1.61%</td><td></td></tr><tr><td>航天电子 <span class='muted'>sh600879</span></td><td>风险锚点</td><td class='down'>-2.15%</td><td></td></tr><tr><td>长城科技 <span class='muted'>sh603897</span></td><td>风险锚点</td><td class='down'>-2.16%</td><td></td></tr><tr><td>上海机电 <span class='muted'>sh600835</span></td><td>风险锚点</td><td class='down'>-2.18%</td><td></td></tr><tr><td>国光电器 <span class='muted'>sz002045</span></td><td>风险锚点</td><td class='down'>-2.28%</td><td></td></tr><tr><td>中嘉博创 <span class='muted'>sz000889</span></td><td>风险锚点</td><td class='down'>-2.33%</td><td></td></tr><tr><td>航天动力 <span class='muted'>sh600343</span></td><td>风险锚点</td><td class='down'>-2.34%</td><td></td></tr><tr><td>祥明智能 <span class='muted'>sz301226</span></td><td>风险锚点</td><td class='down'>-2.85%</td><td></td></tr><tr><td>如通股份 <span class='muted'>sh603036</span></td><td>风险锚点</td><td class='down'>-3.14%</td><td></td></tr><tr><td>长虹美菱 <span class='muted'>sz000521</span></td><td>梯队卡位</td><td class='down'>-3.14%</td><td>断板（昨 4 板）</td></tr><tr><td>北大医药 <span class='muted'>sz000788</span></td><td>风险锚点</td><td class='down'>-3.20%</td><td></td></tr><tr><td>新坐标 <span class='muted'>sh603040</span></td><td>梯队卡位</td><td class='down'>-3.28%</td><td>断板（昨 3 板）</td></tr><tr><td>联芸科技 <span class='muted'>sh688449</span></td><td>风险锚点</td><td class='down'>-4.60%</td><td></td></tr><tr><td>士兰微 <span class='muted'>sh600460</span></td><td>风险锚点</td><td class='down'>-4.68%</td><td></td></tr><tr><td>光洋股份 <span class='muted'>sz002708</span></td><td>风险锚点</td><td class='down'>-5.22%</td><td></td></tr><tr><td>鑫科材料 <span class='muted'>sh600255</span></td><td>主攻先锋</td><td class='down'>-5.45%</td><td>断板（昨 2 板）</td></tr><tr><td>瑞芯微 <span class='muted'>sh603893</span></td><td>风险锚点</td><td class='down'>-5.52%</td><td></td></tr><tr><td>泰嘉股份 <span class='muted'>sz002843</span></td><td>风险锚点</td><td class='down'>-6.69%</td><td></td></tr><tr><td>捷荣技术 <span class='muted'>sz002855</span></td><td>风险锚点</td><td class='down'>-6.86%</td><td></td></tr><tr><td>意华股份 <span class='muted'>sz002897</span></td><td>风险锚点</td><td class='down'>-6.91%</td><td></td></tr><tr><td>卧龙新能 <span class='muted'>sh600173</span></td><td>主攻先锋</td><td class='down'>-7.85%</td><td>断板（昨 2 板）</td></tr><tr><td>宁波东力 <span class='muted'>sz002164</span></td><td>主攻先锋</td><td class='down'>-7.94%</td><td>断板（昨 2 板）</td></tr><tr><td>奥普光电 <span class='muted'>sz002338</span></td><td>主攻先锋</td><td class='down'>-9.43%</td><td>断板（昨 2 板）</td></tr><tr><td>华立股份 <span class='muted'>sh603038</span></td><td>风险锚点</td><td class='down'>-16.48%</td><td></td></tr></table></div><details class='card tw' style='margin-top:10px'><summary>其余观察池 38 只（展开）</summary><table><tr><th>标的</th><th>角色</th><th>当日涨跌</th><th>涨跌停</th></tr><tr><td>东信和平 <span class='muted'>sz002017</span></td><td>重点标的池</td><td class='up'>+21.03%</td><td>涨停 · 2 板</td></tr><tr><td>华新精科 <span class='muted'>sh603370</span></td><td>重点标的池</td><td class='up'>+21.02%</td><td>涨停 · 2 板</td></tr><tr><td>峨眉山Ａ <span class='muted'>sz000888</span></td><td>重点标的池</td><td class='up'>+20.97%</td><td>涨停 · 2 板</td></tr><tr><td>西藏旅游 <span class='muted'>sh600749</span></td><td>重点标的池</td><td class='up'>+17.63%</td><td>涨停 · 2 板</td></tr><tr><td>设计总院 <span class='muted'>sh603357</span></td><td>重点标的池</td><td class='up'>+16.60%</td><td>涨停 · 2 板</td></tr><tr><td>宏柏新材 <span class='muted'>sh605366</span></td><td>重点标的池</td><td class='up'>+8.87%</td><td>涨停 · 2 板</td></tr><tr><td>大豪科技 <span class='muted'>sh603025</span></td><td>重点标的池</td><td class='up'>+5.52%</td><td>断板（昨 1 板）</td></tr><tr><td>神州信息 <span class='muted'>sz000555</span></td><td>重点标的池</td><td class='up'>+4.88%</td><td>断板（昨 1 板）</td></tr><tr><td>厦门港务 <span class='muted'>sz000905</span></td><td>重点标的池</td><td class='up'>+4.85%</td><td>断板（昨 1 板）</td></tr><tr><td>快克智能 <span class='muted'>sh603203</span></td><td>重点标的池</td><td class='up'>+4.34%</td><td>涨停 · 2 板</td></tr><tr><td>合富中国 <span class='muted'>sh603122</span></td><td>重点标的池</td><td class='up'>+3.99%</td><td>断板（昨 1 板）</td></tr><tr><td>吉大正元 <span class='muted'>sz003029</span></td><td>重点标的池</td><td class='up'>+3.80%</td><td>断板（昨 1 板）</td></tr><tr><td>积成电子 <span class='muted'>sz002339</span></td><td>重点标的池</td><td class='up'>+2.94%</td><td>断板（昨 1 板）</td></tr><tr><td>平潭发展 <span class='muted'>sz000592</span></td><td>重点标的池</td><td class='up'>+2.73%</td><td>断板（昨 1 板）</td></tr><tr><td>爱柯迪 <span class='muted'>sh600933</span></td><td>重点标的池</td><td class='up'>+2.03%</td><td>断板（昨 1 板）</td></tr><tr><td>飞天诚信 <span class='muted'>sz300386</span></td><td>重点标的池</td><td class='up'>+1.77%</td><td>断板（昨 1 板）</td></tr><tr><td>东睦股份 <span class='muted'>sh600114</span></td><td>重点标的池</td><td class='up'>+1.75%</td><td>断板（昨 1 板）</td></tr><tr><td>海洋王 <span class='muted'>sz002724</span></td><td>重点标的池</td><td class='up'>+1.72%</td><td>断板（昨 1 板）</td></tr><tr><td>华天酒店 <span class='muted'>sz000428</span></td><td>重点标的池</td><td class='up'>+1.60%</td><td>断板（昨 1 板）</td></tr><tr><td>大唐电信 <span class='muted'>sh600198</span></td><td>重点标的池</td><td class='up'>+1.45%</td><td>断板（昨 1 板）</td></tr><tr><td>浙江东方 <span class='muted'>sh600120</span></td><td>重点标的池</td><td class='up'>+0.83%</td><td>断板（昨 1 板）</td></tr><tr><td>中科金财 <span class='muted'>sz002657</span></td><td>重点标的池</td><td class='up'>+0.52%</td><td>断板（昨 1 板）</td></tr><tr><td>中国长城 <span class='muted'>sz000066</span></td><td>重点标的池</td><td class='down'>-0.55%</td><td>断板（昨 1 板）</td></tr><tr><td>中安科 <span class='muted'>sh600654</span></td><td>重点标的池</td><td class='down'>-1.36%</td><td>断板（昨 1 板）</td></tr><tr><td>电科院 <span class='muted'>sz300215</span></td><td>重点标的池</td><td class='down'>-1.67%</td><td>断板（昨 1 板）</td></tr><tr><td>伟创电气 <span class='muted'>sh688698</span></td><td>重点标的池</td><td class='down'>-1.80%</td><td>断板（昨 1 板）</td></tr><tr><td>征和工业 <span class='muted'>sz003033</span></td><td>重点标的池</td><td class='down'>-2.17%</td><td>断板（昨 1 板）</td></tr><tr><td>迪贝电气 <span class='muted'>sh603320</span></td><td>重点标的池</td><td class='down'>-2.18%</td><td>断板（昨 1 板）</td></tr><tr><td>友升股份 <span class='muted'>sh603418</span></td><td>重点标的池</td><td class='down'>-2.42%</td><td>断板（昨 1 板）</td></tr><tr><td>星光股份 <span class='muted'>sz002076</span></td><td>重点标的池</td><td class='down'>-2.44%</td><td>断板（昨 1 板）</td></tr><tr><td>灵动股份 <span class='muted'>sh603955</span></td><td>重点标的池</td><td class='down'>-3.15%</td><td>断板（昨 1 板）</td></tr><tr><td>竞业达 <span class='muted'>sz003005</span></td><td>重点标的池</td><td class='down'>-4.01%</td><td>断板（昨 1 板）</td></tr><tr><td>新泉股份 <span class='muted'>sh603179</span></td><td>重点标的池</td><td class='down'>-4.56%</td><td>断板（昨 1 板）</td></tr><tr><td>亚翔集成 <span class='muted'>sh603929</span></td><td>重点标的池</td><td class='down'>-5.55%</td><td>断板（昨 1 板）</td></tr><tr><td>东方嘉盛 <span class='muted'>sz002889</span></td><td>重点标的池</td><td class='down'>-5.92%</td><td>断板（昨 1 板）</td></tr><tr><td>中旗新材 <span class='muted'>sz001212</span></td><td>重点标的池</td><td class='down'>-7.38%</td><td>断板（昨 1 板）</td></tr><tr><td>同星科技 <span class='muted'>sz301252</span></td><td>重点标的池</td><td class='down'>-7.56%</td><td>断板（昨 1 板）</td></tr><tr><td>博菲电气 <span class='muted'>sz001255</span></td><td>重点标的池</td><td class='down'>-19.00%</td><td>跌停</td></tr></table></details>
+</section>
+
+<!-- ========================================== -->
+<!-- 第二部分 · 连续复盘分析 · 明日关注标的与明日实战操作 -->
+<!-- ========================================== -->
+
+<section id="part2-action-plan" class="part-container">
+  <!-- Part 2 核心 Banner (抱团与连板并重) -->
+  <div class="part-banner part-banner-p2">
+    <div>
+      <div class="part-tag" style="background:#238636;color:#ffffff;border:1px solid #3fb950">PART 2 · 核心实战预案</div>
+      <div class="part-title">🎯 第二部分 · 连续复盘分析 · 明日实战预案与实操指令</div>
+      <div class="part-subtitle">多日连续演进穿透 ｜ 重点核心产业抱团操盘预案 ｜ 连板接力精选标的 ｜ 零模糊买卖结果指令（直接给结果）</div>
+    </div>
+    <div style="font-size:12px;color:#f0f6fc;background:rgba(0,0,0,0.4);padding:6px 14px;border-radius:20px;border:1px solid rgba(227,179,65,0.4)">
+      操盘目标日：<b>2026-12-11</b>
+    </div>
+  </div>
+
+  <!-- 模块一：多日连续复盘与情绪周期演进深度剖析 -->
+  <div class="card tw" style="margin-bottom:12px">
+    <div class="k" style="font-size:13.5px;color:#f0f6fc;margin-bottom:6px">📅 近 5 个交易日情绪周期指标演变对照表</div>
+    <table class="hist-table">
+      <thead>
+        <tr>
+          <th>交易日</th><th>涨停 / 跌停</th><th>上涨占比</th><th>连板高度</th><th>晋级率</th><th>领涨主线</th><th>情绪阶段定性</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><b>2026-12-04</b></td><td><span style='color:#f85149;font-weight:700'>37</span> / <span style='color:#3fb950;font-weight:700'>58</span></td><td>8.1%</td><td><b>3 板</b></td><td>11.4%</td><td><span style='color:#58a6ff'>A</span></td><td><span style='background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:4px;font-size:11.5px'>恐慌冰点潮</span></td></tr><tr><td><b>2026-12-07</b></td><td><span style='color:#f85149;font-weight:700'>51</span> / <span style='color:#3fb950;font-weight:700'>42</span></td><td>28.4%</td><td><b>4 板</b></td><td>27.0%</td><td><span style='color:#58a6ff'>A</span></td><td><span style='background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:4px;font-size:11.5px'>恐慌冰点潮</span></td></tr><tr><td><b>2026-12-08</b></td><td><span style='color:#f85149;font-weight:700'>108</span> / <span style='color:#3fb950;font-weight:700'>4</span></td><td>94.7%</td><td><b>4 板</b></td><td>25.5%</td><td><span style='color:#58a6ff'>A</span></td><td><span style='background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:4px;font-size:11.5px'>普涨强修复</span></td></tr><tr><td><b>2026-12-09</b></td><td><span style='color:#f85149;font-weight:700'>53</span> / <span style='color:#3fb950;font-weight:700'>7</span></td><td>18.2%</td><td><b>5 板</b></td><td>13.9%</td><td><span style='color:#58a6ff'>A</span></td><td><span style='background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:4px;font-size:11.5px'>存量博弈分化</span></td></tr><tr><td><b>2026-12-10</b></td><td><span style='color:#f85149;font-weight:700'>59</span> / <span style='color:#3fb950;font-weight:700'>1</span></td><td>58.4%</td><td><b>4 板</b></td><td>24.5%</td><td><span style='color:#58a6ff'>A</span></td><td><span style='background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:4px;font-size:11.5px'>存量博弈分化</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="padding:12px 14px;margin-bottom:16px">
+    <div class="k" style="margin-bottom:6px"><h2>情景推演</h2></div>
+    <div class='card primary' style='margin-bottom:8px;padding:12px 14px'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'><div><span class='tag'>主情景</span> <b style='color:#f0f6fc;margin-left:6px'>风险优先：等待盘面重新给出方向</b></div><span class='muted' style='font-size:12px'>仓位上限 30%</span></div><div style='font-size:12px;color:#8b949e;margin-bottom:4px'><b>前提：</b>市场广度=neutral；接力质量=weak；高位反馈=mixed ｜ <b style='color:#ff7b72'>失效：</b>跌停扩张并伴随高位负反馈；接力继续恶化</div><div style='font-size:12px;color:#c9d1d9;margin-bottom:4px;background:rgba(0,0,0,0.2);padding:6px 8px;border-radius:4px'><b>竞价 9:25</b>: 竞价只做状态观察；不把单一高开视为趋势确认 ｜ <b>开盘 9:35</b>: 9:35 前观察涨跌家数和核心反馈；记录是否出现批量负反馈 ｜ <b>确认 10:00</b>: 10:00 前必须同时看到宽度和接力改善；否则维持防守 ｜ <b>午后</b>: 午后只跟踪修复是否扩散；不满足条件不启动交易候选</div><div style='font-size:11.5px;color:#8b949e'><b>观察池：</b>快克智能（2板）、诚邦股份（3板）、银宝山新（3板）、浙大网新（1板）、弘元绿能（1板）、盛剑科技（1板）、臻宝科技（1板）、大亚圣象（1板）</div></div><div class='card ' style='margin-bottom:8px;padding:12px 14px'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'><div><span class='tag'>备选</span> <b style='color:#f0f6fc;margin-left:6px'>修复候选：等待结构从局部到整体</b></div><span class='muted' style='font-size:12px'>仓位上限 35%</span></div><div style='font-size:12px;color:#8b949e;margin-bottom:4px'><b>前提：</b>当前状态存在修复可能；修复必须经过时间窗确认 ｜ <b style='color:#ff7b72'>失效：</b>10:00 前没有结构性改善；跌停和炸板同步增加</div><div style='font-size:12px;color:#c9d1d9;margin-bottom:4px;background:rgba(0,0,0,0.2);padding:6px 8px;border-radius:4px'><b>竞价 9:25</b>: 核心不再低开破位；中位梯队出现承接 ｜ <b>开盘 9:35</b>: 9:35 前负反馈收敛；上涨家数不继续恶化 ｜ <b>确认 10:00</b>: 10:00 前核心与中位同时稳定；晋级或回封出现改善 ｜ <b>午后</b>: 午后扩散成立才提高仓位；单点脉冲不计为修复</div><div style='font-size:11.5px;color:#8b949e'><b>观察池：</b>快克智能（2板）、诚邦股份（3板）、银宝山新（3板）、浙大网新（1板）、弘元绿能（1板）、盛剑科技（1板）、臻宝科技（1板）、大亚圣象（1板）</div></div>
+  </div>
+
+  <!-- 重点操盘专章：明日核心产业抱团实战作战预案 (核心重点 · 直接给结果) -->
+  <div class="card" style="margin-bottom:14px;padding:16px 18px;border:1px solid #3fb950;border-left:5px solid #238636;background:linear-gradient(180deg, rgba(35,134,54,0.12) 0%, rgba(22,27,34,0.95) 100%)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div style="font-size:15.5px;font-weight:900;color:#f0f6fc;display:flex;align-items:center;gap:8px">
+        <span>🤝 核心重点 · 明日抱团个股与转债实战操盘战法与指令（直接给结果）</span>
+        <span style="font-size:11px;background:rgba(63,185,80,0.25);color:#3fb950;border:1px solid #3fb950;padding:2px 8px;border-radius:10px;font-weight:700">预案重点主攻</span>
+      </div>
+      <span style="font-size:12px;color:#c9d1d9">主力基本盘: <b>产业大中军抱团</b> ｜ 进攻先锋: <b>空间连板龙</b> ｜ 机动套利: <b>T+0可转债</b></span>
+    </div>
+
+    <!-- 抱团三大核心执行指令卡片 -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:10px">
+      
+        <div style="background:#0d1117;border:1px solid #30363d;border-left:4px solid #3fb950;border-radius:6px;padding:12px 14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <b style="color:#3fb950;font-size:13.5px">① 龙头/中军进攻 · 会稽山 ()</b>
+            <span style="font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(63,185,80,0.2);color:#3fb950;font-weight:700">配置 0.5~1.0 成</span>
+          </div>
+          <div style="font-size:12px;color:#c9d1d9;line-height:1.55;margin-top:4px">
+            <b>• 实操指令：</b><b>竞价定性：</b>大单高开 &gt; +3% 确认弱转强；<b>买入指令：</b>9:35 确认分歧转一致后快速封板打板买入；<b>配置仓位：</b>0.5~1.0 成<br>
+            <b>• 止损底线：</b>开盘 10 分钟内未封死涨停，或盘中跌破分时黄线坚决止损撤单
+          </div>
+        </div>
+        
+        <div style="background:#0d1117;border:1px solid #30363d;border-left:4px solid #58a6ff;border-radius:6px;padding:12px 14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <b style="color:#58a6ff;font-size:13.5px">② 梯队/换手先锋 · 西安饮食 ()</b>
+            <span style="font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(88,166,255,0.2);color:#58a6ff;font-weight:700">配置 0.5~1.0 成</span>
+          </div>
+          <div style="font-size:12px;color:#c9d1d9;line-height:1.55;margin-top:4px">
+            <b>• 实操指令：</b><b>竞价定性：</b>大单高开 &gt; +3% 确认弱转强；<b>买入指令：</b>9:35 确认分歧转一致后快速封板打板买入；<b>配置仓位：</b>0.5~1.0 成<br>
+            <b>• 止损底线：</b>开盘 10 分钟内未封死涨停，或盘中跌破分时黄线坚决止损撤单
+          </div>
+        </div>
+        
+    </div>
+  </div>
+
+  <!-- 核心标的关注及优先级分层作战矩阵 (Priority Matrix) -->
+  <div class="card" style="margin-bottom:14px;padding:14px 16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:800;color:#f0f6fc">🎯 核心标的关注及优先级分层作战矩阵 (Priority Matrix)</div>
+      <span style="font-size:11.5px;color:#8b949e">逐级执行 · 绝不越级</span>
+    </div>
+    <div class="pm-card pm-p0" style="padding:11px 15px;margin-bottom:8px;background:rgba(22,27,34,0.8);border:1px solid #30363d;border-left:4px solid var(--accent-red);border-radius:6px">
+      <div class="pm-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div><span class="tag" style="background:rgba(248,81,73,0.2);color:#ff7b72;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px">P0 空间独苗</span> <b style="color:#f0f6fc;font-size:13.5px;margin-left:6px">会稽山 / 西安饮食 · 4 进 5</b></div>
+        <span class="pm-badge" style="background:rgba(248,81,73,0.2);color:var(--accent-red);border:1px solid var(--accent-red);padding:2px 8px;border-radius:12px;font-size:11px">最高身位 · 空间竞争先锋</span>
+      </div>
+      <div style="font-size:12px;color:#c9d1d9;line-height:1.5">
+        <b>【触发】</b>9:25 竞价放量换手推升（禁顶一字诱多），同题材有首板助攻<br>
+        <b>【止损】</b>炸板>3分钟不回封或跌破分时均线立即放弃/止损
+      </div>
+    </div>
+
+    <div class="pm-card pm-p1" style="padding:11px 15px;margin-bottom:8px;background:rgba(22,27,34,0.8);border:1px solid #30363d;border-left:4px solid var(--accent-yellow);border-radius:6px">
+      <div class="pm-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div><span class="tag" style="background:rgba(210,153,34,0.2);color:#e3b341;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px">P1 中位换手</span> <b style="color:#f0f6fc;font-size:13.5px;margin-left:6px">诚邦股份 / 百傲化学 / 二六三 / 银宝山新 · 3 进 4</b></div>
+        <span class="pm-badge" style="background:rgba(210,153,34,0.2);color:var(--accent-yellow);border:1px solid var(--accent-yellow);padding:2px 8px;border-radius:12px;font-size:11px">身位卡位先锋 & 换手活口</span>
+      </div>
+      <div style="font-size:12px;color:#c9d1d9;line-height:1.5">
+        <b>【触发】</b>9:25 竞价量比与封单最强胜出，且需同题材首板助攻联动；仓位上限≤1成<br>
+        <b>【止损】</b>开盘快速跳水翻绿或冲高无量即放弃
+      </div>
+    </div>
+
+    <div class="pm-card pm-p2" style="padding:11px 15px;margin-bottom:8px;background:rgba(22,27,34,0.8);border:1px solid #30363d;border-left:4px solid var(--accent-blue);border-radius:6px">
+      <div class="pm-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div><span class="tag" style="background:rgba(88,166,255,0.2);color:#58a6ff;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px">P2 低位防守</span> <b style="color:#f0f6fc;font-size:13.5px;margin-left:6px">西藏旅游 / 快克智能 / 设计总院 / 华新精科 / 宏柏新材 / 峨眉山Ａ · 2 进 3</b></div>
+        <span class="pm-badge" style="background:rgba(88,166,255,0.2);color:var(--accent-blue);border:1px solid var(--accent-blue);padding:2px 8px;border-radius:12px;font-size:11px">低位防御分支</span>
+      </div>
+      <div style="font-size:12px;color:#c9d1d9;line-height:1.5">
+        <b>【触发】</b>细分题材出现≥2只首板助攻，放量回封极轻仓套利观察<br>
+        <b>【止损】</b>跌破昨收且无板块跟随立即撤退
+      </div>
+    </div>
+
+    <div class="pm-card pm-p3" style="padding:11px 15px;margin-bottom:8px;background:rgba(22,27,34,0.8);border:1px solid #30363d;border-left:4px solid var(--accent-purple);border-radius:6px">
+      <div class="pm-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div><span class="tag" style="background:rgba(188,140,255,0.2);color:#bc8cff;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px">P3 风险熔断</span> <b style="color:#f0f6fc;font-size:13.5px;margin-left:6px">电科网安 / 长虹美菱 / 新坐标 / 奥普光电</b></div>
+        <span class="pm-badge" style="background:rgba(239,68,68,0.25);color:#fca5a5;border:1px solid #ef4444;padding:2px 8px;border-radius:12px;font-size:11px">跌停熔断哨</span>
+      </div>
+      <div style="font-size:12px;color:#c9d1d9;line-height:1.5">
+        <b>【监控】</b>9:25 若 电科网安 等继续大单焊死一字跌停，全天新仓计划全线作废，执行 0 仓位
+      </div>
+    </div>
+
+    <div class="pm-card pm-black" style="padding:11px 15px;margin-bottom:8px;background:rgba(218,54,51,0.08);border:1px solid rgba(218,54,51,0.3);border-left:4px solid #da3633;border-radius:6px">
+      <div class="pm-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div><span class="tag" style="background:#da3633;color:#fff;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px">P-Black 禁买雷区</span> <b style="color:#ff7b72;font-size:13.5px;margin-left:6px">电科网安、长虹美菱、新坐标、奥普光电、好当家、鑫科材料、卧龙新能、欧菲光、宁波东力</b></div>
+        <span class="pm-badge" style="background:rgba(248,81,73,0.25);color:#ff7b72;border:1px solid #da3633;padding:2px 8px;border-radius:12px;font-size:11px">一票否决</span>
+      </div>
+      <div style="font-size:12px;color:#ff7b72;line-height:1.5">
+        <b>【禁令】</b>严禁低吸、抄底、追反包！高位断板首日与次日反包成功率仅 7.6%，冲高皆为诱多出逃！
+      </div>
+    </div>
+  </div>
+
+  <!-- 模块二：明日核心重点关注标的矩阵（个股正面确定性结果） -->
+  <div class="card tw" style="margin-bottom:12px">
+    <div class="k" style="font-size:13.5px;color:#f0f6fc;margin-bottom:4px">🎯 明日核心重点关注标的清单（抱团个股 · 明确买卖指令）</div>
+    <p class="sub" style="margin:0 0 8px">拒绝罗列多重繁复筛选条件，直接给出明日主攻个股、具体买入指令与止损清仓线：</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:14%">标的名称 / 角色</th>
+          <th style="width:12%">代码 / 身位 / 成交</th>
+          <th style="width:14%">核心题材驱动</th>
+          <th style="width:18%">精选入选逻辑 (结果导向)</th>
+          <th style="width:24%">明确买入执行结果指令</th>
+          <th style="width:8%;text-align:center">仓位配置</th>
+          <th style="width:10%">止损底线</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><b>会稽山</b><br><span class='role-tag tag-space'>【连板接力 · 空间天花板 (4板)】</span></td><td><span class='muted' style='font-size:11px'></span><br><b style='color:#f0f6fc'>4 板</b><br><span style='font-size:11px;color:#8b949e'>放量换手板</span></td><td style='font-size:12px;color:#c9d1d9'>市场最高高度龙头</td><td style='font-size:12px;color:#8b949e;line-height:1.45'>全市场最高 4 连板高度标的，测试连板空间拓展压制；具备最强情绪风向标作用。</td><td style='font-size:12px;line-height:1.5;color:#f0f6fc'><b>竞价定性：</b>大单高开 &gt; +3% 确认弱转强；<b>买入指令：</b>9:35 确认分歧转一致后快速封板打板买入；<b>配置仓位：</b>0.5~1.0 成</td><td style='font-size:12.5px;text-align:center;font-weight:800;color:#58a6ff'>0.5~1.0 成</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'>开盘 10 分钟内未封死涨停，或盘中跌破分时黄线坚决止损撤单</td></tr><tr><td><b>西安饮食</b><br><span class='role-tag tag-space'>【连板接力 · 空间天花板 (4板)】</span></td><td><span class='muted' style='font-size:11px'></span><br><b style='color:#f0f6fc'>4 板</b><br><span style='font-size:11px;color:#8b949e'>放量换手板</span></td><td style='font-size:12px;color:#c9d1d9'>市场最高高度龙头</td><td style='font-size:12px;color:#8b949e;line-height:1.45'>全市场最高 4 连板高度标的，测试连板空间拓展压制；具备最强情绪风向标作用。</td><td style='font-size:12px;line-height:1.5;color:#f0f6fc'><b>竞价定性：</b>大单高开 &gt; +3% 确认弱转强；<b>买入指令：</b>9:35 确认分歧转一致后快速封板打板买入；<b>配置仓位：</b>0.5~1.0 成</td><td style='font-size:12.5px;text-align:center;font-weight:800;color:#58a6ff'>0.5~1.0 成</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'>开盘 10 分钟内未封死涨停，或盘中跌破分时黄线坚决止损撤单</td></tr><tr><td><b>诚邦股份</b><br><span class='role-tag tag-hero'>【连板接力 · 主线身位先锋 (3板)】</span></td><td><span class='muted' style='font-size:11px'></span><br><b style='color:#f0f6fc'>3 板</b><br><span style='font-size:11px;color:#8b949e'>换手接力先锋</span></td><td style='font-size:12px;color:#c9d1d9'>梯队中坚接力核心</td><td style='font-size:12px;color:#8b949e;line-height:1.45'>主升梯队 3 板身位核心，若空间龙分歧，该梯队先锋具备极高卡位成为新周期破局总龙潜质！</td><td style='font-size:12px;line-height:1.5;color:#f0f6fc'><b>竞价定性：</b>小幅高开 +1%~+3%；<b>买入指令：</b>早盘放量回踩分时黄线企稳打板；<b>配置仓位：</b>0.5~1.0 成</td><td style='font-size:12.5px;text-align:center;font-weight:800;color:#58a6ff'>0.5~1.0 成</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'>盘中跌破分时均线超过 10 分钟无条件止损出局</td></tr><tr><td><b>百傲化学</b><br><span class='role-tag tag-hero'>【连板接力 · 主线身位先锋 (3板)】</span></td><td><span class='muted' style='font-size:11px'></span><br><b style='color:#f0f6fc'>3 板</b><br><span style='font-size:11px;color:#8b949e'>换手接力先锋</span></td><td style='font-size:12px;color:#c9d1d9'>梯队中坚接力核心</td><td style='font-size:12px;color:#8b949e;line-height:1.45'>主升梯队 3 板身位核心，若空间龙分歧，该梯队先锋具备极高卡位成为新周期破局总龙潜质！</td><td style='font-size:12px;line-height:1.5;color:#f0f6fc'><b>竞价定性：</b>小幅高开 +1%~+3%；<b>买入指令：</b>早盘放量回踩分时黄线企稳打板；<b>配置仓位：</b>0.5~1.0 成</td><td style='font-size:12.5px;text-align:center;font-weight:800;color:#58a6ff'>0.5~1.0 成</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'>盘中跌破分时均线超过 10 分钟无条件止损出局</td></tr><tr><td><b>快克智能</b><br><span class='role-tag tag-army'>【核心产业抱团 · 容量中军】</span></td><td><span class='muted' style='font-size:11px'>sh603203</span><br><b style='color:#f0f6fc'>中军核心</b><br><span style='font-size:11px;color:#8b949e'>主流容量</span></td><td style='font-size:12px;color:#c9d1d9'>主流板块中坚</td><td style='font-size:12px;color:#8b949e;line-height:1.45'>主流主线大资金兵团建仓中军，承载大资金沉淀，是板块主升周期的定海神针与流动性底座！</td><td style='font-size:12px;line-height:1.5;color:#f0f6fc'><b>触发条件：</b>首次回封且同题材至少 2 只保持红盘；<b>配置仓位：</b>0.5~1.0 成</td><td style='font-size:12.5px;text-align:center;font-weight:800;color:#58a6ff'>0.5~1.0 成</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'>失效风控：跌破昨日收盘且题材无跟随</td></tr><tr><td><b>西藏旅游</b><br><span class='role-tag tag-army'>【核心产业抱团 · 容量中军】</span></td><td><span class='muted' style='font-size:11px'>sh600749</span><br><b style='color:#f0f6fc'>中军核心</b><br><span style='font-size:11px;color:#8b949e'>主流容量</span></td><td style='font-size:12px;color:#c9d1d9'>主流板块中坚</td><td style='font-size:12px;color:#8b949e;line-height:1.45'>主流主线大资金兵团建仓中军，承载大资金沉淀，是板块主升周期的定海神针与流动性底座！</td><td style='font-size:12px;line-height:1.5;color:#f0f6fc'><b>触发条件：</b>首次回封且同题材至少 2 只保持红盘；<b>配置仓位：</b>0.5~1.0 成</td><td style='font-size:12.5px;text-align:center;font-weight:800;color:#58a6ff'>0.5~1.0 成</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'>失效风控：跌破昨日收盘且题材无跟随</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 模块二(附)：重点抱团可转债 · 明日 T+0 深度实战作战预案 (零隔夜风险) -->
+  <div class="card tw" style="margin-bottom:12px;border-left:4px solid #bc8cff">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div class="k" style="font-size:14px;color:#bc8cff;font-weight:800">⚡ 重点抱团可转债 · 明日 T+0 深度实战作战预案（直接给指令）</div>
+      <div style="font-size:12px;color:#8b949e">T+0 极致机动性 ｜ 锚定正股封单溢价 ｜ 14:55 前坚决清仓不隔夜</div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="focus-table">
+        <thead>
+          <tr>
+            <th style="width:12%">转债标的</th>
+            <th style="width:18%">抱团角色 / 价格成交</th>
+            <th style="width:12%">联动正股</th>
+            <th style="width:34%">明日竞价预期与 T+0 操盘指令 (精准触发)</th>
+            <th style="width:10%;text-align:center">配置仓位</th>
+            <th style="width:14%">硬性止损与撤退底线</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan='6' class='muted' style='text-align:center;padding:12px'>今日暂无可转债抱团数据</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 禁买黑名单 (不追名单) -->
+  <div class="card tw" style="padding:12px 14px;margin-bottom:16px;border-left:4px solid #da3633">
+    <div class="k" style="color:#ff7b72;font-size:13.5px;margin-bottom:4px"><h2>不追名单</h2> &amp; ⛔ 坚决回避 / 禁买黑名单 (一票否决)</div>
+    <p class="sub" style="margin:0 0 8px">昨日断板股次日反包率仅 7.6%，冲高一律诱多出货，严禁低吸、抄底、追反包：</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:12%">黑名单标的</th>
+          <th style="width:14%">代码 / 身位状态</th>
+          <th style="width:12%">前周期定位</th>
+          <th style="width:28%">拉黑原因与主力意图</th>
+          <th style="width:20%">操盘纪律（一票否决）</th>
+          <th style="width:6%;text-align:center">仓位禁令</th>
+          <th style="width:8%">持仓处理</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><b style='color:#ff7b72'>电科网安</b><br><span class='muted' style='font-size:11px'>sz002268</span></td><td><span style='color:#ff7b72;font-size:12px;font-weight:700'>昨 5 板 ➔ 今日断板</span></td><td><span style='font-size:11.5px;color:#8b949e'>【高位断板决裂 · 老周期退潮】</span></td><td style='font-size:12px;color:#c9d1d9;line-height:1.5'>老周期空间板见顶决裂，次日反包率不足 8%，盘中任何冲高均为诱多自救，严禁抄底、严禁搏首阴！</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'><b>一票否决！严禁开仓！严禁抄底搏首阴！若已持仓，早盘任何冲高一律逢高斩仓清零！</b></td><td style='font-size:12px;text-align:center;font-weight:700;color:#ff7b72'>0 仓位</td><td style='font-size:11.5px;color:#8b949e'>趁冲高全力清仓，绝不抱幻想</td></tr><tr><td><b style='color:#ff7b72'>长虹美菱</b><br><span class='muted' style='font-size:11px'>sz000521</span></td><td><span style='color:#ff7b72;font-size:12px;font-weight:700'>昨 4 板 ➔ 今日断板</span></td><td><span style='font-size:11.5px;color:#8b949e'>【高位断板决裂 · 老周期退潮】</span></td><td style='font-size:12px;color:#c9d1d9;line-height:1.5'>老周期空间板见顶决裂，次日反包率不足 8%，盘中任何冲高均为诱多自救，严禁抄底、严禁搏首阴！</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'><b>一票否决！严禁开仓！严禁抄底搏首阴！若已持仓，早盘任何冲高一律逢高斩仓清零！</b></td><td style='font-size:12px;text-align:center;font-weight:700;color:#ff7b72'>0 仓位</td><td style='font-size:11.5px;color:#8b949e'>趁冲高全力清仓，绝不抱幻想</td></tr><tr><td><b style='color:#ff7b72'>新坐标</b><br><span class='muted' style='font-size:11px'>sh603040</span></td><td><span style='color:#ff7b72;font-size:12px;font-weight:700'>昨 3 板 ➔ 今日断板</span></td><td><span style='font-size:11.5px;color:#8b949e'>【高位断板决裂 · 老周期退潮】</span></td><td style='font-size:12px;color:#c9d1d9;line-height:1.5'>老周期空间板见顶决裂，次日反包率不足 8%，盘中任何冲高均为诱多自救，严禁抄底、严禁搏首阴！</td><td style='font-size:12px;color:#ff7b72;line-height:1.4'><b>一票否决！严禁开仓！严禁抄底搏首阴！若已持仓，早盘任何冲高一律逢高斩仓清零！</b></td><td style='font-size:12px;text-align:center;font-weight:700;color:#ff7b72'>0 仓位</td><td style='font-size:11.5px;color:#8b949e'>趁冲高全力清仓，绝不抱幻想</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 模块三：明日实战操盘具体操作指令 -->
+  <div class="card" style="padding:12px 14px;margin-bottom:12px;background:rgba(22,27,34,0.9);border-left:4px solid #3fb950">
+    <div class="k" style="font-size:14px;color:#f0f6fc;margin-bottom:6px"><h2>明日三道开关</h2> &amp; 🚦 明日三道开关与实操结论</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px;margin-top:8px">
+      <div style="background:#0d1117;border:1px solid #30363d;padding:10px 12px;border-radius:6px">
+        <div style="font-size:12px;color:#8b949e">第一道开关：定总仓位</div>
+        <div style="font-size:14px;font-weight:700;color:#3fb950;margin-top:2px">严格锁定 1.5 ~ 2.0 成</div>
+        <div style="font-size:11.5px;color:#8b949e;margin-top:2px">分化行情严禁重仓，试错验证为主</div>
+      </div>
+      <div style="background:#0d1117;border:1px solid #30363d;padding:10px 12px;border-radius:6px">
+        <div style="font-size:12px;color:#8b949e">第二道开关：定主攻方向</div>
+        <div style="font-size:14px;font-weight:700;color:#58a6ff;margin-top:2px">主流题材新周期领涨梯队</div>
+        <div style="font-size:11.5px;color:#8b949e;margin-top:2px">梯队结构完整，龙头与中军共振</div>
+      </div>
+      <div style="background:#0d1117;border:1px solid #30363d;padding:10px 12px;border-radius:6px">
+        <div style="font-size:12px;color:#8b949e">第三道开关：定实操战法</div>
+        <div style="font-size:14px;font-weight:700;color:#e3b341;margin-top:2px">打板身位龙 + 低吸中军 + T+0转债</div>
+        <div style="font-size:11.5px;color:#8b949e;margin-top:2px">三位一体，严守止损止盈纪律</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 晨会操作内参精要 -->
+  
+    <!-- Part 2 嵌入式精要 -->
+    <div style="background:linear-gradient(135deg,rgba(35,134,54,0.18) 0%,rgba(13,17,23,0.95) 100%);border:1px solid #3fb950;border-left:5px solid #2ea043;border-radius:10px;padding:14px 18px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+        <div style="font-size:16px;font-weight:800;color:#f0f6fc">🎯 第二部分 · 连续复盘分析 · 明日关注标的与明日实战操作 (抱团与连板并重)</div>
+        <span style="background:rgba(63,185,80,0.25);color:#3fb950;border:1px solid #3fb950;padding:2px 10px;border-radius:14px;font-size:11.5px;font-weight:700">目标日：2026-12-11</span>
+      </div>
+      <div style="font-size:12.5px;color:#c9d1d9;line-height:1.6">
+        <div><b>抱团与个股定论（核心重点）：</b>资金聚焦主线核心，进攻锁定龙头/身位先锋【会稽山】与中军【西安饮食】，日内机动结合 T+0 转债【标杆转债】套利！</div>
+        <div style="margin-top:3px"><b>连板与出清定论：</b>高位退潮决裂标的【电科网安 / 长虹美菱】坚决拉黑不接飞刀；主线接力聚焦分歧转一致的换手板。</div>
+        <div style="margin-top:4px"><b>实操总控结论：</b>总仓位严格控制在 <b style="color:#3fb950">1.5~2.0 成</b>，以【主线中军低吸/龙头打板】为基本盘，辅以【T+0 转债日内套利】，老周期退潮坚决一票否决！</div>
+      </div>
+    </div>
+
+    <!-- 关注标的与操作指令列表 -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px;margin-bottom:16px">
+      
+      <div style="background:#0d1117;border:1px solid #30363d;border-left:4px solid #f85149;border-radius:8px;padding:10px 12px">
+        <b style="color:#f85149;font-size:13px">① 主攻身位龙头：会稽山 ( · 4 板)</b>
+        <div style="font-size:11.8px;color:#c9d1d9;line-height:1.5;margin-top:4px">
+          <b>指令：</b><b>竞价定性：</b>大单高开 &gt; +3% 确认弱转强；<b>买入指令：</b>9:35 确认分歧转一致后快速封板打板买入；<b>配置仓位：</b>0.5~1.0 成<br>
+          <b>止损：</b>开盘 10 分钟内未封死涨停，或盘中跌破分时黄线坚决止损撤单
+        </div>
+      </div>
+        
+      <div style="background:#0d1117;border:1px solid #30363d;border-left:4px solid #58a6ff;border-radius:8px;padding:10px 12px">
+        <b style="color:#58a6ff;font-size:13px">② 核心梯队/中军：西安饮食 ( · 4 板)</b>
+        <div style="font-size:11.8px;color:#c9d1d9;line-height:1.5;margin-top:4px">
+          <b>指令：</b><b>竞价定性：</b>大单高开 &gt; +3% 确认弱转强；<b>买入指令：</b>9:35 确认分歧转一致后快速封板打板买入；<b>配置仓位：</b>0.5~1.0 成<br>
+          <b>止损：</b>开盘 10 分钟内未封死涨停，或盘中跌破分时黄线坚决止损撤单
+        </div>
+      </div>
+        
+      <div style="background:#0d1117;border:1px solid #da3633;border-left:4px solid #da3633;border-radius:8px;padding:10px 12px">
+        <b style="color:#ff7b72;font-size:13px">⛔ 禁买黑名单：电科网安 / 长虹美菱</b>
+        <div style="font-size:11.8px;color:#c9d1d9;line-height:1.5;margin-top:4px">
+          <b>军规：</b>退潮断板股次日反包率极低，冲高一律诱多，严禁低吸、抄底、追反包！
+        </div>
+      </div>
+    
+    </div>
+    
+</section>
+
+
+<h2>AI 补充 · 竞价风向标</h2><p class="sub">由 Gemini 基于当日真实行情生成，属于推演而非事实；与上文规则结论冲突时以规则为准。</p><div class='card' style='margin-bottom:8px'><b>雷达 1：空间高标竞价承接与换手测试</b><div></div></div>
+
+<footer>数据自动跑批生成 · 规则结论来自报告同一套上下文 · 仅供研究参考，不构成投资建议</footer>
+</div>
+<script>
+function copyMorningPlanDigest() {
+  const text = `【晨会操盘内参 · 核心作战卡片】
+` +
+    `基准日期：2026-12-10 ｜ 目标交易日：2026-12-11
+` +
+    `定性军规：📊 市场微观体检 (涨停 59 / 跌停 1)
+` +
+    `仓位上限：2-4 成 (默认动作：等待确认，未触发不执行)
+
+` +
+    `【连板分析定论】空间高度回缩至 4 板 (上海九百独苗)，主流连板接力看襄阳轴承 (3板 · 12.8亿) 与华阳智能 (20cm · 3板)
+` +
+    `【抱团分析定论】老高标 (大业股份/海洋王) 决裂跌停彻底出清；主力大资金深度抱团机器人大容量中军 (万向钱潮 25.1亿)
+
+` +
+    `【明日关注标的清单 (直接给结果 · 动态生成)】
+` +
+    `1. 会稽山 ( · 4 板) ➔ 竞价定性：大单高开 > +3% 确认弱转强；买入指令：9:35 确认分歧转一致后快速封板打板买入；配置仓位：0.5~1.0 成\n2. 西安饮食 ( · 4 板) ➔ 竞价定性：大单高开 > +3% 确认弱转强；买入指令：9:35 确认分歧转一致后快速封板打板买入；配置仓位：0.5~1.0 成\n3. 诚邦股份 ( · 3 板) ➔ 竞价定性：小幅高开 +1%~+3%；买入指令：早盘放量回踩分时黄线企稳打板；配置仓位：0.5~1.0 成\n⛔ 禁买黑名单：电科网安、长虹美菱 ➔ 严禁低吸抄底追反包！
+
+` +
+    `【分时熔断底线】
+` +
+    `- 09:25 竞价：跌停>15家或老龙头焊死跌停，全天彻底空仓
+` +
+    `- 10:00 盘中：上涨家数<1500家无合力，严禁开新仓`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      alert("✅ 晨会操盘卡片已成功复制到剪贴板！");
+    }).catch(function() {
+      prompt("请手动复制操盘卡片文本：", text);
+    });
+  } else {
+    prompt("请手动复制操盘卡片文本：", text);
+  }
+}
+</script>
+</body></html>
