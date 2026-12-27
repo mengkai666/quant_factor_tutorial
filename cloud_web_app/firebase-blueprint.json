@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "WatchlistItem": {
+      "title": "Watchlist Item",
+      "description": "用户个人云端观察池与触发/防守预案记录",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth 用户 UID",
+          "maxLength": 128
+        },
+        "code": {
+          "type": "string",
+          "description": "股票或可转债代码（如 sz000158 / 000158 / 118007）",
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9.]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "标的名称",
+          "maxLength": 60
+        },
+        "sector": {
+          "type": "string",
+          "description": "所属主线板块",
+          "maxLength": 60
+        },
+        "entryPlan": {
+          "type": "string",
+          "description": "买入触发价或条件",
+          "maxLength": 300
+        },
+        "stopLoss": {
+          "type": "string",
+          "description": "硬性止损或防守位",
+          "maxLength": 200
+        },
+        "positionPlan": {
+          "type": "string",
+          "description": "计划仓位",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "description": "跟踪状态：watching | holding | exited | skipped",
+          "maxLength": 20
+        },
+        "note": {
+          "type": "string",
+          "description": "个人备注",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 创建时间",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 更新时间",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "code", "name", "status", "createdAt", "updatedAt"]
+    },
+    "DailyNote": {
+      "title": "Daily Review Note",
+      "description": "用户每日盘后复盘笔记与纪律打卡",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth 用户 UID",
+          "maxLength": 128
+        },
+        "tradeDate": {
+          "type": "string",
+          "description": "交易日期 YYYY-MM-DD",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "title": {
+          "type": "string",
+          "description": "复盘标题",
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "description": "复盘内容",
+          "maxLength": 3000
+        },
+        "discipline": {
+          "type": "string",
+          "description": "执行纪律状态：followed | partial | violated",
+          "maxLength": 20
+        },
+        "moodScore": {
+          "type": "integer",
+          "description": "主观情绪评分 0-100（整数）"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 创建时间",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 更新时间",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "tradeDate", "title", "content", "discipline", "moodScore", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "服务端维护的用户会员等级与权益（客户端只读本人）",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "用户 UID",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "用户邮箱",
+          "maxLength": 200
+        },
+        "tier": {
+          "type": "string",
+          "description": "会员等级：free | standard | vip",
+          "maxLength": 20
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "会员到期时间 ISO",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 更新时间",
+          "maxLength": 40
+        }
+      },
+      "required": ["uid", "tier", "updatedAt"]
+    },
+    "MarketSnapshotChunk": {
+      "title": "Market Snapshot Chunk",
+      "description": "服务端写入并缓存的行情快照分片（避免单文档超 1MB）",
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string",
+          "description": "分片名称：meta | mood | crowding | strategy | focus | history",
+          "maxLength": 20
+        },
+        "reportDate": {
+          "type": "string",
+          "description": "报告日期",
+          "maxLength": 20
+        },
+        "syncedAt": {
+          "type": "string",
+          "description": "ISO 同步时间",
+          "maxLength": 40
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "序列化 JSON 内容",
+          "maxLength": 900000
+        }
+      },
+      "required": ["section", "syncedAt", "payloadJson"]
+    },
+    "ActivationCode": {
+      "title": "Activation Code",
+      "description": "服务端专有会员激活码（客户端完全禁止读写）",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "激活码哈希或编号",
+          "maxLength": 128
+        },
+        "tier": {
+          "type": "string",
+          "description": "授权等级：standard | vip",
+          "maxLength": 20
+        },
+        "durationDays": {
+          "type": "number",
+          "description": "有效天数"
+        },
+        "usedBy": {
+          "type": "string",
+          "description": "使用人 UID",
+          "maxLength": 128
+        },
+        "usedAt": {
+          "type": "string",
+          "description": "ISO 使用时间",
+          "maxLength": 40
+        }
+      },
+      "required": ["tier", "durationDays"]
+    }
+  },
+  "firestore": {
+    "/watchlist/{itemId}": {
+      "schema": "WatchlistItem",
+      "description": "用户个人云端观察池"
+    },
+    "/notes/{noteId}": {
+      "schema": "DailyNote",
+      "description": "用户每日盘后复盘笔记与纪律打卡"
+    },
+    "/user_profiles/{uid}": {
+      "schema": "UserProfile",
+      "description": "服务端维护的用户会员档案"
+    },
+    "/market_snapshots/{section}": {
+      "schema": "MarketSnapshotChunk",
+      "description": "服务端存储的每日行情快照分片"
+    },
+    "/activation_codes/{codeHash}": {
+      "schema": "ActivationCode",
+      "description": "服务端专有激活码核销表"
+    }
+  }
+}

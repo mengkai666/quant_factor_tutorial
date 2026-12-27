@@ -40,6 +40,7 @@ data/chan_backtest_cache.json
 # output/ 整目录为运行时产物 (报告/图表/回测CSV/日志), 零跟踪文件, 不入 master
 output/
 *.html
+!cloud_web_app/public/index.html
 data_quality_report.json
 focus_pool.csv
 连板高度分析.xlsx

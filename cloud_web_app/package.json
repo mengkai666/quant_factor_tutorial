@@ -1,0 +1,23 @@
+{
+  "name": "quant-terminal-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A股量化投研与主线追踪移动端云终端",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=esm --minify --outfile=public/app.bundle.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.1",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "firebase": "^11.10.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

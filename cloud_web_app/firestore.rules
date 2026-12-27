@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   - watchlist/{itemId}: ownerId (string, immutable), code (string, 1..20, ^[a-zA-Z0-9.]+$, immutable),
+//       name (string, 1..60, immutable), sector (string, 0..60), entryPlan (string, 0..300),
+//       stopLoss (string, 0..200), positionPlan (string, 0..80),
+//       status (watching|holding|exited|skipped), note (string, 0..600),
+//       createdAt (string, ISO-8601, immutable), updatedAt (string, ISO-8601)
+//   - notes/{noteId}: ownerId (string, immutable), tradeDate (string, YYYY-MM-DD valid month/day, immutable),
+//       title (string, 1..120), content (string, 1..3000),
+//       discipline (followed|partial|violated), moodScore (int, 0..100),
+//       createdAt (string, ISO-8601, immutable), updatedAt (string, ISO-8601)
+//   - user_profiles/{uid}: server-owned membership profile (uid, email, tier, expiresAt, updatedAt)
+//   - market_snapshots/{section}: server-owned market snapshot chunks
+//   - activation_codes/{codeHash}: server-owned SHA-256 activation codes
+//
+// Access Matrix:
+//   - watchlist/{itemId}: get/list/delete -> owner only (resource != null && resource.data.ownerId == request.auth.uid);
+//       create -> authenticated non-anonymous owner only with strict schema validation;
+//       update -> owner only with schema validation & immutable ownerId/createdAt/code/name
+//   - notes/{noteId}: get/list/delete -> owner only (resource != null && resource.data.ownerId == request.auth.uid);
+//       create -> authenticated non-anonymous owner only with strict schema validation;
+//       update -> owner only with schema validation & immutable ownerId/createdAt/tradeDate
+//   - user_profiles/{uid}: get -> owner only; list/create/update/delete -> denied (Admin SDK only)
+//   - market_snapshots/{section}: all client access denied (Admin SDK only)
+//   - activation_codes/{codeHash}: all client access denied (Admin SDK only)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidIsoString(val) {
+      return val is string
+        && val.size() >= 20
+        && val.size() <= 40
+        && val.matches("^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,3})?(Z|[+-][0-9]{2}:[0-9]{2})$");
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll(['ownerId', 'code', 'name', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'code', 'name', 'sector', 'entryPlan',
+          'stopLoss', 'positionPlan', 'status', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 20
+        && data.code.matches("^[a-zA-Z0-9.]+$")
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && (!('sector' in data) || (data.sector is string && data.sector.size() <= 60))
+        && (!('entryPlan' in data) || (data.entryPlan is string && data.entryPlan.size() <= 300))
+        && (!('stopLoss' in data) || (data.stopLoss is string && data.stopLoss.size() <= 200))
+        && (!('positionPlan' in data) || (data.positionPlan is string && data.positionPlan.size() <= 80))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 600))
+        && data.status is string && data.status in ['watching', 'holding', 'exited', 'skipped']
+        && isValidIsoString(data.createdAt)
+        && isValidIsoString(data.updatedAt);
+    }
+
+    function isValidDailyNote(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tradeDate', 'title', 'content',
+          'discipline', 'moodScore', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tradeDate', 'title', 'content',
+          'discipline', 'moodScore', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.tradeDate is string && data.tradeDate.size() == 10
+        && data.tradeDate.matches("^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 3000
+        && data.discipline is string && data.discipline in ['followed', 'partial', 'violated']
+        && data.moodScore is int && data.moodScore >= 0 && data.moodScore <= 100
+        && isValidIsoString(data.createdAt)
+        && isValidIsoString(data.updatedAt);
+    }
+
+    match /watchlist/{itemId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidWatchlistItem(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidWatchlistItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'code', 'name']);
+    }
+
+    match /notes/{noteId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidDailyNote(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidDailyNote(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'tradeDate']);
+    }
+
+    match /user_profiles/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /market_snapshots/{section} {
+      allow read, write: if false;
+    }
+
+    match /activation_codes/{codeHash} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -301,6 +301,14 @@ jobs:
       run: |
         python src/mobile_service.py
 
+    - name: 同步最新数据包到云端量化终端 (未配置密钥则自动跳过)
+      if: steps.idempotency.outputs.skip != 'true'
+      env:
+        CLOUD_SYNC_URL: ${{ secrets.CLOUD_SYNC_URL }}
+        CLOUD_SYNC_KEY: ${{ secrets.CLOUD_SYNC_KEY }}
+      run: |
+        python tools/push_bundle_to_cloud.py
+
     - name: 部署报告站点到 GitHub Pages
       if: steps.idempotency.outputs.skip != 'true'
       # 把 output/site/ (当日报告 + 历史归档 + 首页) 推到 gh-pages 分支

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>A股量化投研终端</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css?v=20261227-10" />
+  <script src="/echarts.min.js" defer></script>
+  <script type="module" src="/app.bundle.js?v=20261227-10" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">复</div>
+          <div class="brand-text">
+            <span class="brand-title">复盘啦 · 量化云端</span>
+            <span id="header-date" class="brand-sub mono">加载中...</span>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="主导航">
+          <button class="nav-btn active" data-tab="fupan">复盘啦</button>
+          <button class="nav-btn" data-tab="strategy">异动抱团</button>
+          <button class="nav-btn" data-tab="focus">K线观察</button>
+          <button class="nav-btn" data-tab="notes">情绪账户</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button id="search-open-btn" class="icon-btn" type="button" title="搜索标的 (Ctrl+K)" aria-label="搜索标的">⌕</button>
+          <button id="theme-toggle" class="icon-btn" type="button" title="切换深浅主题" aria-label="切换深浅主题">☀</button>
+          <button id="auth-btn" class="auth-chip" type="button">Google 登录</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 历史复盘模式提示条 -->
+    <div id="history-mode-banner" class="banner banner-blue hidden" role="status">
+      <span id="history-mode-text">正在回看历史交易日</span>
+      <button id="back-to-latest-btn" class="btn btn-sm" type="button">回到最新</button>
+    </div>
+
+    <!-- 登录弹窗降级提示（嵌入预览或拦截弹窗时显示） -->
+    <div id="popup-fallback-banner" class="banner banner-amber hidden" role="alert">
+      <span id="popup-fallback-text">当前环境限制了登录弹窗，请在新浏览器窗口中打开以完成 Google 登录。</span>
+      <a id="open-browser-link" class="banner-link" href="#" target="_blank" rel="noopener noreferrer">在浏览器中打开以登录</a>
+    </div>
+
+    <!-- 全局错误/通知提示 -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- 全局标的搜索弹窗 -->
+    <div id="search-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="全局标的搜索">
+      <div class="modal-card">
+        <div class="modal-header">
+          <strong>全站标的搜索</strong>
+          <button type="button" class="icon-btn" id="search-close-btn" aria-label="关闭搜索">✕</button>
+        </div>
+        <input id="search-input" class="input" type="search" placeholder="输入股票名称、代码或板块（如 鸿图 / 002212 / 量子）" autocomplete="off" />
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+    <!-- 观察池原地编辑弹窗 -->
+    <div id="wl-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="编辑观察池预案">
+      <div class="modal-card">
+        <div class="modal-header">
+          <strong id="wl-edit-title">编辑观察池预案</strong>
+          <button type="button" class="icon-btn" id="wl-edit-close-btn" aria-label="关闭编辑">✕</button>
+        </div>
+        <form id="wl-edit-form" class="form-grid" style="grid-template-columns:1fr 1fr">
+          <input type="hidden" id="wl-edit-id" />
+          <div class="field">
+            <label for="wl-edit-sector">主线板块</label>
+            <input id="wl-edit-sector" class="input" maxlength="60" />
+          </div>
+          <div class="field">
+            <label for="wl-edit-pos">计划仓位</label>
+            <input id="wl-edit-pos" class="input" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="wl-edit-status">跟踪状态</label>
+            <select id="wl-edit-status" class="select">
+              <option value="watching">观察中</option>
+              <option value="holding">已介入</option>
+              <option value="exited">已止盈/出</option>
+              <option value="skipped">已放弃</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="wl-edit-entry">买入触发价 / 条件</label>
+            <input id="wl-edit-entry" class="input" maxlength="300" />
+          </div>
+          <div class="field full">
+            <label for="wl-edit-stop">硬性止损 / 防守位</label>
+            <input id="wl-edit-stop" class="input" maxlength="200" />
+          </div>
+          <div class="field full">
+            <label for="wl-edit-note">个人备注</label>
+            <textarea id="wl-edit-note" class="textarea" maxlength="600"></textarea>
+          </div>
+          <div class="field full" style="display:flex;gap:8px;justify-content:flex-end;flex-direction:row">
+            <button type="button" class="btn btn-sm" id="wl-edit-cancel-btn">取消</button>
+            <button type="submit" class="btn btn-primary btn-sm">保存修改</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 单股龙虎榜详情弹窗（1:1 K线红「榜」打点 + 任意上榜日买卖席位） -->
+    <div id="lhb-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="个股龙虎榜详情">
+      <div class="modal-card lhb-modal-card">
+        <div class="modal-header">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="icon-btn" id="lhb-modal-prev" title="上一只" aria-label="上一只">◀</button>
+            <div style="line-height:1.15">
+              <strong id="lhb-modal-title" style="font-size:15px">--</strong>
+              <div id="lhb-modal-code" class="mono dim" style="font-size:11px">--</div>
+            </div>
+            <button type="button" class="icon-btn" id="lhb-modal-next" title="下一只" aria-label="下一只">▶</button>
+          </div>
+          <button type="button" class="icon-btn" id="lhb-modal-close" aria-label="关闭详情">✕</button>
+        </div>
+        <div id="lhb-modal-body" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+      <div id="loading-view" class="loading-state">
+        <div class="spinner"></div>
+        <p>正在拉取开盘啦复盘与量化快照...</p>
+      </div>
+
+      <!-- Tab 1: 复盘啦（1:1 复刻市场动向/盘面梳理/涨停原因） -->
+      <section id="tab-fupan" class="tab-panel hidden" aria-label="复盘啦"></section>
+
+      <!-- Tab 2: 异动抱团（官方精确触线价 + 抱团选股预案） -->
+      <section id="tab-strategy" class="tab-panel hidden" aria-label="异动抱团"></section>
+
+      <!-- Tab 3: K线与个人观察池 -->
+      <section id="tab-focus" class="tab-panel hidden" aria-label="K线观察"></section>
+
+      <!-- Tab 4: 情绪周期与账户复盘 -->
+      <section id="tab-notes" class="tab-panel hidden" aria-label="情绪账户"></section>
+    </main>
+
+    <!-- 移动端底部导航（极简 4 Tab） -->
+    <nav class="bottom-nav" style="grid-template-columns:repeat(4,1fr)" aria-label="移动端导航">
+      <button class="bottom-nav-btn active" data-tab="fupan">
+        <span class="nav-ico">⊞</span><span>复盘啦</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="strategy">
+        <span class="nav-ico">△</span><span>异动抱团</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="focus">
+        <span class="nav-ico">▤</span><span>K线观察</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="notes">
+        <span class="nav-ico">◈</span><span>情绪账户</span>
+      </button>
+    </nav>
+  </div>
+</body>
+</html>
