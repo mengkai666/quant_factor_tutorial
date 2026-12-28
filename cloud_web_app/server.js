@@ -10,6 +10,7 @@ import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { classifySeat } from './lhb_seats.js';
 import {
   fetchClsRealtime,
+  fetchClsArticleDetail,
   fetchKplAbnormalLive,
   fetchClsPlateDrill,
   fetchStockUpReasons,
@@ -1340,6 +1341,8 @@ async function refreshFupanCls() {
             commentary: '',
             mainline: { chances: [], winds: [], styles: null },
             fund_heat: { d1: { inflow: [], outflow: [] }, d5: { inflow: [], outflow: [] } },
+            watch_telegraph: [],
+            session_summaries: null,
             telegraph: [],
             us_quotes: [],
           };
@@ -1407,9 +1410,11 @@ app.get('/api/cls', async (req, res) => {
   if (!fupanClsCache.cls) {
     await hydrateFupanFromFirestoreOnce();
   }
-  const stale = !fupanClsCache.cls || now - fupanClsCache.loadedAt >= getFupanClsTtlMs();
+  const missingCls =
+    !fupanClsCache.cls?.session_summaries || !Array.isArray(fupanClsCache.cls?.watch_telegraph);
+  const stale = !fupanClsCache.cls || missingCls || now - fupanClsCache.loadedAt >= getFupanClsTtlMs();
   let clsPack;
-  if (force || !fupanClsCache.cls) {
+  if (force || !fupanClsCache.cls || missingCls) {
     clsPack = await refreshFupanCls();
   } else {
     clsPack = { cls: fupanClsCache.cls, abnormalLive: fupanClsCache.abnormalLive };
@@ -1423,13 +1428,43 @@ app.get('/api/cls', async (req, res) => {
   });
 });
 
-// 板块下钻 / 分时线 / 涨停原因 轻量 LRU 缓存
+// 板块下钻 / 分时线 / 涨停原因 / 财联社盘评文章 轻量 LRU 缓存
 const plateDrillCache = new Map();
 const PLATE_DRILL_CACHE_MAX = 40;
 const stockTlineCache = new Map();
 const STOCK_TLINE_CACHE_MAX = 80;
 const upReasonCache = new Map();
 const UP_REASON_CACHE_MAX = 200;
+const clsArticleCache = new Map();
+const CLS_ARTICLE_CACHE_MAX = 20;
+
+app.get('/api/cls/article/:id', async (req, res) => {
+  const articleId = String(req.params.id || '').trim();
+  if (!/^\d{4,12}$/.test(articleId)) {
+    return res.status(400).json({ error: '文章编号格式无效' });
+  }
+  const now = Date.now();
+  const ttl = isCnTradingSession() ? 5 * 60 * 1000 : 30 * 60 * 1000;
+  const cached = clsArticleCache.get(articleId);
+  if (cached && now - cached.loadedAt < ttl) {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.json(cached.payload);
+  }
+  try {
+    const payload = await fetchClsArticleDetail(articleId);
+    if (clsArticleCache.size >= CLS_ARTICLE_CACHE_MAX) {
+      clsArticleCache.delete(clsArticleCache.keys().next().value);
+    }
+    if (payload.available) {
+      clsArticleCache.set(articleId, { loadedAt: now, payload });
+    }
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.json(payload);
+  } catch (err) {
+    console.warn(`获取财联社盘评文章 ${articleId} 失败:`, err?.message || err);
+    return res.status(502).json({ error: '盘评全文加载失败' });
+  }
+});
 
 app.get('/api/cls/plate/:code', async (req, res) => {
   const plateCode = String(req.params.code || '').trim();
@@ -1632,7 +1667,10 @@ app.get('/api/fupanla', async (req, res) => {
   const clsTtl = getFupanClsTtlMs();
   const coreStale = !fupanlaCache.data || now - fupanlaCache.loadedAt >= coreTtl;
   const missingClsFields =
-    !fupanClsCache.cls?.indices?.length || !fupanClsCache.cls?.emotion?.limit_board;
+    !fupanClsCache.cls?.indices?.length ||
+    !fupanClsCache.cls?.emotion?.limit_board ||
+    !fupanClsCache.cls?.session_summaries ||
+    !Array.isArray(fupanClsCache.cls?.watch_telegraph);
   const clsStale =
     !fupanClsCache.cls || missingClsFields || now - fupanClsCache.loadedAt >= clsTtl;
 
@@ -1682,7 +1720,7 @@ app.get('/api/fupanla', async (req, res) => {
 
   const etag = `"fp-${crypto
     .createHash('sha1')
-    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v4`)
+    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v5`)
     .digest('hex')
     .slice(0, 14)}"`;
   res.setHeader('ETag', etag);

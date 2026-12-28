@@ -94,16 +94,85 @@ function fmtEpochTimeHHMM(sec) {
   });
 }
 
-function normalizeRolls(rolls) {
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_m, n) => {
+      const code = Number(n);
+      return Number.isFinite(code) ? String.fromCharCode(code) : '';
+    });
+}
+
+function stripHtml(raw) {
+  return decodeHtmlEntities(
+    String(raw || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+  )
+    .replace(/\r/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function getCnNowInfo() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(now);
+  const m = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const hour = Number(m.hour) === 24 ? 0 : Number(m.hour);
+  const minute = Number(m.minute);
+  return {
+    dateStr: `${m.year}-${m.month}-${m.day}`,
+    mmdd: `${m.month}-${m.day}`,
+    hhmm: hour * 100 + minute,
+    isWeekend: m.weekday === 'Sat' || m.weekday === 'Sun',
+  };
+}
+
+function fmtEpochDateCn(sec) {
+  const ts = Number(sec);
+  if (!Number.isFinite(ts) || ts <= 0) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date(ts * 1000));
+}
+
+function classifyWatchType(title, content) {
+  const t = `${title || ''} ${content || ''}`;
+  if (/午评|午报|午间收盘|午间涨停分析|早盘盘面回顾/.test(title || '')) return 'midday';
+  if (/收评|收盘总结|收盘涨停分析|全天成交|连板股分析|【收评】/.test(title || '')) return 'close';
+  if (/\d+点(半)?快评|市场主线：|盘中快评|盘面回顾/.test(title || '')) return 'comment';
+  if (/成交额突破|开盘半小时|预计全天成交|两市缩量|两市放量/.test(t)) return 'turnover';
+  if (/主力资金监控|净流入超|净流出超|净买入超|净卖出超/.test(title || '')) return 'fund';
+  if (/涨停分析|连板|涨停|跌停|炸板|封板率/.test(title || '')) return 'limit';
+  return '';
+}
+
+function normalizeRolls(rolls, extraCategory = '') {
   const out = [];
   for (const r of rolls || []) {
     if (!r || typeof r !== 'object' || r.is_ad) continue;
-    let title = String(r.title || '').trim();
-    const content = String(r.content || r.brief || '').trim();
-    const brief = String(r.brief || '').trim();
-    if (!title && !content) continue;
-    if (!title && content) {
-      title = content.split('】')[0].replace(/^【/, '').trim().slice(0, 80);
+    let title = stripHtml(r.title || '');
+    const contentClean = stripHtml(r.content || r.brief || '');
+    const briefClean = stripHtml(r.brief || '');
+    if (!title && !contentClean) continue;
+    if (!title && contentClean) {
+      title = contentClean.split('】')[0].replace(/^【/, '').trim().slice(0, 80);
     }
     const level = String(r.level || 'C').trim().toUpperCase();
     const ctime = parseNum(r.ctime, 0);
@@ -123,15 +192,26 @@ function normalizeRolls(rolls) {
           name: String(s.name || s.Name || ''),
         };
       });
+    const watchType = extraCategory === 'watch' ? classifyWatchType(title, contentClean) : classifyWatchType(title, '');
+    const isLongRecap = watchType === 'midday' || watchType === 'close' || watchType === 'comment';
+    const baseText = briefClean || contentClean;
+    const isRed = level === 'A' || level === 'B';
+    const cats = [];
+    if (extraCategory) cats.push(extraCategory);
+    if (isRed && !cats.includes('red')) cats.push('red');
     out.push({
       id: r.id || `${ctime}-${title.slice(0, 12)}`,
       title,
-      brief: (brief || content).slice(0, 180),
+      brief: (isLongRecap ? contentClean : baseText).slice(0, isLongRecap ? 650 : 220),
       time_sec: ctime,
+      date_label: fmtEpochDateCn(ctime),
       time_label: fmtEpochTimeHHMM(ctime),
       level,
-      is_red: level === 'A' || level === 'B',
+      is_red: isRed,
       is_top: Boolean(r.is_top),
+      is_watch: extraCategory === 'watch',
+      watch_type: watchType,
+      categories: cats,
       reading_num: parseNum(r.reading_num, 0),
       plates,
       stocks,
@@ -140,17 +220,25 @@ function normalizeRolls(rolls) {
   return out;
 }
 
-function mergeTelegraphs(allRolls, redRolls) {
-  const seen = new Set();
-  const merged = [];
-  for (const item of [...(redRolls || []), ...(allRolls || [])]) {
-    const key = item.id || `${item.time_sec}|${item.title}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    merged.push(item);
+function mergeTelegraphs(allRolls, redRolls, watchRolls = []) {
+  const byKey = new Map();
+  for (const item of [...(watchRolls || []), ...(redRolls || []), ...(allRolls || [])]) {
+    const key = String(item.id || `${item.time_sec}|${item.title}`);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { ...item, categories: [...(item.categories || [])] });
+    } else {
+      existing.is_red = existing.is_red || item.is_red;
+      existing.is_watch = existing.is_watch || item.is_watch;
+      if (!existing.watch_type && item.watch_type) existing.watch_type = item.watch_type;
+      if ((item.brief || '').length > (existing.brief || '').length) existing.brief = item.brief;
+      const mergedCats = new Set([...(existing.categories || []), ...(item.categories || [])]);
+      existing.categories = [...mergedCats];
+    }
   }
+  const merged = [...byKey.values()];
   merged.sort((a, b) => (b.time_sec || 0) - (a.time_sec || 0));
-  return merged.slice(0, 45);
+  return merged.slice(0, 85);
 }
 
 async function fetchClsTelegraph(category = '', rn = 25) {
@@ -170,7 +258,7 @@ async function fetchClsTelegraph(category = '', rn = 25) {
     Referer: 'https://www.cls.cn/telegraph',
   });
   if (json.errno !== 0 && json.errno !== 200 && json.errno !== undefined) return [];
-  return normalizeRolls(json.data?.roll_data || []);
+  return normalizeRolls(json.data?.roll_data || [], category);
 }
 
 async function fetchClsFundHeat(days = 1, rever = 0, num = 8) {
@@ -559,6 +647,227 @@ async function fetchStockIntraday(rawCode, days = 1) {
   };
 }
 
+function parseCommentaryArticleId(jumpUrl) {
+  const m = String(jumpUrl || '').match(/article_id=(\d+)/);
+  return m ? m[1] : '';
+}
+
+function detectCommentaryType(title) {
+  const t = String(title || '');
+  if (/午报|午评|早盘/.test(t)) return '午评';
+  if (/收评|收盘|全天/.test(t)) return '收评';
+  return '盘评';
+}
+
+async function fetchClsArticleDetail(articleId) {
+  const cleanId = String(articleId || '').trim();
+  if (!/^\d{4,12}$/.test(cleanId)) {
+    return { available: false, id: cleanId, title: '', paragraphs: [] };
+  }
+  const sourceUrl = `https://www.cls.cn/detail/${cleanId}`;
+  const res = await fetch(sourceUrl, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      Referer: 'https://www.cls.cn/telegraph',
+    },
+    signal: AbortSignal.timeout(7500),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const html = await res.text();
+  const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!match) return { available: false, id: cleanId, title: '', paragraphs: [], source_url: sourceUrl };
+
+  const nd = JSON.parse(match[1]);
+  const dd = nd?.props?.pageProps?.articleDetail || {};
+  const title = stripHtml(dd.title || '');
+  const brief = stripHtml(dd.brief || '');
+  const ctime = parseNum(dd.ctime, 0);
+  const rawText = stripHtml(dd.content || '');
+  const paragraphs = rawText
+    .split('\n')
+    .map((line) => line.replace(/^\s+|\s+$/g, ''))
+    .filter((line) => line.length >= 2)
+    .filter((line) => !/^(免责声明|本文由财联社|财联社声明|（完）)/.test(line))
+    .slice(0, 60);
+
+  return {
+    available: Boolean(title || paragraphs.length),
+    id: cleanId,
+    title,
+    brief,
+    type: detectCommentaryType(title),
+    date_label: fmtEpochDateCn(ctime),
+    time_label: fmtEpochTimeHHMM(ctime),
+    paragraphs,
+    source_url: sourceUrl,
+  };
+}
+
+function buildSynthesizedBullets({ indices, emotion, limitPerf, mainline, fundHeat, sessionLabel }) {
+  const bullets = [];
+  // 1. 指数表现
+  const keyIdx = ['sh000001', 'sz399001', 'sz399006', 'sh000688']
+    .map((code) => (indices || []).find((x) => x.code === code))
+    .filter(Boolean);
+  if (keyIdx.length) {
+    const idxText = keyIdx.map((x) => `${x.name.replace(/指数$/, '')} ${x.change_str}`).join('，');
+    const breath = emotion && (emotion.up_count || emotion.down_count)
+      ? `；全市场 ${emotion.up_count} 涨 / ${emotion.down_count} 跌`
+      : '';
+    bullets.push({ label: '指数与宽度', text: `${idxText}${breath}。` });
+  }
+
+  // 2. 量能与短线情绪
+  if (emotion) {
+    const eParts = [];
+    if (emotion.turnover_str) {
+      eParts.push(`两市成交 ${emotion.turnover_str}${emotion.turnover_change_str ? `（较昨日${emotion.turnover_change_str}）` : ''}`);
+    }
+    if (emotion.preview_energy_str) {
+      eParts.push(`预估全天 ${emotion.preview_energy_str}`);
+    }
+    if (emotion.limit_up_count || emotion.limit_down_count) {
+      eParts.push(`涨停 ${emotion.limit_up_count} / 跌停 ${emotion.limit_down_count}`);
+    }
+    if (emotion.up_ratio_str) {
+      eParts.push(`封板率 ${emotion.up_ratio_str}`);
+    }
+    if (limitPerf?.continuous_limit_rate) {
+      eParts.push(`连板晋级率 ${limitPerf.continuous_limit_rate}`);
+    }
+    if (eParts.length) {
+      bullets.push({ label: '量能与情绪', text: `${eParts.join('，')}。` });
+    }
+  }
+
+  // 3. 主线与资金流向
+  const hotThemes = [
+    ...(mainline?.chances || []).map((c) => c.title),
+    ...(mainline?.winds || []).map((w) => w.title),
+  ]
+    .filter(Boolean)
+    .slice(0, 3);
+  const inTop = (fundHeat?.d1?.inflow || []).slice(0, 2).map((p) => `${p.plate_name}(${p.inflow_str})`);
+  const outTop = (fundHeat?.d1?.outflow || []).slice(0, 2).map((p) => `${p.plate_name}(${p.inflow_str})`);
+  const flowParts = [];
+  if (hotThemes.length) flowParts.push(`主线/风口：${hotThemes.join('、')}`);
+  if (inTop.length) flowParts.push(`主力净流入 ${inTop.join('、')}`);
+  if (outTop.length) flowParts.push(`净流出 ${outTop.join('、')}`);
+  if (flowParts.length) {
+    bullets.push({ label: '主线与资金', text: `${flowParts.join('；')}。` });
+  }
+
+  // 4. 客观节奏提示
+  if (emotion) {
+    const chgTxt = String(emotion.turnover_change_str || '');
+    const isShrink = chgTxt.includes('-') || chgTxt.includes('缩');
+    const ratioNum = parseNum(String(emotion.up_ratio_str || '').replace('%', ''), 0);
+    const total = (emotion.up_count || 0) + (emotion.down_count || 0);
+    const upShare = total > 0 ? (emotion.up_count / total) * 100 : 50;
+    let stance = '震荡分化，控制节奏去弱留强';
+    if (!isShrink && upShare >= 58 && ratioNum >= 72) stance = '放量普涨偏强，围绕主线核心低吸跟随';
+    else if (isShrink && upShare < 42) stance = '缩量偏弱轮动，严控追高与仓位回撤';
+    else if (isShrink && upShare >= 55) stance = '缩量修复轮动，注意持续性并逢高兑现';
+    else if (!isShrink && upShare < 45) stance = '放量分歧换手，聚焦抗跌高辨识度抱团';
+    bullets.push({ label: `${sessionLabel}节奏`, text: `${stance}（热度 ${emotion.market_degree || '--'}）。` });
+  }
+  return bullets;
+}
+
+function buildSessionSummaries({ commentaryTitle, commentaryArticleId, watchRolls, indices, emotion, limitPerf, mainline, fundHeat }) {
+  const cnNow = getCnNowInfo();
+  const safeWatch = Array.isArray(watchRolls) ? watchRolls : [];
+  // 优先匹配当日，如无当日条目（周末/盘前）则回退最新一批看盘条目
+  const todayWatch = safeWatch.filter((r) => r.date_label === cnNow.dateStr);
+  const pool = todayWatch.length ? todayWatch : safeWatch;
+  const activeDate = pool[0]?.date_label || cnNow.dateStr;
+
+  // 精选盘评时间轴：午评 / 收评 / 整点快评 / 市场主线 / 成交额节点 / 重点主力监控
+  const watchRecaps = pool
+    .filter((r) => ['midday', 'close', 'comment', 'turnover', 'fund'].includes(r.watch_type))
+    .slice(0, 12)
+    .map((r) => ({
+      id: r.id,
+      time_label: r.time_label,
+      date_label: r.date_label,
+      watch_type: r.watch_type,
+      level: r.level,
+      is_red: r.is_red,
+      title: r.title,
+      brief: r.brief,
+    }));
+
+  const findWatchBy = (type, kw) =>
+    pool.find((r) => r.watch_type === type && (!kw || kw.test(r.title))) || null;
+
+  const middayOfficial = findWatchBy('midday', /午评|午报|午间收盘/) || findWatchBy('midday');
+  const middayLimit = pool.find((r) => r.watch_type === 'midday' && /涨停分析/.test(r.title)) || null;
+  const closeOfficial = findWatchBy('close', /收评|收盘总结/) || findWatchBy('close');
+  const closeLimit = pool.find((r) => r.watch_type === 'close' && /涨停分析|连板/.test(r.title)) || null;
+
+  const middayBullets = buildSynthesizedBullets({ indices, emotion, limitPerf, mainline, fundHeat, sessionLabel: '午盘' });
+  const closeBullets = buildSynthesizedBullets({ indices, emotion, limitPerf, mainline, fundHeat, sessionLabel: '尾盘' });
+
+  const makeCopyText = (title, official, limitNote, bullets) => {
+    const lines = [`【${title} · ${activeDate}】`];
+    if (official?.brief) lines.push(`财联社要点：${official.brief}`);
+    if (limitNote?.brief) lines.push(`涨停统计：${limitNote.brief}`);
+    if (bullets.length) {
+      lines.push('量化数据汇总：');
+      bullets.forEach((b) => lines.push(`- ${b.label}：${b.text}`));
+    }
+    return lines.join('\n');
+  };
+
+  const isSameDayLive = activeDate === cnNow.dateStr;
+  const afterMidday = !isSameDayLive || cnNow.hhmm >= 1130;
+  const afterClose = !isSameDayLive || cnNow.hhmm >= 1500;
+
+  const middayCard = {
+    slot: 'midday',
+    title: '11:30 午盘速评',
+    date_label: middayOfficial?.date_label || activeDate,
+    time_label: middayOfficial?.time_label || '11:30',
+    status: middayOfficial ? 'official' : afterMidday ? 'synthesized' : 'pending',
+    source_label: middayOfficial ? '财联社看盘原文' : afterMidday ? '实时数据汇总' : '等待 11:30 午盘',
+    headline: middayOfficial?.title || (afterMidday ? '午盘数据自动速评（待财联社原文推送）' : '尚未到 11:30 午盘时间'),
+    summary: middayOfficial?.brief || '',
+    limit_note: middayLimit?.brief || '',
+    bullets: middayBullets,
+    article_id: detectCommentaryType(commentaryTitle) === '午评' ? commentaryArticleId : '',
+    copy_text: makeCopyText('11:30 午盘速评', middayOfficial, middayLimit, middayBullets),
+  };
+
+  const closeCard = {
+    slot: 'close',
+    title: '15:00 收盘总结',
+    date_label: closeOfficial?.date_label || activeDate,
+    time_label: closeOfficial?.time_label || '15:00',
+    status: closeOfficial ? 'official' : afterClose ? 'synthesized' : 'pending',
+    source_label: closeOfficial ? '财联社看盘原文' : afterClose ? '实时数据汇总' : '盘中待 15:00 收盘',
+    headline: closeOfficial?.title || (afterClose ? '收盘数据自动总结（待财联社原文推送）' : '交易时段中 · 暂展示实时数据预演'),
+    summary: closeOfficial?.brief || '',
+    limit_note: closeLimit?.brief || '',
+    bullets: closeBullets,
+    article_id: detectCommentaryType(commentaryTitle) === '收评' ? commentaryArticleId : '',
+    copy_text: makeCopyText('15:00 收盘总结', closeOfficial, closeLimit, closeBullets),
+  };
+
+  return {
+    date_label: activeDate,
+    official_commentary: commentaryTitle
+      ? {
+          title: commentaryTitle,
+          article_id: commentaryArticleId,
+          type: detectCommentaryType(commentaryTitle),
+        }
+      : null,
+    midday_card: middayCard,
+    close_card: closeCard,
+    watch_recaps: watchRecaps,
+  };
+}
+
 async function fetchClsRealtime() {
   const [
     emotionRes,
@@ -572,6 +881,7 @@ async function fetchClsRealtime() {
     in5Res,
     out5Res,
     redRes,
+    watchRes,
     allRes,
     usRes,
   ] = await Promise.allSettled([
@@ -586,6 +896,7 @@ async function fetchClsRealtime() {
     fetchClsFundHeat(5, 0, 8),
     fetchClsFundHeat(5, 1, 8),
     fetchClsTelegraph('red', 25),
+    fetchClsTelegraph('watch', 45),
     fetchClsTelegraph('', 25),
     fetchUsMarketQuotes(),
   ]);
@@ -618,8 +929,10 @@ async function fetchClsRealtime() {
       }
     : null;
 
-  const commentaryTitle =
-    commentRes.status === 'fulfilled' ? String(commentRes.value?.data?.article_title || '').trim() : '';
+  const commentData = commentRes.status === 'fulfilled' ? commentRes.value?.data || {} : {};
+  const commentaryTitle = String(commentData.article_title || '').trim();
+  const commentaryArticleId = parseCommentaryArticleId(commentData.jump || '');
+  const commentaryType = detectCommentaryType(commentaryTitle);
   const indices = indexRes.status === 'fulfilled' ? indexRes.value : [];
   const limitPerf = perfRes.status === 'fulfilled' ? perfRes.value : null;
 
@@ -639,10 +952,21 @@ async function fetchClsRealtime() {
     },
   };
 
-  const telegraph = mergeTelegraphs(
-    allRes.status === 'fulfilled' ? allRes.value : [],
-    redRes.status === 'fulfilled' ? redRes.value : []
-  );
+  const watchTelegraph = watchRes.status === 'fulfilled' ? watchRes.value : [];
+  const redTelegraph = redRes.status === 'fulfilled' ? redRes.value : [];
+  const allTelegraph = allRes.status === 'fulfilled' ? allRes.value : [];
+  const telegraph = mergeTelegraphs(allTelegraph, redTelegraph, watchTelegraph);
+
+  const sessionSummaries = buildSessionSummaries({
+    commentaryTitle,
+    commentaryArticleId,
+    watchRolls: watchTelegraph,
+    indices,
+    emotion,
+    limitPerf,
+    mainline: { chances: mlParsed.chances, winds: mlParsed.winds, styles: mlParsed.styles },
+    fundHeat,
+  });
 
   const usQuotes = usRes.status === 'fulfilled' ? usRes.value : [];
 
@@ -654,6 +978,7 @@ async function fetchClsRealtime() {
       mlParsed.winds.length ||
       fundHeat.d1.inflow.length ||
       telegraph.length ||
+      watchTelegraph.length ||
       usQuotes.length
   );
 
@@ -664,12 +989,16 @@ async function fetchClsRealtime() {
     indices,
     limit_perf: limitPerf,
     commentary: commentaryTitle,
+    commentary_article_id: commentaryArticleId,
+    commentary_type: commentaryType,
+    session_summaries: sessionSummaries,
     mainline: {
       chances: mlParsed.chances,
       winds: mlParsed.winds,
       styles: mlParsed.styles,
     },
     fund_heat: fundHeat,
+    watch_telegraph: watchTelegraph,
     telegraph,
     us_quotes: usQuotes,
   };
@@ -798,6 +1127,7 @@ async function fetchKplAbnormalLive() {
 
 export {
   fetchClsRealtime,
+  fetchClsArticleDetail,
   fetchKplAbnormalLive,
   fetchClsPlateDrill,
   fetchStockUpReasons,

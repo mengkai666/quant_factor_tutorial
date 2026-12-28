@@ -34,7 +34,7 @@ const state = {
   fupanHighlightMode: 'highlights', // 兼容内部调用
   fupanPoolMode: 'zb', // 'zb' | 'dt'
   clsFundDays: 'd1', // 'd1' | 'd5'
-  clsFeedFilter: 'all', // 'all' | 'red' | 'cls' | 'kpl'
+  clsFeedFilter: 'all', // 'all' | 'watch' | 'red' | 'cls' | 'kpl'
   clsFeedQuery: '',
   sectorRadar: null,
   sectorRadarLoading: false,
@@ -1799,19 +1799,52 @@ function renderFupanMarketHTML(fp) {
   return `${radioHtml}${promoteHtml}${themeGridHtml}${matrixHtml}${drawerHtml}${heightChartHtml}`;
 }
 
+const WATCH_TYPE_META = {
+  midday: { label: '午评', cls: 'badge-up', key: true },
+  close: { label: '收评', cls: 'badge-up', key: true },
+  comment: { label: '快评', cls: 'badge-accent', key: true },
+  turnover: { label: '量能', cls: 'badge-warn', key: false },
+  fund: { label: '主力监控', cls: 'badge-warn', key: false },
+  limit: { label: '涨停追踪', cls: 'badge-up', key: false },
+};
+
 function buildClsFeedItems(fp) {
   const clsRolls = Array.isArray(fp.cls?.telegraph) ? fp.cls.telegraph : [];
+  const watchRolls = Array.isArray(fp.cls?.watch_telegraph) ? fp.cls.watch_telegraph : [];
   const kplEvents = Array.isArray(fp.panmian_highlights) ? fp.panmian_highlights : [];
+  const clsMap = new Map();
+
+  [...watchRolls, ...clsRolls].forEach((r) => {
+    const key = String(r.id || `${r.time_sec}|${r.title}`);
+    const existing = clsMap.get(key);
+    if (!existing) {
+      clsMap.set(key, { ...r });
+    } else {
+      existing.is_red = existing.is_red || r.is_red;
+      existing.is_watch = existing.is_watch || r.is_watch;
+      if (!existing.watch_type && r.watch_type) existing.watch_type = r.watch_type;
+      if ((r.brief || '').length > (existing.brief || '').length) existing.brief = r.brief;
+    }
+  });
+
   const feed = [];
 
-  clsRolls.forEach((r) => {
+  clsMap.forEach((r) => {
+    const wtMeta = WATCH_TYPE_META[r.watch_type] || null;
+    const isWatch = Boolean(r.is_watch || (Array.isArray(r.categories) && r.categories.includes('watch')) || wtMeta);
+    const badge = wtMeta ? wtMeta.label : r.is_red ? '加红快讯' : isWatch ? '看盘' : '财联社';
+    const badgeCls = wtMeta ? wtMeta.cls : r.is_red ? 'badge-up' : isWatch ? 'badge-accent' : 'badge-neutral';
     feed.push({
+      id: r.id || '',
       origin: 'cls',
       is_red: Boolean(r.is_red),
+      is_watch: isWatch,
+      watch_type: r.watch_type || '',
+      is_key_recap: Boolean(wtMeta?.key),
       time_sec: Number(r.time_sec) || 0,
       time_label: r.time_label || fmtTime(r.time_sec),
-      badge: r.is_red ? '加红快讯' : '财联社',
-      badge_cls: r.is_red ? 'badge-up' : 'badge-accent',
+      badge,
+      badge_cls: badgeCls,
       title: r.title || '',
       body: r.brief || '',
       plates: (r.plates || []).map((p) => p.name).filter(Boolean),
@@ -1830,6 +1863,9 @@ function buildClsFeedItems(fp) {
     feed.push({
       origin: 'kpl',
       is_red: Number(ev.tag_type) === 2,
+      is_watch: false,
+      watch_type: '',
+      is_key_recap: false,
       time_sec: Number(ev.time_sec) || 0,
       time_label: ev.time_label || fmtTime(ev.time_sec),
       badge: ev.tag_name || '盘面异动',
@@ -1850,6 +1886,7 @@ function filterClsFeedItems(fp) {
   const q = String(state.clsFeedQuery || '').trim().toLowerCase();
   const all = buildClsFeedItems(fp);
   const filtered = all.filter((item) => {
+    if (filter === 'watch' && !item.is_watch) return false;
     if (filter === 'red' && !item.is_red) return false;
     if (filter === 'cls' && item.origin !== 'cls') return false;
     if (filter === 'kpl' && item.origin !== 'kpl') return false;
@@ -1881,15 +1918,16 @@ function renderClsFeedListHTML(fp, preFiltered = null) {
   }
 
   return filtered
-    .slice(0, 60)
+    .slice(0, 100)
     .map(
       (ev) => `
-    <div class="list-item ${ev.is_red && ev.origin === 'cls' ? 'cls-red-item' : ''}">
+    <div class="list-item ${ev.is_red && ev.origin === 'cls' ? 'cls-red-item' : ev.is_watch && ev.origin === 'cls' ? 'cls-watch-item' : ''}">
       <div class="item-top" style="flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="mono dim">${esc(ev.time_label || '--:--')}</span>
           <span class="badge ${ev.badge_cls}">${esc(ev.badge)}</span>
-          ${ev.title ? `<strong style="font-size:12.5px;${ev.is_red && ev.origin === 'cls' ? 'color:var(--up)' : ''}">${esc(ev.title)}</strong>` : ''}
+          ${ev.is_watch && ev.is_red && ev.watch_type ? `<span class="badge badge-up" style="font-size:9.5px">加红</span>` : ''}
+          ${ev.title ? `<strong style="font-size:12.5px;${(ev.is_red || ev.is_key_recap) && ev.origin === 'cls' ? 'color:var(--up)' : ''}">${esc(ev.title)}</strong>` : ''}
         </div>
         ${ev.plates.length && ev.origin === 'cls' ? `<div style="display:flex;gap:4px;flex-wrap:wrap">${ev.plates.slice(0, 2).map((pn) => `<span class="badge badge-neutral" style="font-size:10px">${esc(pn)}</span>`).join('')}</div>` : ''}
       </div>
@@ -2474,6 +2512,14 @@ function renderIntraday() {
     });
   });
 
+  shell.querySelectorAll('[data-open-cls-art]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-open-cls-art');
+      const title = btn.getAttribute('data-cls-art-title') || '财联社盘评全文';
+      if (id) openClsArticleModal(id, title);
+    });
+  });
+
   bindReasonDynamicEvents(shell);
 
   if (state.tab === 'intraday' && sub === 'sectors' && state.sectorRadar?.available) {
@@ -2481,28 +2527,200 @@ function renderIntraday() {
   }
 }
 
-// ---------- Tab 3: 电报（隔夜美股 + 财联社盘评 + 加红电报 × 开盘啦异动融合流） ----------
+// ---------- Tab 3: 电报（隔夜美股 + 每日午评/收评中枢 + 财联社看盘/加红电报 × 开盘啦异动） ----------
+async function copyPlainText(text, okMsg = '已复制摘要') {
+  const val = String(text || '').trim();
+  if (!val) return;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(val);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast(okMsg);
+  } catch {
+    showToast('复制失败，请手动选中复制', 2600);
+  }
+}
+
+function openWatchRecapModal(recap) {
+  if (!recap) return;
+  const modal = document.getElementById('plate-drill-modal');
+  const titleEl = document.getElementById('plate-modal-title');
+  const subEl = document.getElementById('plate-modal-sub');
+  const body = document.getElementById('plate-modal-body');
+  if (!modal || !body) return;
+  const wtMeta = WATCH_TYPE_META[recap.watch_type] || { label: '看盘', cls: 'badge-accent' };
+  if (titleEl) titleEl.textContent = recap.title || '看盘速评';
+  if (subEl) {
+    subEl.className = `badge ${wtMeta.cls}`;
+    subEl.textContent = `${wtMeta.label} · ${recap.date_label || ''} ${recap.time_label || ''}`.trim();
+  }
+  body.innerHTML = `
+    <div class="cls-article-body">
+      <p>${esc(recap.brief || recap.title || '暂无正文')}</p>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button type="button" class="btn btn-sm" id="watch-recap-copy-btn">复制要点</button>
+    </div>`;
+  document.getElementById('watch-recap-copy-btn')?.addEventListener('click', () => {
+    copyPlainText(`【${recap.time_label || ''} ${recap.title || ''}】\n${recap.brief || ''}`, '已复制看盘要点');
+  });
+  modal.classList.remove('hidden');
+}
+
+async function openClsArticleModal(articleId, fallbackTitle = '财联社盘评全文') {
+  const cleanId = String(articleId || '').trim();
+  if (!cleanId) return;
+  const modal = document.getElementById('plate-drill-modal');
+  const titleEl = document.getElementById('plate-modal-title');
+  const subEl = document.getElementById('plate-modal-sub');
+  const body = document.getElementById('plate-modal-body');
+  if (!modal || !body) return;
+
+  if (titleEl) titleEl.textContent = fallbackTitle;
+  if (subEl) {
+    subEl.className = 'badge badge-accent';
+    subEl.textContent = '财联社原文加载中...';
+  }
+  body.innerHTML = `<div class="loading-state" style="padding:28px 0"><div class="spinner"></div><p>正在抓取财联社午报/收评全文...</p></div>`;
+  modal.classList.remove('hidden');
+
+  try {
+    const res = await fetch(`/api/cls/article/${encodeURIComponent(cleanId)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.available || !Array.isArray(data.paragraphs) || !data.paragraphs.length) {
+      throw new Error('原文暂不可用');
+    }
+    if (titleEl) titleEl.textContent = data.title || fallbackTitle;
+    if (subEl) {
+      subEl.className = 'badge badge-up';
+      subEl.textContent = `${data.type || '盘评'} · ${data.date_label || ''} ${data.time_label || ''}`.trim();
+    }
+    const parasHtml = data.paragraphs
+      .map((p) => {
+        const isHeading = /^(一|二|三|四|五|六|七|八)、|【[^】]{2,18}】$/.test(p.trim());
+        return `<p class="${isHeading ? 'cls-art-heading' : ''}">${esc(p)}</p>`;
+      })
+      .join('');
+    body.innerHTML = `
+      <div class="cls-article-body">${parasHtml}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <a href="${esc(data.source_url || `https://www.cls.cn/detail/${cleanId}`)}" target="_blank" rel="noopener noreferrer" class="dim" style="font-size:11.5px;text-decoration:underline">打开财联社原网页 ↗</a>
+        <button type="button" class="btn btn-sm" id="cls-art-copy-btn">复制全文</button>
+      </div>`;
+    document.getElementById('cls-art-copy-btn')?.addEventListener('click', () => {
+      copyPlainText(`${data.title || ''}\n\n${data.paragraphs.join('\n')}`, '已复制盘评全文');
+    });
+  } catch (err) {
+    if (subEl) {
+      subEl.className = 'badge badge-neutral';
+      subEl.textContent = '抓取降级';
+    }
+    body.innerHTML = `
+      <div class="fp-empty-card">
+        <strong>暂时无法直接拉取该篇全文</strong>
+        <p class="dim" style="margin:6px 0">${esc(err?.message || '网络波动')}</p>
+        <a href="https://www.cls.cn/detail/${encodeURIComponent(cleanId)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">前往财联社查看原文 ↗</a>
+      </div>`;
+  }
+}
+
+function renderSessionSummaryCardHTML(card) {
+  if (!card) return '';
+  const statusCls = card.status === 'official' ? 'official' : card.status === 'synthesized' ? 'synthesized' : '';
+  const badgeCls = card.status === 'official' ? 'badge-up' : card.status === 'synthesized' ? 'badge-accent' : 'badge-neutral';
+  const bulletsHtml = (Array.isArray(card.bullets) ? card.bullets : [])
+    .map((b) => `<li><strong>${esc(b.label)}：</strong>${esc(b.text)}</li>`)
+    .join('');
+
+  return `
+    <div class="cls-summary-card ${statusCls}">
+      <div class="cls-summary-hdr">
+        <div class="cls-summary-title">
+          <span>${esc(card.title)}</span>
+          <span class="mono dim" style="font-weight:400;font-size:11px">${esc(card.time_label || '')}</span>
+        </div>
+        <span class="badge ${badgeCls}" style="font-size:10px">${esc(card.source_label || '')}</span>
+      </div>
+      <div class="cls-summary-headline">${esc(card.headline || '')}</div>
+      ${card.summary ? `<div class="cls-summary-official">${esc(card.summary)}</div>` : ''}
+      ${card.limit_note ? `<div class="cls-summary-limit">${esc(card.limit_note)}</div>` : ''}
+      ${bulletsHtml ? `<ul class="cls-summary-bullets">${bulletsHtml}</ul>` : ''}
+      <div class="cls-summary-foot">
+        ${card.article_id ? `<button type="button" class="btn btn-sm" data-open-cls-art="${esc(card.article_id)}" data-cls-art-title="${esc(card.headline || card.title)}">阅读全文 →</button>` : ''}
+        <button type="button" class="btn btn-sm" data-copy-summary="${esc(card.slot)}">复制摘要</button>
+      </div>
+    </div>`;
+}
+
+function renderSessionSummariesHTML(cls) {
+  const ss = cls?.session_summaries;
+  const official = ss?.official_commentary || (cls?.commentary ? { title: cls.commentary, article_id: cls.commentary_article_id || '', type: cls.commentary_type || '盘评' } : null);
+  const recaps = Array.isArray(ss?.watch_recaps) ? ss.watch_recaps : [];
+
+  const barHtml = official?.title
+    ? `<div class="cls-commentary-bar" style="margin-bottom:0">
+        <span class="badge badge-up" style="flex-shrink:0">财联社${esc(official.type || '盘评')}</span>
+        <span class="cls-c-txt">${esc(official.title)}</span>
+        ${official.article_id ? `<button type="button" class="btn btn-sm" style="flex-shrink:0" data-open-cls-art="${esc(official.article_id)}" data-cls-art-title="${esc(official.title)}">全文 →</button>` : ''}
+      </div>`
+    : '';
+
+  const cardsHtml = ss?.midday_card || ss?.close_card
+    ? `<div class="cls-summary-grid">
+        ${renderSessionSummaryCardHTML(ss.midday_card)}
+        ${renderSessionSummaryCardHTML(ss.close_card)}
+      </div>`
+    : '';
+
+  const timelineHtml = recaps.length
+    ? `<div class="cls-recap-timeline" aria-label="盘中看盘快评时间轴">
+        ${recaps
+          .map((r, idx) => {
+            const wtMeta = WATCH_TYPE_META[r.watch_type] || { label: '看盘', cls: 'badge-accent', key: false };
+            return `<button type="button" class="cls-recap-chip ${wtMeta.key ? 'is-key' : ''}" data-watch-recap-idx="${idx}" title="${esc(r.title)}">
+              <div class="cls-recap-chip-top">
+                <span class="mono dim">${esc(r.time_label || '--:--')}</span>
+                <span class="badge ${wtMeta.cls}" style="font-size:9.5px;padding:1px 5px">${esc(wtMeta.label)}</span>
+              </div>
+              <div class="cls-recap-chip-txt">${esc(r.title)}</div>
+            </button>`;
+          })
+          .join('')}
+      </div>`
+    : '';
+
+  if (!barHtml && !cardsHtml && !timelineHtml) return '';
+  return `<div class="cls-session-hub">${barHtml}${cardsHtml}${timelineHtml}</div>`;
+}
+
 function renderNews() {
   const el = document.getElementById('tab-news');
   if (!el) return;
   const fp = getActiveFupanla();
   const filter = state.clsFeedFilter || 'all';
+  const allItems = buildClsFeedItems(fp);
+  const watchCount = allItems.filter((x) => x.is_watch).length;
   const { total, filtered } = filterClsFeedItems(fp);
-  const clsCommentary = String(fp.cls?.commentary || '').trim();
+  const recaps = Array.isArray(fp.cls?.session_summaries?.watch_recaps) ? fp.cls.session_summaries.watch_recaps : [];
 
   el.innerHTML = `
     ${renderUsQuotesStripHTML(fp.cls?.us_quotes, true)}
-    ${clsCommentary
-      ? `<div class="cls-commentary-bar">
-          <span class="badge badge-accent" style="flex-shrink:0">财联社盘评</span>
-          <span class="cls-c-txt">${esc(clsCommentary)}</span>
-        </div>`
-      : ''}
+    ${renderSessionSummariesHTML(fp.cls)}
     <div class="panel">
       <div class="panel-header" style="flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="panel-title">财联社电报 × 开盘啦异动 融合直播流</div>
-          <span class="badge badge-up">加红催化 + 个股反查</span>
+          <div class="panel-title">财联社电报（含看盘）× 开盘啦异动</div>
+          <span class="badge badge-up">午评 / 收评 / 加红</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="panel-sub mono" id="cls-feed-count">${formatClsFeedCountText(total, filtered.length)}</span>
@@ -2513,6 +2731,7 @@ function renderNews() {
         <div style="display:flex;gap:5px;flex-wrap:wrap">
           ${[
             ['all', '全部'],
+            ['watch', watchCount > 0 ? `看盘 ${watchCount}` : '看盘'],
             ['red', '仅加红'],
             ['cls', '财联社快讯'],
             ['kpl', '盘面异动'],
@@ -2523,11 +2742,34 @@ function renderNews() {
             )
             .join('')}
         </div>
-        <input id="cls-feed-search" class="input cls-search-input" type="search" value="${esc(state.clsFeedQuery || '')}" placeholder="搜个股/板块/关键词反查催化..." />
+        <input id="cls-feed-search" class="input cls-search-input" type="search" value="${esc(state.clsFeedQuery || '')}" placeholder="搜个股/板块/午评/快评反查..." />
       </div>
       <div id="cls-feed-list">${renderClsFeedListHTML(fp, filtered)}</div>
     </div>
   `;
+
+  el.querySelectorAll('[data-open-cls-art]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-open-cls-art');
+      const title = btn.getAttribute('data-cls-art-title') || '财联社盘评全文';
+      if (id) openClsArticleModal(id, title);
+    });
+  });
+
+  el.querySelectorAll('[data-copy-summary]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slot = btn.getAttribute('data-copy-summary');
+      const card = slot === 'midday' ? fp.cls?.session_summaries?.midday_card : fp.cls?.session_summaries?.close_card;
+      if (card?.copy_text) copyPlainText(card.copy_text, `已复制${card.title}`);
+    });
+  });
+
+  el.querySelectorAll('[data-watch-recap-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-watch-recap-idx'));
+      if (Number.isFinite(idx) && recaps[idx]) openWatchRecapModal(recaps[idx]);
+    });
+  });
 
   document.getElementById('news-refresh-btn')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
@@ -2535,7 +2777,7 @@ function renderNews() {
     try {
       await fetchFupanla(true);
       renderNews();
-      showToast('已刷新最新电报快讯');
+      showToast('已刷新最新看盘与电报快讯');
     } catch {
       showToast('电报刷新失败，请稍后重试', 3000);
     } finally {

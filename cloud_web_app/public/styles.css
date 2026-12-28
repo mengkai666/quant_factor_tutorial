@@ -1754,6 +1754,185 @@ table.data-table td.lhb-sort-col-active {
   max-width: 280px;
 }
 
+/* ---------- 电报 · 看盘分类 & 每日午评/收评中枢 ---------- */
+.cls-watch-item {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
+.cls-session-hub {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cls-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 780px) {
+  .cls-summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cls-summary-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cls-summary-card.official {
+  border-top: 2px solid var(--up);
+}
+
+.cls-summary-card.synthesized {
+  border-top: 2px solid var(--accent);
+}
+
+.cls-summary-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cls-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cls-summary-headline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.cls-summary-official {
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-elevated, var(--surface-alt, rgba(148, 163, 184, 0.08)));
+  border-radius: 6px;
+  padding: 7px 9px;
+  line-height: 1.5;
+}
+
+.cls-summary-limit {
+  font-size: 11.5px;
+  color: var(--up);
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.18);
+  border-radius: 6px;
+  padding: 5px 8px;
+  line-height: 1.45;
+}
+
+.cls-summary-bullets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cls-summary-bullets strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cls-summary-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.cls-recap-timeline {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.cls-recap-chip {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 220px;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cls-recap-chip:hover {
+  border-color: var(--accent);
+}
+
+.cls-recap-chip.is-key {
+  border-left: 3px solid var(--up);
+}
+
+.cls-recap-chip-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+}
+
+.cls-recap-chip-txt {
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cls-article-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text);
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cls-article-body p {
+  margin: 0;
+}
+
+.cls-article-body p.cls-art-heading {
+  font-weight: 700;
+  color: var(--up);
+  margin-top: 4px;
+}
+
 /* ---------- 六大指数条 + 连板晋级率 + 板块下钻 ---------- */
 .cls-index-strip {
   display: grid;
