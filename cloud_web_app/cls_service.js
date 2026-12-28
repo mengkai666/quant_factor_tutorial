@@ -153,13 +153,16 @@ function fmtEpochDateCn(sec) {
 }
 
 function classifyWatchType(title, content) {
-  const t = `${title || ''} ${content || ''}`;
-  if (/午评|午报|午间收盘|午间涨停分析|早盘盘面回顾/.test(title || '')) return 'midday';
-  if (/收评|收盘总结|收盘涨停分析|全天成交|连板股分析|【收评】/.test(title || '')) return 'close';
-  if (/\d+点(半)?快评|市场主线：|盘中快评|盘面回顾/.test(title || '')) return 'comment';
-  if (/成交额突破|开盘半小时|预计全天成交|两市缩量|两市放量/.test(t)) return 'turnover';
-  if (/主力资金监控|净流入超|净流出超|净买入超|净卖出超/.test(title || '')) return 'fund';
-  if (/涨停分析|连板|涨停|跌停|炸板|封板率/.test(title || '')) return 'limit';
+  const ttl = String(title || '').trim();
+  const full = `${ttl} ${content || ''}`;
+  // 先匹配盘中量能节点，防止「预计全天成交」被误判为收评
+  if (/成交额突破|开盘半小时|预计全天成交|预计两市全天成交|两市缩量|两市放量/.test(ttl)) return 'turnover';
+  if (/^【?(午评|午报|午间收盘|午间涨停分析)|午间涨停分析|早盘盘面回顾/.test(ttl)) return 'midday';
+  if (/^【?(收评|收盘|收盘总结|盘后)|收盘涨停分析|连板股分析|【收评】/.test(ttl) && !/预计|开盘|早盘|半日|午间/.test(ttl)) return 'close';
+  if (/\d+点(半)?快评|市场主线：|盘中快评|盘面回顾/.test(ttl)) return 'comment';
+  if (/主力资金监控|净流入超|净流出超|净买入超|净卖出超/.test(ttl)) return 'fund';
+  if (/涨停分析|连板|涨停|跌停|炸板|封板率/.test(ttl)) return 'limit';
+  if (/成交额突破|预计全天成交/.test(full)) return 'turnover';
   return '';
 }
 

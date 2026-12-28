@@ -1720,7 +1720,7 @@ app.get('/api/fupanla', async (req, res) => {
 
   const etag = `"fp-${crypto
     .createHash('sha1')
-    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v5`)
+    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v6`)
     .digest('hex')
     .slice(0, 14)}"`;
   res.setHeader('ETag', etag);
