@@ -2678,8 +2678,8 @@ async function loadAndRenderLhbTline(code, days = 1) {
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     grid: [
-      { left: 48, right: 14, top: 14, height: '60%' },
-      { left: 48, right: 14, top: '76%', height: '18%' },
+      { left: 50, right: 14, top: 12, bottom: 68 },
+      { left: 50, right: 14, top: '71%', bottom: 22 },
     ],
     xAxis: [
       { type: 'category', data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { show: false }, axisTick: { show: false } },

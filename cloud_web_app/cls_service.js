@@ -528,8 +528,16 @@ async function fetchStockIntraday(rawCode, days = 1) {
       const cumAmt = parseNum(parts[3], 0); // 元
       const vol = Math.max(0, cumVol - prevVol);
       prevVol = cumVol;
-      // 均价线 = 累计成交额 / (累计成交手 * 100)
-      const avPx = cumVol > 0 && cumAmt > 0 ? cumAmt / (cumVol * 100) : price;
+      // 自适应成交量单位：主板/创业板通常为「手(×100股)」，科创板等可能为「股(×1)」
+      let avPx = price;
+      if (cumVol > 0 && cumAmt > 0) {
+        const rawAvg = cumAmt / cumVol;
+        const lotFactor = price > 0 && rawAvg > price * 20 ? 100 : 1;
+        const candidate = rawAvg / lotFactor;
+        if (price <= 0 || (candidate > price * 0.5 && candidate < price * 2.0)) {
+          avPx = candidate;
+        }
+      }
       return {
         time,
         price: Number(price.toFixed(2)),
