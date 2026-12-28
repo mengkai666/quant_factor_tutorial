@@ -36,6 +36,13 @@ const state = {
   clsFundDays: 'd1', // 'd1' | 'd5'
   clsFeedFilter: 'all', // 'all' | 'watch' | 'red' | 'cls' | 'kpl'
   clsFeedQuery: '',
+  newsSub: 'live', // 'live' | 'review' | 'archive'
+  tgArchive: null,
+  tgArchiveLoading: false,
+  tgArchiveDate: 'all',
+  tgArchiveCat: 'all', // 'all' | 'commentary' | 'watch' | 'red' | 'images'
+  tgArchiveQuery: '',
+  tgCoreRoleFilter: 'all', // 'all' | 'high_leader' | 'cluster_core' | 'divergent' | 'fade_warn'
   sectorRadar: null,
   sectorRadarLoading: false,
   sectorRankMode: 'fused', // 'fused' | 'kpl' | 'concept' | 'industry'
@@ -1824,6 +1831,9 @@ function buildClsFeedItems(fp) {
       existing.is_watch = existing.is_watch || r.is_watch;
       if (!existing.watch_type && r.watch_type) existing.watch_type = r.watch_type;
       if ((r.brief || '').length > (existing.brief || '').length) existing.brief = r.brief;
+      if (Array.isArray(r.images) && r.images.length) {
+        existing.images = [...new Set([...(existing.images || []), ...r.images])].slice(0, 4);
+      }
     }
   });
 
@@ -1842,11 +1852,13 @@ function buildClsFeedItems(fp) {
       watch_type: r.watch_type || '',
       is_key_recap: Boolean(wtMeta?.key),
       time_sec: Number(r.time_sec) || 0,
+      date_label: r.date_label || '',
       time_label: r.time_label || fmtTime(r.time_sec),
       badge,
       badge_cls: badgeCls,
       title: r.title || '',
       body: r.brief || '',
+      images: Array.isArray(r.images) ? r.images : [],
       plates: (r.plates || []).map((p) => p.name).filter(Boolean),
       stocks: (r.stocks || []).map((s) => ({ name: s.name, code: s.symbol || s.code })),
     });
@@ -1867,11 +1879,13 @@ function buildClsFeedItems(fp) {
       watch_type: '',
       is_key_recap: false,
       time_sec: Number(ev.time_sec) || 0,
+      date_label: '',
       time_label: ev.time_label || fmtTime(ev.time_sec),
       badge: ev.tag_name || '盘面异动',
       badge_cls: Number(ev.tag_type) === 2 ? 'badge-warn' : 'badge-neutral',
       title: ev.plate_name || '',
       body: ev.detail || '',
+      images: [],
       plates: ev.plate_name ? [ev.plate_name] : [],
       stocks,
     });
@@ -1879,6 +1893,21 @@ function buildClsFeedItems(fp) {
 
   feed.sort((a, b) => (b.time_sec || 0) - (a.time_sec || 0));
   return feed;
+}
+
+function renderThumbsHTML(images, title = '') {
+  const arr = Array.isArray(images) ? images.filter(Boolean) : [];
+  if (!arr.length) return '';
+  return `<div class="tg-thumb-row">${arr
+    .slice(0, 4)
+    .map(
+      (url, i) => `
+      <button type="button" class="tg-thumb-btn" data-zoom-img="${esc(url)}" data-zoom-title="${esc(title || '看盘配图')}" title="点击查看高清原图">
+        <img src="${esc(url)}" alt="${esc(title || '看盘配图')}" loading="lazy" referrerpolicy="no-referrer" />
+        <span class="tg-thumb-badge">图${arr.length > 1 ? i + 1 : ''}</span>
+      </button>`
+    )
+    .join('')}</div>`;
 }
 
 function filterClsFeedItems(fp) {
@@ -1932,6 +1961,7 @@ function renderClsFeedListHTML(fp, preFiltered = null) {
         ${ev.plates.length && ev.origin === 'cls' ? `<div style="display:flex;gap:4px;flex-wrap:wrap">${ev.plates.slice(0, 2).map((pn) => `<span class="badge badge-neutral" style="font-size:10px">${esc(pn)}</span>`).join('')}</div>` : ''}
       </div>
       ${ev.body && ev.body !== ev.title ? `<div class="item-desc" style="margin-top:4px">${esc(ev.body)}</div>` : ''}
+      ${renderThumbsHTML(ev.images, ev.title)}
       ${
         ev.stocks.length
           ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
@@ -2553,6 +2583,42 @@ async function copyPlainText(text, okMsg = '已复制摘要') {
   }
 }
 
+function openImageLightboxModal(url, title = '财联社看盘原图') {
+  const cleanUrl = String(url || '').trim();
+  if (!cleanUrl) return;
+  const modal = document.getElementById('plate-drill-modal');
+  const titleEl = document.getElementById('plate-modal-title');
+  const subEl = document.getElementById('plate-modal-sub');
+  const body = document.getElementById('plate-modal-body');
+  if (!modal || !body) return;
+  if (titleEl) titleEl.textContent = title || '看盘配图';
+  if (subEl) {
+    subEl.className = 'badge badge-accent';
+    subEl.textContent = '高清原图（长图可上下滚动）';
+  }
+  body.innerHTML = `
+    <div class="tg-lightbox-wrap">
+      <img src="${esc(cleanUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" />
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="dim" style="font-size:11px">提示：当前已提取高清原图供浏览，云端暂未接入付费 OCR 视觉识别。</span>
+      <a href="${esc(cleanUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">新标签打开原图 ↗</a>
+    </div>`;
+  modal.classList.remove('hidden');
+}
+
+function bindImageZoomEvents(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-zoom-img]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const url = btn.getAttribute('data-zoom-img');
+      const title = btn.getAttribute('data-zoom-title') || '看盘配图';
+      if (url) openImageLightboxModal(url, title);
+    });
+  });
+}
+
 function openWatchRecapModal(recap) {
   if (!recap) return;
   const modal = document.getElementById('plate-drill-modal');
@@ -2569,6 +2635,7 @@ function openWatchRecapModal(recap) {
   body.innerHTML = `
     <div class="cls-article-body">
       <p>${esc(recap.brief || recap.title || '暂无正文')}</p>
+      ${renderThumbsHTML(recap.images, recap.title)}
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px">
       <button type="button" class="btn btn-sm" id="watch-recap-copy-btn">复制要点</button>
@@ -2576,6 +2643,7 @@ function openWatchRecapModal(recap) {
   document.getElementById('watch-recap-copy-btn')?.addEventListener('click', () => {
     copyPlainText(`【${recap.time_label || ''} ${recap.title || ''}】\n${recap.brief || ''}`, '已复制看盘要点');
   });
+  bindImageZoomEvents(body);
   modal.classList.remove('hidden');
 }
 
@@ -2706,108 +2774,766 @@ function renderSessionSummariesHTML(cls) {
   return `<div class="cls-session-hub">${barHtml}${cardsHtml}${timelineHtml}</div>`;
 }
 
-function renderNews() {
-  const el = document.getElementById('tab-news');
-  if (!el) return;
-  const fp = getActiveFupanla();
-  const filter = state.clsFeedFilter || 'all';
-  const allItems = buildClsFeedItems(fp);
-  const watchCount = allItems.filter((x) => x.is_watch).length;
-  const { total, filtered } = filterClsFeedItems(fp);
-  const recaps = Array.isArray(fp.cls?.session_summaries?.watch_recaps) ? fp.cls.session_summaries.watch_recaps : [];
+async function fetchTelegraphArchive(forceBackfill = false) {
+  if (state.tgArchiveLoading) return;
+  state.tgArchiveLoading = true;
+  try {
+    if (forceBackfill) {
+      const bfRes = await fetch('/api/telegraph/backfill', { method: 'POST' });
+      if (bfRes.status === 429) {
+        showToast('回溯冷却中，请 1 分钟后再试', 2600);
+      } else if (!bfRes.ok) {
+        throw new Error(`HTTP ${bfRes.status}`);
+      }
+    }
+    const res = await fetch('/api/telegraph/archive?date=all&cat=all&limit=500');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data?.ok) {
+      state.tgArchive = data;
+    }
+  } catch (err) {
+    console.warn('加载七日电报归档失败:', err?.message || err);
+    if (forceBackfill) showToast('回溯七日电报失败，请稍后重试', 3000);
+  } finally {
+    state.tgArchiveLoading = false;
+    if (state.tab === 'news' && state.newsSub !== 'live') {
+      renderNews();
+    }
+  }
+}
 
-  el.innerHTML = `
-    ${renderUsQuotesStripHTML(fp.cls?.us_quotes, true)}
-    ${renderSessionSummariesHTML(fp.cls)}
+function renderTgTrendChart() {
+  const dom = document.getElementById('chart-tg-trend');
+  if (!dom || typeof window.echarts === 'undefined') return;
+  const series = state.tgArchive?.analysis?.trend_series || [];
+  if (!series.length) return;
+
+  if (state.charts.tgTrend) {
+    try {
+      state.charts.tgTrend.dispose();
+    } catch {
+      // ignore
+    }
+  }
+  const chart = window.echarts.init(dom);
+  state.charts.tgTrend = chart;
+
+  const upColor = getCssVar('--up') || '#f43f5e';
+  const downColor = getCssVar('--down') || '#10b981';
+  const accentColor = getCssVar('--accent') || '#3b82f6';
+  const mutedColor = getCssVar('--text-muted') || '#a1a1aa';
+  const borderColor = getCssVar('--border') || 'rgba(148,163,184,0.22)';
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+      backgroundColor: getCssVar('--surface') || '#18181b',
+      borderColor,
+      textStyle: { color: getCssVar('--text') || '#f4f4f5', fontSize: 12 },
+    },
+    legend: {
+      top: 0,
+      textStyle: { color: mutedColor, fontSize: 11 },
+      data: ['成交额(万亿)', '情绪评分', '晋级率(%)'],
+    },
+    grid: { left: 42, right: 44, top: 32, bottom: 26 },
+    xAxis: {
+      type: 'category',
+      data: series.map((s) => s.short_date),
+      axisLabel: { color: mutedColor, fontSize: 11 },
+      axisLine: { lineStyle: { color: borderColor } },
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: '万亿',
+        nameTextStyle: { color: mutedColor, fontSize: 10 },
+        axisLabel: { color: mutedColor, fontSize: 10 },
+        splitLine: { lineStyle: { color: borderColor, type: 'dashed' } },
+      },
+      {
+        type: 'value',
+        min: 0,
+        max: 100,
+        name: '分/%',
+        nameTextStyle: { color: mutedColor, fontSize: 10 },
+        axisLabel: { color: mutedColor, fontSize: 10 },
+        splitLine: { show: false },
+      },
+    ],
+    series: [
+      {
+        name: '成交额(万亿)',
+        type: 'bar',
+        barMaxWidth: 28,
+        data: series.map((s) => s.turnover_wan_yi),
+        itemStyle: { color: 'rgba(148,163,184,0.38)', borderRadius: [4, 4, 0, 0] },
+      },
+      {
+        name: '情绪评分',
+        type: 'line',
+        yAxisIndex: 1,
+        smooth: true,
+        symbolSize: 7,
+        data: series.map((s) => s.sentiment_score),
+        lineStyle: { color: upColor, width: 2.2 },
+        itemStyle: { color: upColor },
+      },
+      {
+        name: '晋级率(%)',
+        type: 'line',
+        yAxisIndex: 1,
+        smooth: true,
+        symbolSize: 6,
+        data: series.map((s) => s.promote_rate),
+        lineStyle: { color: accentColor, width: 2, type: 'dashed' },
+        itemStyle: { color: downColor },
+      },
+    ],
+  });
+}
+
+function renderNewsReviewHTML() {
+  if (!state.tgArchive) {
+    return `<div class="loading-state" style="padding:36px 0"><div class="spinner"></div><p>正在汇总近 7 日看盘点评、核心抱团股与明日板块预判...</p></div>`;
+  }
+  const an = state.tgArchive.analysis || {};
+  const meta = state.tgArchive.meta || {};
+  const ij = an.independent_judgment || {};
+  const fc = an.tomorrow_forecast || {};
+  const trend = Array.isArray(an.trend_series) ? an.trend_series : [];
+  const themes = Array.isArray(an.theme_heat) ? an.theme_heat : [];
+  const coreAll = Array.isArray(an.core_stocks) ? an.core_stocks : [];
+  const roleFilter = state.tgCoreRoleFilter || 'all';
+  const coreFiltered = roleFilter === 'all' ? coreAll : coreAll.filter((s) => s.role === roleFilter);
+  const tps = Array.isArray(an.turning_points) ? an.turning_points : [];
+  const gallery = Array.isArray(an.image_gallery) ? an.image_gallery : [];
+  const days = Array.isArray(an.daily_reviews) ? an.daily_reviews : [];
+  const totalCached = Object.values(meta.day_counts || {}).reduce((s, x) => s + (x.total || 0), 0);
+
+  const stanceCls = ij.stance_level === 'bearish' ? 'bearish' : ij.stance_level === 'bullish' ? 'bullish' : '';
+  const roleMeta = {
+    high_leader: { label: '高标领涨', cls: 'badge-up' },
+    cluster_core: { label: '抱团核心', cls: 'badge-accent' },
+    divergent: { label: '分歧承接', cls: 'badge-warn' },
+    fade_warn: { label: '退潮警惕', cls: 'badge-down' },
+    focus: { label: '核心关注', cls: 'badge-neutral' },
+  };
+
+  return `
+    <div class="tg-stance-banner ${stanceCls}">
+      <div style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="badge ${ij.stance_level === 'bearish' ? 'badge-down' : ij.stance_level === 'bullish' ? 'badge-up' : 'badge-accent'}">量化独立研判</span>
+          <strong style="font-size:13.5px">${esc(ij.stance_title || '震荡观察')}</strong>
+        </div>
+        <div class="dim" style="font-size:11.5px">
+          最新周期：<strong class="mono">${esc(ij.latest_date || '--')}</strong> · ${esc(ij.latest_phase || '--')}（情绪分 <strong class="mono">${esc(ij.latest_score ?? '--')}</strong>）
+          · 已缓存近7日 <strong class="mono">${totalCached}</strong> 条（${esc(meta.coverage || '')}）
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm" id="tg-copy-review-btn">复制周度摘要</button>
+        <button type="button" class="btn btn-sm" id="tg-backfill-btn" ${state.tgArchiveLoading ? 'disabled' : ''}>${state.tgArchiveLoading ? '回溯中...' : '↻ 补齐7日'}</button>
+      </div>
+    </div>
+
+    <!-- 1. 明日板块预判（结合新闻 + 隔夜美股 + 资金 + 情绪周期） -->
     <div class="panel">
       <div class="panel-header" style="flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="panel-title">财联社电报（含看盘）× 开盘啦异动</div>
-          <span class="badge badge-up">午评 / 收评 / 加红</span>
+          <div class="panel-title">明日板块观察与预判（美股 × 新闻 × 舆情 × 资金）</div>
+          <span class="badge badge-warn">基于 ${esc(fc.base_date || '--')} 收盘与最新消息</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="panel-sub mono" id="cls-feed-count">${formatClsFeedCountText(total, filtered.length)}</span>
-          <button type="button" class="btn btn-sm" id="news-refresh-btn" title="刷新最新电报">↻</button>
+        <span class="panel-sub">${esc(fc.disclaimer || '')}</span>
+      </div>
+      ${fc.sentiment_guard ? `<div class="cls-summary-limit" style="margin-bottom:8px"><strong>仓位守卫：</strong>${esc(fc.sentiment_guard)}</div>` : ''}
+      ${
+        Array.isArray(fc.us_summary) && fc.us_summary.length
+          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:11px">
+              <span class="dim">美股映射锚点：</span>
+              ${fc.us_summary
+                .map(
+                  (u) =>
+                    `<span class="badge ${Number(u.chg_pct) >= 0 ? 'badge-up' : 'badge-down'}" style="font-size:10.5px">${esc(u.name)} ${esc(u.chg_str)}</span>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+      <div class="tg-forecast-grid">
+        <div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--up)">▲ 优先观察 / 催化博弈</div>
+          ${
+            fc.watch_long?.length
+              ? fc.watch_long
+                  .map(
+                    (c) => `
+                <div class="tg-fc-card ${c.bucket === 'bullish' ? 'bull' : 'cat'}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <strong style="font-size:13px">${esc(c.theme)}</strong>
+                      <span class="badge ${c.bucket === 'bullish' ? 'badge-up' : 'badge-accent'}" style="font-size:10px">${esc(c.signal)}</span>
+                      <span class="dim" style="font-size:10.5px">置信度:${esc(c.confidence)}</span>
+                    </div>
+                    <span class="mono up" style="font-size:11px;font-weight:700">得分 ${c.score >= 0 ? '+' : ''}${c.score}</span>
+                  </div>
+                  <ul class="tg-fc-reasons">${(c.reasons || []).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+                  <div class="dim" style="font-size:11px"><strong>确认条件：</strong>${esc(c.trigger)}</div>
+                  ${
+                    c.stocks?.length
+                      ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px">
+                          ${c.stocks
+                            .map((s) => `<button type="button" class="stock-pill" data-tg-stock-code="${esc(s.code)}" data-tg-stock-name="${esc(s.name)}">${esc(s.name)} <span class="dim">${esc(s.role_label)}</span></button>`)
+                            .join('')}
+                        </div>`
+                      : ''
+                  }
+                </div>`
+                  )
+                  .join('')
+              : `<div class="fp-empty-card">当前消息与美股组合下暂未出现高置信度偏多方向</div>`
+          }
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--down)">▼ 承压回避 / 退潮警惕</div>
+          ${
+            fc.watch_avoid?.length
+              ? fc.watch_avoid
+                  .map(
+                    (c) => `
+                <div class="tg-fc-card bear">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <strong style="font-size:13px">${esc(c.theme)}</strong>
+                      <span class="badge badge-down" style="font-size:10px">${esc(c.signal)}</span>
+                    </div>
+                    <span class="mono down" style="font-size:11px;font-weight:700">${c.score}</span>
+                  </div>
+                  <ul class="tg-fc-reasons">${(c.reasons || []).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+                  <div class="dim" style="font-size:11px">${esc(c.trigger)}</div>
+                </div>`
+                  )
+                  .join('')
+              : `<div class="fp-empty-card">暂无明显共振承压方向</div>`
+          }
         </div>
       </div>
+    </div>
+
+    <!-- 2. 财联社原文 vs 量化独立判断对照 -->
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div class="panel-title">看盘原文 vs 量化独立判断</div>
+        <span class="panel-sub">拒绝复读原文 · 基于跨日晋级率/量能/跌停斜率给出修正</span>
+      </div>
+      ${(ij.comparisons || [])
+        .map(
+          (cp) => `
+        <div class="tg-compare-item">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="badge ${cp.tag === 'bearish' ? 'badge-down' : cp.tag === 'bullish' ? 'badge-up' : 'badge-neutral'}">${esc(cp.dim)}</span>
+          </div>
+          <div class="tg-compare-off">${esc(cp.official)}</div>
+          <div class="tg-compare-jdg"><strong>独立判断：</strong>${esc(cp.judgment)}</div>
+        </div>`
+        )
+        .join('')}
+      <div class="tg-forecast-grid" style="margin-top:8px">
+        <div class="cls-summary-limit">
+          <strong>风险红线：</strong>
+          <ul class="tg-fc-reasons" style="color:inherit;margin-top:3px">${(ij.risk_flags || []).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+        </div>
+        <div class="cls-summary-official">
+          <strong>次日验证锚点：</strong>
+          <ul class="tg-fc-reasons" style="margin-top:3px">${(ij.next_anchors || []).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 近 5 日情绪与量能趋势图 -->
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div class="panel-title">近 5 日量能 × 情绪分 × 连板晋级率走势</div>
+        <span class="panel-sub">数据直接提取自每日看盘收评 / 连板股分析原文</span>
+      </div>
+      <div id="chart-tg-trend" class="chart-box" style="height:220px"></div>
+      <div class="table-wrap" style="margin-top:8px">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>交易日</th>
+              <th>阶段</th>
+              <th>情绪分</th>
+              <th>成交额</th>
+              <th>增减(亿)</th>
+              <th>涨停</th>
+              <th>连板</th>
+              <th>晋级率</th>
+              <th>封板率</th>
+              <th>跌停提示</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[...trend]
+              .reverse()
+              .map(
+                (r) => `
+              <tr>
+                <td class="mono">${esc(r.short_date)}</td>
+                <td><span class="badge ${r.sentiment_score < 42 ? 'badge-down' : r.sentiment_score >= 65 ? 'badge-up' : 'badge-neutral'}">${esc(r.phase)}</span></td>
+                <td class="mono ${r.sentiment_score >= 55 ? 'up' : 'down'}">${r.sentiment_score}</td>
+                <td class="mono">${r.turnover_wan_yi !== null ? `${r.turnover_wan_yi}万亿` : '--'}</td>
+                <td class="mono ${r.vol_delta_yi !== null ? (r.vol_delta_yi >= 0 ? 'up' : 'down') : ''}">${r.vol_delta_yi !== null ? `${r.vol_delta_yi >= 0 ? '+' : ''}${r.vol_delta_yi}` : '--'}</td>
+                <td class="mono">${r.zt_count ?? '--'}</td>
+                <td class="mono">${r.lb_count ?? '--'}</td>
+                <td class="mono ${r.promote_rate !== null && r.promote_rate < 20 ? 'down' : ''}">${r.promote_rate !== null ? `${r.promote_rate}%` : '--'}</td>
+                <td class="mono">${r.seal_rate !== null ? `${r.seal_rate}%` : '--'}</td>
+                <td class="mono ${r.dt_count_hint !== null && r.dt_count_hint >= 30 ? 'down' : ''}">${r.dt_count_hint ?? '--'}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. 7 日核心领涨股 / 阶段抱团股跟踪 -->
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div class="panel-title">7 日点评核心股 · 领涨 / 抱团 / 退潮跟踪</div>
+        <span class="panel-sub">点个股看分时与龙虎榜（共追踪 ${coreAll.length} 只）</span>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+        ${[
+          ['all', `全部 ${coreAll.length}`],
+          ['high_leader', '高标领涨'],
+          ['cluster_core', '抱团核心'],
+          ['divergent', '分歧承接'],
+          ['fade_warn', '退潮警惕'],
+        ]
+          .map(
+            ([k, label]) =>
+              `<button type="button" class="chip ${roleFilter === k ? 'active' : ''}" data-tg-role="${k}">${label}</button>`
+          )
+          .join('')}
+      </div>
+      ${
+        coreFiltered.length
+          ? `<div class="tg-stock-grid">
+              ${coreFiltered
+                .slice(0, 20)
+                .map((s) => {
+                  const rm = roleMeta[s.role] || roleMeta.focus;
+                  return `
+                  <button type="button" class="tg-stock-card ${esc(s.role)}" data-tg-stock-code="${esc(s.code)}" data-tg-stock-name="${esc(s.name)}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+                      <strong style="font-size:13px">${esc(s.name)}</strong>
+                      <span class="badge ${rm.cls}" style="font-size:9.5px">${esc(rm.label)}</span>
+                    </div>
+                    <div class="mono dim" style="font-size:10.5px">
+                      ${s.code ? esc(s.code) : '待补代码'} · ${s.day_count}天/${s.mentions}次
+                      ${s.latest_board ? `· <span class="${s.latest_board.includes('跌停') ? 'down' : 'up'}">${esc(s.latest_board)}</span>` : ''}
+                    </div>
+                    ${s.themes?.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap">${s.themes.map((t) => `<span class="badge badge-neutral" style="font-size:9.5px">${esc(t)}</span>`).join('')}</div>` : ''}
+                    <div class="dim" style="font-size:10.5px;line-height:1.35">${esc((s.last_context || '').slice(0, 48))}</div>
+                  </button>`;
+                })
+                .join('')}
+            </div>`
+          : `<div class="fp-empty-card">该分类下暂无匹配个股</div>`
+      }
+    </div>
+
+    <!-- 5. 7 日主线频次强弱 + 关键转折与规律沉淀 -->
+    <div class="tg-forecast-grid">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">7 日主线题材频次与持续性</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${themes
+            .map(
+              (t) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;border-bottom:1px solid var(--border-subtle);padding-bottom:5px">
+              <div style="display:flex;align-items:center;gap:6px">
+                <strong>${esc(t.name)}</strong>
+                <span class="badge ${t.status === '持续活跃' ? 'badge-up' : t.status === '退潮走弱' ? 'badge-down' : 'badge-warn'}" style="font-size:10px">${esc(t.status)}</span>
+              </div>
+              <span class="mono dim">活跃 ${t.hot_days}天 / 分歧 ${t.weak_days}天</span>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">一周关键转折点 & 学习沉淀</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
+          ${tps
+            .slice(0, 6)
+            .map(
+              (tp) => `
+            <div style="font-size:11.8px;display:flex;gap:6px;align-items:flex-start">
+              <span class="mono dim" style="flex-shrink:0">${esc(tp.date.slice(5))}</span>
+              <span class="badge ${tp.kind === 'risk' ? 'badge-down' : tp.kind === 'up' ? 'badge-up' : 'badge-warn'}" style="flex-shrink:0;font-size:10px">${esc(tp.label)}</span>
+            </div>`
+            )
+            .join('')}
+        </div>
+        <div class="cls-summary-official">
+          <strong>跨日学习规律：</strong>
+          <ul class="tg-fc-reasons" style="margin-top:3px">${(ij.learnings || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. 看盘原图图集（涨停长图 / 连板天梯 / 人气点评） -->
+    ${
+      gallery.length
+        ? `<div class="panel">
+            <div class="panel-header" style="flex-wrap:wrap">
+              <div class="panel-title">近 7 日看盘高清配图库（${gallery.length} 张）</div>
+              <span class="panel-sub">${esc(an.image_ocr_note || '')}</span>
+            </div>
+            <div class="tg-gallery-grid">
+              ${gallery
+                .map(
+                  (g) => `
+                <button type="button" class="tg-gallery-card" data-zoom-img="${esc(g.url)}" data-zoom-title="${esc(`${g.date} ${g.time_label} ${g.title}`)}">
+                  <img src="${esc(g.url)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" />
+                  <div class="tg-gallery-cap"><span class="mono dim">${esc(g.date.slice(5))}</span> ${esc(g.title)}</div>
+                </button>`
+                )
+                .join('')}
+            </div>
+          </div>`
+        : ''
+    }
+
+    <!-- 7. 每日点评原文归档展开抽屉 -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">每日看盘点评原始归档</div><span class="panel-sub">点击展开查看当日全部点评与配图</span></div>
+      ${days
+        .map(
+          (d, idx) => `
+        <details class="tg-day-card" ${idx === 0 ? 'open' : ''}>
+          <summary>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <strong class="mono">${esc(d.date)}</strong>
+              <span class="badge ${d.sentiment_score < 42 ? 'badge-down' : d.sentiment_score >= 65 ? 'badge-up' : 'badge-neutral'}">${esc(d.phase)} ${d.sentiment_score}</span>
+              <span class="dim" style="font-size:11.5px">${esc(d.headline || '')}</span>
+            </div>
+            <span class="mono dim" style="font-size:11px">点评 ${d.commentary_count} 条 · 图 ${d.images?.length || 0} 张</span>
+          </summary>
+          <div class="tg-day-body">
+            ${(d.source_items || [])
+              .map(
+                (it) => `
+              <div class="list-item cls-watch-item" style="padding:7px 9px">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
+                  <span class="mono dim" style="font-size:11px">${esc(it.time_label)}</span>
+                  <strong style="font-size:12px">${esc(it.title)}</strong>
+                </div>
+                <div class="item-desc" style="white-space:pre-line">${esc(it.brief)}</div>
+                ${renderThumbsHTML(it.images, `${d.date} ${it.title}`)}
+              </div>`
+              )
+              .join('')}
+          </div>
+        </details>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function renderNewsArchiveHTML() {
+  if (!state.tgArchive) {
+    return `<div class="loading-state" style="padding:36px 0"><div class="spinner"></div><p>正在读取近 7 日电报缓存...</p></div>`;
+  }
+  const meta = state.tgArchive.meta || {};
+  const dates = Array.isArray(meta.dates) ? meta.dates : [];
+  const allItems = Array.isArray(state.tgArchive.items) ? state.tgArchive.items : [];
+  const selDate = state.tgArchiveDate || 'all';
+  const selCat = state.tgArchiveCat || 'all';
+  const q = String(state.tgArchiveQuery || '').trim().toLowerCase();
+
+  const filtered = allItems.filter((it) => {
+    if (selDate !== 'all' && it.date_label !== selDate) return false;
+    const isComm =
+      ['midday', 'close', 'comment'].includes(it.watch_type) ||
+      /午评|午报|收评|盘评|快评|市场主线|涨停分析|连板股分析|人气板块及个股点评|今日投资舆情热点|美股盘前要闻/.test(it.title || '');
+    if (selCat === 'commentary' && !isComm) return false;
+    if (selCat === 'watch' && !it.is_watch) return false;
+    if (selCat === 'red' && !it.is_red) return false;
+    if (selCat === 'images' && !(Array.isArray(it.images) && it.images.length)) return false;
+    if (q) {
+      const hay = `${it.title || ''} ${it.brief || ''} ${(it.plates || []).map((p) => p.name).join(' ')} ${(it.stocks || []).map((s) => `${s.name} ${s.code}`).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const totalCount = Object.values(meta.day_counts || {}).reduce((s, x) => s + (x.total || 0), 0);
+
+  return `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">近 7 日电报持久化缓存库</div>
+          <span class="badge badge-accent">${totalCount} 条</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="panel-sub">${esc(meta.coverage || '')}</span>
+          <button type="button" class="btn btn-sm" id="tg-arch-backfill-btn" ${state.tgArchiveLoading ? 'disabled' : ''}>${state.tgArchiveLoading ? '回溯中...' : '↻ 补齐'}</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+        <button type="button" class="chip ${selDate === 'all' ? 'active' : ''}" data-arch-date="all">近7日全量</button>
+        ${dates
+          .map((d) => {
+            const dc = meta.day_counts?.[d] || {};
+            return `<button type="button" class="chip ${selDate === d ? 'active' : ''}" data-arch-date="${esc(d)}">${esc(d.slice(5))} <span class="mono muted">${dc.total || 0}</span></button>`;
+          })
+          .join('')}
+      </div>
+
       <div class="cls-filter-bar">
         <div style="display:flex;gap:5px;flex-wrap:wrap">
           ${[
             ['all', '全部'],
-            ['watch', watchCount > 0 ? `看盘 ${watchCount}` : '看盘'],
+            ['commentary', '点评总结'],
+            ['watch', '看盘'],
             ['red', '仅加红'],
-            ['cls', '财联社快讯'],
-            ['kpl', '盘面异动'],
+            ['images', '含图'],
           ]
             .map(
               ([k, label]) =>
-                `<button type="button" class="chip ${filter === k ? 'active' : ''}" data-news-filter="${k}">${label}</button>`
+                `<button type="button" class="chip ${selCat === k ? 'active' : ''}" data-arch-cat="${k}">${label}</button>`
             )
             .join('')}
         </div>
-        <input id="cls-feed-search" class="input cls-search-input" type="search" value="${esc(state.clsFeedQuery || '')}" placeholder="搜个股/板块/午评/快评反查..." />
+        <input id="tg-arch-search" class="input cls-search-input" type="search" value="${esc(state.tgArchiveQuery || '')}" placeholder="检索近7日关键词/个股/板块..." />
       </div>
-      <div id="cls-feed-list">${renderClsFeedListHTML(fp, filtered)}</div>
+
+      <div class="dim" style="font-size:11px;margin-bottom:8px">命中 <strong class="mono">${filtered.length}</strong> 条（最多展示前 150 条）</div>
+
+      <div>
+        ${
+          filtered.length
+            ? filtered
+                .slice(0, 150)
+                .map((it) => {
+                  const wtMeta = WATCH_TYPE_META[it.watch_type] || null;
+                  const badge = wtMeta ? wtMeta.label : it.is_red ? '加红' : it.is_watch ? '看盘' : '快讯';
+                  const badgeCls = wtMeta ? wtMeta.cls : it.is_red ? 'badge-up' : it.is_watch ? 'badge-accent' : 'badge-neutral';
+                  return `
+                  <div class="list-item ${it.is_red ? 'cls-red-item' : it.is_watch ? 'cls-watch-item' : ''}">
+                    <div class="item-top" style="flex-wrap:wrap">
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                        <span class="mono dim">${esc((it.date_label || '').slice(5))} ${esc(it.time_label || '')}</span>
+                        <span class="badge ${badgeCls}">${esc(badge)}</span>
+                        <strong style="font-size:12.5px;${it.is_red ? 'color:var(--up)' : ''}">${esc(it.title || '')}</strong>
+                      </div>
+                    </div>
+                    ${it.brief && it.brief !== it.title ? `<div class="item-desc" style="margin-top:4px;white-space:pre-line">${esc(it.brief)}</div>` : ''}
+                    ${renderThumbsHTML(it.images, `${it.date_label || ''} ${it.title || ''}`)}
+                  </div>`;
+                })
+                .join('')
+            : `<div class="fp-empty-card">未找到匹配的历史电报</div>`
+        }
+      </div>
     </div>
   `;
+}
 
-  el.querySelectorAll('[data-open-cls-art]').forEach((btn) => {
+function renderNews() {
+  const el = document.getElementById('tab-news');
+  if (!el) return;
+  const sub = state.newsSub || 'live';
+  const fp = getActiveFupanla();
+
+  if (sub !== 'live' && !state.tgArchive && !state.tgArchiveLoading) {
+    fetchTelegraphArchive(false);
+  }
+
+  const subtabsHtml = `
+    <div class="fp-subtabs tg-subtabs" role="tablist" aria-label="电报子视图">
+      <button type="button" class="fp-subtab ${sub === 'live' ? 'active' : ''}" data-news-sub="live">实时电报</button>
+      <button type="button" class="fp-subtab ${sub === 'review' ? 'active' : ''}" data-news-sub="review">研判与7日回顾</button>
+      <button type="button" class="fp-subtab ${sub === 'archive' ? 'active' : ''}" data-news-sub="archive">7日历史电报</button>
+    </div>`;
+
+  let bodyHtml = '';
+  if (sub === 'review') {
+    bodyHtml = renderNewsReviewHTML();
+  } else if (sub === 'archive') {
+    bodyHtml = renderNewsArchiveHTML();
+  } else {
+    const filter = state.clsFeedFilter || 'all';
+    const allItems = buildClsFeedItems(fp);
+    const watchCount = allItems.filter((x) => x.is_watch).length;
+    const { total, filtered } = filterClsFeedItems(fp);
+    bodyHtml = `
+      ${renderSessionSummariesHTML(fp.cls)}
+      <div class="panel">
+        <div class="panel-header" style="flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="panel-title">财联社电报（含看盘）× 开盘啦异动</div>
+            <span class="badge badge-up">午评 / 收评 / 加红 / 配图</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="panel-sub mono" id="cls-feed-count">${formatClsFeedCountText(total, filtered.length)}</span>
+            <button type="button" class="btn btn-sm" id="news-refresh-btn" title="刷新最新电报">↻</button>
+          </div>
+        </div>
+        <div class="cls-filter-bar">
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${[
+              ['all', '全部'],
+              ['watch', watchCount > 0 ? `看盘 ${watchCount}` : '看盘'],
+              ['red', '仅加红'],
+              ['cls', '财联社快讯'],
+              ['kpl', '盘面异动'],
+            ]
+              .map(
+                ([k, label]) =>
+                  `<button type="button" class="chip ${filter === k ? 'active' : ''}" data-news-filter="${k}">${label}</button>`
+              )
+              .join('')}
+          </div>
+          <input id="cls-feed-search" class="input cls-search-input" type="search" value="${esc(state.clsFeedQuery || '')}" placeholder="搜个股/板块/午评/快评反查..." />
+        </div>
+        <div id="cls-feed-list">${renderClsFeedListHTML(fp, filtered)}</div>
+      </div>`;
+  }
+
+  el.innerHTML = `
+    ${renderUsQuotesStripHTML(fp.cls?.us_quotes, true)}
+    ${subtabsHtml}
+    ${bodyHtml}
+  `;
+
+  el.querySelectorAll('[data-news-sub]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-open-cls-art');
-      const title = btn.getAttribute('data-cls-art-title') || '财联社盘评全文';
-      if (id) openClsArticleModal(id, title);
-    });
-  });
-
-  el.querySelectorAll('[data-copy-summary]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const slot = btn.getAttribute('data-copy-summary');
-      const card = slot === 'midday' ? fp.cls?.session_summaries?.midday_card : fp.cls?.session_summaries?.close_card;
-      if (card?.copy_text) copyPlainText(card.copy_text, `已复制${card.title}`);
-    });
-  });
-
-  el.querySelectorAll('[data-watch-recap-idx]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-watch-recap-idx'));
-      if (Number.isFinite(idx) && recaps[idx]) openWatchRecapModal(recaps[idx]);
-    });
-  });
-
-  document.getElementById('news-refresh-btn')?.addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    try {
-      await fetchFupanla(true);
+      state.newsSub = btn.getAttribute('data-news-sub') || 'live';
       renderNews();
-      showToast('已刷新最新看盘与电报快讯');
-    } catch {
-      showToast('电报刷新失败，请稍后重试', 3000);
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  el.querySelectorAll('[data-news-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.clsFeedFilter = btn.getAttribute('data-news-filter') || 'all';
-      renderNews();
     });
   });
 
-  document.getElementById('cls-feed-search')?.addEventListener('input', (e) => {
-    state.clsFeedQuery = e.target.value || '';
-    const res = filterClsFeedItems(fp);
-    const countEl = document.getElementById('cls-feed-count');
-    if (countEl) countEl.textContent = formatClsFeedCountText(res.total, res.filtered.length);
-    const listEl = document.getElementById('cls-feed-list');
-    if (listEl) {
-      listEl.innerHTML = renderClsFeedListHTML(fp, res.filtered);
-      bindReasonDynamicEvents(listEl);
-    }
-  });
+  bindImageZoomEvents(el);
 
-  bindReasonDynamicEvents(el);
+  if (sub === 'live') {
+    const recaps = Array.isArray(fp.cls?.session_summaries?.watch_recaps) ? fp.cls.session_summaries.watch_recaps : [];
+    el.querySelectorAll('[data-open-cls-art]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-open-cls-art');
+        const title = btn.getAttribute('data-cls-art-title') || '财联社盘评全文';
+        if (id) openClsArticleModal(id, title);
+      });
+    });
+    el.querySelectorAll('[data-copy-summary]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = btn.getAttribute('data-copy-summary');
+        const card = slot === 'midday' ? fp.cls?.session_summaries?.midday_card : fp.cls?.session_summaries?.close_card;
+        if (card?.copy_text) copyPlainText(card.copy_text, `已复制${card.title}`);
+      });
+    });
+    el.querySelectorAll('[data-watch-recap-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-watch-recap-idx'));
+        if (Number.isFinite(idx) && recaps[idx]) openWatchRecapModal(recaps[idx]);
+      });
+    });
+    document.getElementById('news-refresh-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        await fetchFupanla(true);
+        renderNews();
+        showToast('已刷新最新看盘与电报快讯');
+      } catch {
+        showToast('电报刷新失败，请稍后重试', 3000);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    el.querySelectorAll('[data-news-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.clsFeedFilter = btn.getAttribute('data-news-filter') || 'all';
+        renderNews();
+      });
+    });
+    document.getElementById('cls-feed-search')?.addEventListener('input', (e) => {
+      state.clsFeedQuery = e.target.value || '';
+      const res = filterClsFeedItems(fp);
+      const countEl = document.getElementById('cls-feed-count');
+      if (countEl) countEl.textContent = formatClsFeedCountText(res.total, res.filtered.length);
+      const listEl = document.getElementById('cls-feed-list');
+      if (listEl) {
+        listEl.innerHTML = renderClsFeedListHTML(fp, res.filtered);
+        bindReasonDynamicEvents(listEl);
+        bindImageZoomEvents(listEl);
+      }
+    });
+    bindReasonDynamicEvents(el);
+  } else if (sub === 'review') {
+    document.getElementById('tg-copy-review-btn')?.addEventListener('click', () => {
+      if (state.tgArchive?.analysis?.copy_text) {
+        copyPlainText(state.tgArchive.analysis.copy_text, '已复制周度研判与预判摘要');
+      }
+    });
+    document.getElementById('tg-backfill-btn')?.addEventListener('click', () => fetchTelegraphArchive(true));
+    el.querySelectorAll('[data-tg-role]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tgCoreRoleFilter = btn.getAttribute('data-tg-role') || 'all';
+        renderNews();
+      });
+    });
+    el.querySelectorAll('[data-tg-stock-code]').forEach((node) => {
+      node.addEventListener('click', () => {
+        const code = node.getAttribute('data-tg-stock-code') || '';
+        const name = node.getAttribute('data-tg-stock-name') || '';
+        if (code && /^\d{6}$/.test(code)) {
+          openLhbStockModal(code, '', 'tline1');
+        } else if (name) {
+          showToast(`「${name}」暂未匹配到 6 位代码，可在顶部搜索查看`, 2600);
+        }
+      });
+    });
+    setTimeout(() => renderTgTrendChart(), 40);
+  } else if (sub === 'archive') {
+    document.getElementById('tg-arch-backfill-btn')?.addEventListener('click', () => fetchTelegraphArchive(true));
+    el.querySelectorAll('[data-arch-date]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tgArchiveDate = btn.getAttribute('data-arch-date') || 'all';
+        renderNews();
+      });
+    });
+    el.querySelectorAll('[data-arch-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tgArchiveCat = btn.getAttribute('data-arch-cat') || 'all';
+        renderNews();
+      });
+    });
+    document.getElementById('tg-arch-search')?.addEventListener('input', (e) => {
+      state.tgArchiveQuery = e.target.value || '';
+      const curPos = e.target.selectionStart || 0;
+      renderNews();
+      const nextInput = document.getElementById('tg-arch-search');
+      if (nextInput) {
+        nextInput.focus();
+        try {
+          nextInput.setSelectionRange(curPos, curPos);
+        } catch {
+          // ignore
+        }
+      }
+    });
+  }
 }
 
 // ---------- Tab 2 子视图：情绪周期（从原「情绪账户」剥离） ----------

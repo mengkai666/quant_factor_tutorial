@@ -166,6 +166,31 @@ function classifyWatchType(title, content) {
   return '';
 }
 
+function extractRollImages(r) {
+  const candidates = [];
+  if (Array.isArray(r.images)) candidates.push(...r.images);
+  if (typeof r.img === 'string' && r.img.trim()) candidates.push(...r.img.split(','));
+  if (Array.isArray(r.imgs)) candidates.push(...r.imgs);
+  const contentHtml = String(r.content || '');
+  const htmlMatches = contentHtml.match(/<img[^>]+src=["']([^"']+)["']/gi) || [];
+  for (const m of htmlMatches) {
+    const srcM = m.match(/src=["']([^"']+)["']/i);
+    if (srcM?.[1]) candidates.push(srcM[1]);
+  }
+  const seen = new Set();
+  const out = [];
+  for (const raw of candidates) {
+    const u = String(raw || '').trim();
+    if (!u || !/^https?:\/\//i.test(u)) continue;
+    if (/\/share\/roll\.png|\/share\/cls|default_share|favicon/i.test(u)) continue;
+    if (seen.has(u)) continue;
+    seen.add(u);
+    out.push(u);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
 function normalizeRolls(rolls, extraCategory = '') {
   const out = [];
   for (const r of rolls || []) {
@@ -181,11 +206,11 @@ function normalizeRolls(rolls, extraCategory = '') {
     const ctime = parseNum(r.ctime, 0);
     const plates = (Array.isArray(r.plate_list) ? r.plate_list : [])
       .filter((p) => p && p.name)
-      .slice(0, 4)
+      .slice(0, 5)
       .map((p) => ({ code: String(p.code || ''), name: String(p.name || '') }));
     const stocks = (Array.isArray(r.stock_list) ? r.stock_list : [])
       .filter((s) => s && (s.name || s.Name))
-      .slice(0, 6)
+      .slice(0, 8)
       .map((s) => {
         const sc = String(s.StockID || s.code || '').trim();
         const digits = sc.replace(/\D/g, '').slice(-6);
@@ -195,8 +220,13 @@ function normalizeRolls(rolls, extraCategory = '') {
           name: String(s.name || s.Name || ''),
         };
       });
+    const images = extractRollImages(r);
     const watchType = extraCategory === 'watch' ? classifyWatchType(title, contentClean) : classifyWatchType(title, '');
-    const isLongRecap = watchType === 'midday' || watchType === 'close' || watchType === 'comment';
+    const isLongRecap =
+      watchType === 'midday' ||
+      watchType === 'close' ||
+      watchType === 'comment' ||
+      /人气板块及个股点评|今日投资舆情热点|美股盘前要闻|涨停分析|连板股分析/.test(title);
     const baseText = briefClean || contentClean;
     const isRed = level === 'A' || level === 'B';
     const cats = [];
@@ -205,7 +235,7 @@ function normalizeRolls(rolls, extraCategory = '') {
     out.push({
       id: r.id || `${ctime}-${title.slice(0, 12)}`,
       title,
-      brief: (isLongRecap ? contentClean : baseText).slice(0, isLongRecap ? 650 : 220),
+      brief: (isLongRecap ? contentClean : baseText).slice(0, isLongRecap ? 1200 : 240),
       time_sec: ctime,
       date_label: fmtEpochDateCn(ctime),
       time_label: fmtEpochTimeHHMM(ctime),
@@ -216,6 +246,7 @@ function normalizeRolls(rolls, extraCategory = '') {
       watch_type: watchType,
       categories: cats,
       reading_num: parseNum(r.reading_num, 0),
+      images,
       plates,
       stocks,
     });
@@ -229,39 +260,53 @@ function mergeTelegraphs(allRolls, redRolls, watchRolls = []) {
     const key = String(item.id || `${item.time_sec}|${item.title}`);
     const existing = byKey.get(key);
     if (!existing) {
-      byKey.set(key, { ...item, categories: [...(item.categories || [])] });
+      byKey.set(key, {
+        ...item,
+        categories: [...(item.categories || [])],
+        images: [...(item.images || [])],
+      });
     } else {
       existing.is_red = existing.is_red || item.is_red;
       existing.is_watch = existing.is_watch || item.is_watch;
       if (!existing.watch_type && item.watch_type) existing.watch_type = item.watch_type;
       if ((item.brief || '').length > (existing.brief || '').length) existing.brief = item.brief;
+      if (Array.isArray(item.images) && item.images.length) {
+        existing.images = [...new Set([...(existing.images || []), ...item.images])].slice(0, 4);
+      }
       const mergedCats = new Set([...(existing.categories || []), ...(item.categories || [])]);
       existing.categories = [...mergedCats];
     }
   }
   const merged = [...byKey.values()];
   merged.sort((a, b) => (b.time_sec || 0) - (a.time_sec || 0));
-  return merged.slice(0, 85);
+  return merged.slice(0, 95);
 }
 
-async function fetchClsTelegraph(category = '', rn = 25) {
+async function fetchClsTelegraphPage(category = '', rn = 50, lastTime = '') {
   const params = {
     app: 'CailianpressWeb',
     category: String(category || ''),
-    lastTime: '',
+    last_time: String(lastTime || ''),
     os: 'web',
-    rn: String(rn),
+    rn: String(Math.min(50, Math.max(10, Number(rn) || 40))),
     sv: '8.4.6',
   };
+  if (lastTime) {
+    params.refresh_type = '1';
+  }
   params.sign = webSign(params);
   const u = new URL(CLS_WEB_TELEGRAPH);
   Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
   const json = await fetchJson(u.toString(), {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
     Referer: 'https://www.cls.cn/telegraph',
-  });
+  }, 8000);
   if (json.errno !== 0 && json.errno !== 200 && json.errno !== undefined) return [];
   return normalizeRolls(json.data?.roll_data || [], category);
+}
+
+async function fetchClsTelegraph(category = '', rn = 25) {
+  return fetchClsTelegraphPage(category, rn, '');
 }
 
 async function fetchClsFundHeat(days = 1, rever = 0, num = 8) {
@@ -798,6 +843,7 @@ function buildSessionSummaries({ commentaryTitle, commentaryArticleId, watchRoll
       is_red: r.is_red,
       title: r.title,
       brief: r.brief,
+      images: Array.isArray(r.images) ? r.images : [],
     }));
 
   const findWatchBy = (type, kw) =>
@@ -1130,9 +1176,13 @@ async function fetchKplAbnormalLive() {
 
 export {
   fetchClsRealtime,
+  fetchClsTelegraphPage,
   fetchClsArticleDetail,
   fetchKplAbnormalLive,
   fetchClsPlateDrill,
   fetchStockUpReasons,
   fetchStockIntraday,
+  getCnNowInfo,
+  fmtEpochDateCn,
+  classifyWatchType,
 };

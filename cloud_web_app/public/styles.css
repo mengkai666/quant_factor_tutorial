@@ -1933,6 +1933,278 @@ table.data-table td.lhb-sort-col-active {
   margin-top: 4px;
 }
 
+/* ---------- 电报 · 7日归档 / 看盘点评研判 / 明日板块预判 / 原图灯箱 ---------- */
+.tg-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tg-thumb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tg-thumb-btn {
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: pointer;
+  position: relative;
+  width: 96px;
+  height: 60px;
+}
+
+.tg-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tg-thumb-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(9, 9, 11, 0.78);
+  color: #f4f4f5;
+}
+
+.tg-lightbox-wrap {
+  max-height: 70vh;
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: #09090b;
+  text-align: center;
+}
+
+.tg-lightbox-wrap img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.tg-stance-banner {
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 11px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tg-stance-banner.bearish {
+  border-left-color: var(--down);
+}
+
+.tg-stance-banner.bullish {
+  border-left-color: var(--up);
+}
+
+.tg-forecast-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 780px) {
+  .tg-forecast-grid {
+    grid-template-columns: 1.25fr 0.75fr;
+  }
+}
+
+.tg-fc-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.tg-fc-card.bull {
+  border-left: 3px solid var(--up);
+}
+
+.tg-fc-card.bear {
+  border-left: 3px solid var(--down);
+}
+
+.tg-fc-card.cat {
+  border-left: 3px solid var(--accent);
+}
+
+.tg-fc-reasons {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.tg-compare-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: var(--surface);
+  margin-bottom: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tg-compare-off {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.tg-compare-jdg {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.5;
+  padding-top: 3px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.tg-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+@media (min-width: 680px) {
+  .tg-stock-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .tg-stock-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.tg-stock-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tg-stock-card:hover {
+  border-color: var(--accent);
+}
+
+.tg-stock-card.high_leader {
+  border-top: 2px solid var(--up);
+}
+
+.tg-stock-card.fade_warn {
+  border-top: 2px solid var(--down);
+}
+
+.tg-stock-card.divergent {
+  border-top: 2px solid #f59e0b;
+}
+
+.tg-stock-card.cluster_core {
+  border-top: 2px solid var(--accent);
+}
+
+.tg-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .tg-gallery-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.tg-gallery-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tg-gallery-card img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  display: block;
+}
+
+.tg-gallery-cap {
+  padding: 5px 7px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tg-day-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.tg-day-card > summary {
+  cursor: pointer;
+  padding: 9px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  list-style: none;
+}
+
+.tg-day-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tg-day-body {
+  border-top: 1px solid var(--border-subtle);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ---------- 六大指数条 + 连板晋级率 + 板块下钻 ---------- */
 .cls-index-strip {
   display: grid;

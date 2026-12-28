@@ -17,6 +17,7 @@ import {
   fetchStockIntraday,
 } from './cls_service.js';
 import { fetchSectorRadar, fetchClsPlateUpStocks } from './sector_engine.js';
+import { createTelegraphArchiveManager } from './telegraph_archive.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1324,6 +1325,11 @@ async function refreshFupanExtra(todayDate, prevDate, key) {
   return inFlightFupanExtra;
 }
 
+const telegraphArchive = createTelegraphArchiveManager({
+  adminDb,
+  collectionName: 'market_snapshots',
+});
+
 async function refreshFupanCls() {
   if (inFlightFupanCls) return inFlightFupanCls;
   inFlightFupanCls = (async () => {
@@ -1359,6 +1365,13 @@ async function refreshFupanCls() {
           { cls: finalCls, abnormalLive: finalAbnormal },
           finalAbnormal?.date || ''
         );
+        const liveItems = [...(finalCls.watch_telegraph || []), ...(finalCls.telegraph || [])];
+        if (liveItems.length) {
+          telegraphArchive
+            .hydrateFromFirestoreOnce()
+            .then(() => telegraphArchive.ingestLive(liveItems))
+            .catch(() => {});
+        }
       }
       return { cls: finalCls, abnormalLive: finalAbnormal };
     } finally {
@@ -1463,6 +1476,79 @@ app.get('/api/cls/article/:id', async (req, res) => {
   } catch (err) {
     console.warn(`获取财联社盘评文章 ${articleId} 失败:`, err?.message || err);
     return res.status(502).json({ error: '盘评全文加载失败' });
+  }
+});
+
+// 七日电报按日归档 + 看盘点评研判 + 领涨抱团股跟踪 + 明日板块预判
+let lastManualBackfillAt = 0;
+
+function collectArchiveExtraContext() {
+  return {
+    ladderStocks: fupanlaCache.data?.ladder_stocks || [],
+    lhbItems: fupanExtraCache.lhb?.items || [],
+    zbList: fupanExtraCache.pools?.zb || [],
+    dtList: fupanExtraCache.pools?.dt || [],
+    bellwethers: fupanSectorCache.data?.bellwethers || [],
+  };
+}
+
+app.get('/api/telegraph/archive', async (req, res) => {
+  try {
+    const date = String(req.query.date || 'all').trim();
+    const cat = String(req.query.cat || 'all').trim();
+    const q = String(req.query.q || '').trim();
+    const limit = Number(req.query.limit) || 260;
+
+    if (!fupanClsCache.cls) {
+      await hydrateFupanFromFirestoreOnce();
+    }
+    await telegraphArchive.hydrateFromFirestoreOnce();
+    const curMeta = telegraphArchive.getMeta();
+    const staleBackfill =
+      !curMeta.dates?.length ||
+      curMeta.dates.length < 3 ||
+      Date.now() - (curMeta.last_backfill_at || 0) >= 4 * 60 * 60 * 1000;
+
+    if (!curMeta.dates?.length || curMeta.dates.length < 3) {
+      await telegraphArchive.backfill7d({ force: false });
+    } else if (staleBackfill) {
+      telegraphArchive.backfill7d({ force: false }).catch(() => {});
+    }
+
+    const cls = fupanClsCache.cls || null;
+    const queried = telegraphArchive.queryArchive({ date, cat, q, limit });
+    const analysis = telegraphArchive.getAnalysis({
+      usQuotes: cls?.us_quotes || [],
+      fundHeat: cls?.fund_heat || null,
+      extraContext: collectArchiveExtraContext(),
+    });
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+    return res.json({
+      ok: true,
+      meta: telegraphArchive.getMeta(),
+      total: queried.total,
+      items: queried.items,
+      analysis,
+    });
+  } catch (err) {
+    console.warn('获取七日电报归档失败:', err?.message || err);
+    return res.status(500).json({ error: '七日电报归档读取失败' });
+  }
+});
+
+app.post('/api/telegraph/backfill', async (_req, res) => {
+  const now = Date.now();
+  if (now - lastManualBackfillAt < 60 * 1000) {
+    return res.status(429).json({ error: '回溯冷却中，请 1 分钟后再试' });
+  }
+  lastManualBackfillAt = now;
+  try {
+    await telegraphArchive.hydrateFromFirestoreOnce();
+    const result = await telegraphArchive.backfill7d({ force: true });
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    console.warn('手动回溯七日电报失败:', err?.message || err);
+    return res.status(500).json({ error: '回溯失败' });
   }
 });
 
@@ -1670,7 +1756,8 @@ app.get('/api/fupanla', async (req, res) => {
     !fupanClsCache.cls?.indices?.length ||
     !fupanClsCache.cls?.emotion?.limit_board ||
     !fupanClsCache.cls?.session_summaries ||
-    !Array.isArray(fupanClsCache.cls?.watch_telegraph);
+    !Array.isArray(fupanClsCache.cls?.watch_telegraph) ||
+    (fupanClsCache.cls?.watch_telegraph?.length > 0 && !Array.isArray(fupanClsCache.cls.watch_telegraph[0].images));
   const clsStale =
     !fupanClsCache.cls || missingClsFields || now - fupanClsCache.loadedAt >= clsTtl;
 
@@ -1720,7 +1807,7 @@ app.get('/api/fupanla', async (req, res) => {
 
   const etag = `"fp-${crypto
     .createHash('sha1')
-    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v6`)
+    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v7`)
     .digest('hex')
     .slice(0, 14)}"`;
   res.setHeader('ETag', etag);
