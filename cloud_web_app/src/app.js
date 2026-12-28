@@ -43,6 +43,9 @@ const state = {
   historyLhbData: null,
   historyPoolsData: null,
   lhbModal: { code: null, date: null, data: null, loading: false },
+  lhbChartMode: 'kline', // 'kline' | 'tline1' | 'tline5'
+  lhbTlineCache: {},
+  plateModal: { code: null, name: '', data: null, loading: false },
   selectedLhbStock: null,
   fupanDrawdownSort: 'dd', // 'dd' | 'pct'
   fupanThemeFilter: null,
@@ -628,6 +631,65 @@ function renderUsQuotesStripHTML(usQuotes, compact = false) {
     </div>`;
 }
 
+function renderClsIndexStripHTML(indices) {
+  const list = Array.isArray(indices) ? indices : [];
+  if (!list.length) return '';
+  return `
+    <div class="cls-index-strip" aria-label="六大主要指数实时报价">
+      ${list
+        .map((q) => {
+          const cls = Number(q.change_pct) > 0 ? 'up' : Number(q.change_pct) < 0 ? 'down' : 'muted';
+          return `
+            <div class="cls-idx-card">
+              <span class="cls-idx-name">${esc(q.name)}</span>
+              <span class="cls-idx-px mono ${cls}">${Number(q.last_px || 0).toFixed(2)}</span>
+              <span class="cls-idx-chg mono ${cls}">${esc(q.change_str || '--')}</span>
+            </div>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+function renderLimitPromoteBarHTML(cls, ladderDate = '') {
+  const lb = cls?.emotion?.limit_board;
+  const perf = cls?.limit_perf;
+  if ((!lb || !Array.isArray(lb.tiers) || !lb.tiers.length) && !perf) return '';
+  const tiers = lb?.tiers || [];
+  const counts = lb?.counts || [];
+  const rates = lb?.rates || [];
+  return `
+    <div class="fp-promote-bar">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="badge badge-up">财联社实时晋级率</span>
+          ${ladderDate ? `<span class="dim" style="font-size:10.5px">下方天梯为开盘啦 ${esc(ladderDate)} 归档</span>` : ''}
+        </div>
+        ${
+          tiers.length
+            ? `<div class="fp-promote-tiers">
+                ${tiers
+                  .map((t, i) => {
+                    const c = counts[i] ?? '0';
+                    const r = rates[i] && rates[i] !== '连板率' ? rates[i] : '';
+                    return `<span class="fp-promote-chip"><strong>${esc(t)}</strong><b class="up mono">${esc(c)}</b>${r ? `<span class="mono muted">${esc(r)}</span>` : ''}</span>`;
+                  })
+                  .join('')}
+              </div>`
+            : ''
+        }
+      </div>
+      ${
+        perf
+          ? `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;align-items:center">
+              <span>涨停 <strong class="up mono">${esc(perf.limit_up_num || '--')}</strong><span class="dim mono"> / 昨${esc(perf.limit_up_num_yd || '--')}</span></span>
+              <span>封板 <strong class="up mono">${esc(perf.up_ratio || '--')}</strong><span class="dim mono"> / 昨${esc(perf.up_ratio_yd || '--')}</span></span>
+              <span>连板 <strong class="mono" style="color:var(--accent)">${esc(perf.continuous_limit_rate || '--')}</strong><span class="dim mono"> / 昨${esc(perf.continuous_limit_rate_yd || '--')}</span></span>
+            </div>`
+          : ''
+      }
+    </div>`;
+}
+
 function renderClsFundAndMainlineHTML(fp) {
   const cls = fp.cls || {};
   if (!cls.available) {
@@ -657,7 +719,7 @@ function renderClsFundAndMainlineHTML(fp) {
       <div class="panel-header" style="flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="panel-title">板块资金热力图</div>
-          <span class="badge badge-accent">财联社直连</span>
+          <span class="badge badge-accent">点击板块看成分股</span>
         </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="chip ${fDays === 'd1' ? 'active' : ''}" data-cls-fdays="d1">今日</button>
@@ -672,7 +734,7 @@ function renderClsFundAndMainlineHTML(fp) {
                 .map((x) => {
                   const pctW = Math.min(100, Math.round((Math.abs(Number(x.inflow_num) || 0) / maxIn) * 100));
                   return `
-                  <div class="cls-fund-row">
+                  <div class="cls-fund-row cls-plate-clickable" data-plate-code="${esc(x.plate_code)}" data-plate-name="${esc(x.plate_name)}" title="点击查看 ${esc(x.plate_name)} 成分股">
                     <div class="cls-fund-bar inflow" style="width:${pctW}%"></div>
                     <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.plate_name)}</strong>
                     <span class="mono ${Number(x.change_num) >= 0 ? 'up' : 'down'}" style="text-align:right">${esc(x.change_str || '--')}</span>
@@ -689,7 +751,7 @@ function renderClsFundAndMainlineHTML(fp) {
                 .map((x) => {
                   const pctW = Math.min(100, Math.round((Math.abs(Number(x.inflow_num) || 0) / maxOut) * 100));
                   return `
-                  <div class="cls-fund-row">
+                  <div class="cls-fund-row cls-plate-clickable" data-plate-code="${esc(x.plate_code)}" data-plate-name="${esc(x.plate_name)}" title="点击查看 ${esc(x.plate_name)} 成分股">
                     <div class="cls-fund-bar outflow" style="width:${pctW}%"></div>
                     <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.plate_name)}</strong>
                     <span class="mono ${Number(x.change_num) >= 0 ? 'up' : 'down'}" style="text-align:right">${esc(x.change_str || '--')}</span>
@@ -710,7 +772,7 @@ function renderClsFundAndMainlineHTML(fp) {
           <div class="panel-title">主线机会 · 资金主战场</div>
           <span class="badge badge-up">财联社主线</span>
         </div>
-        <span class="panel-sub">点击龙头一键跳 K 线</span>
+        <span class="panel-sub">点板块看成分股 · 点龙头跳 K 线</span>
       </div>
       ${chances
         .map(
@@ -730,7 +792,7 @@ function renderClsFundAndMainlineHTML(fp) {
             <div style="padding-top:6px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:5px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px">
                 <div>
-                  <strong style="color:var(--accent)">${esc(p.plate_name)}</strong>
+                  <button type="button" class="btn btn-sm" style="padding:2px 7px;font-size:12px;color:var(--accent);font-weight:700" data-plate-code="${esc(p.plate_code)}" data-plate-name="${esc(p.plate_name)}">${esc(p.plate_name)} →</button>
                   ${p.rise_count ? `<span class="badge badge-up mono" style="margin-left:5px">${esc(p.rise_count)}涨停</span>` : ''}
                   ${p.rise_range !== null ? `<span class="mono ${Number(p.rise_range) >= 0 ? 'up' : 'down'}" style="margin-left:5px;font-weight:700">${Number(p.rise_range) >= 0 ? '+' : ''}${Number(p.rise_range).toFixed(2)}%</span>` : ''}
                 </div>
@@ -765,7 +827,7 @@ function renderClsFundAndMainlineHTML(fp) {
           <div class="panel-title">今日风口 · 龙头梯队</div>
           <span class="badge badge-warn">${winds.length} 大方向</span>
         </div>
-        <span class="panel-sub">已合并催化解读与前排核心股</span>
+        <span class="panel-sub">点风口名下钻成分股</span>
       </div>
       <div class="cls-wind-grid">
         ${winds
@@ -773,7 +835,9 @@ function renderClsFundAndMainlineHTML(fp) {
             (w) => `
           <div class="cls-wind-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-              <strong style="font-size:13px">${esc(w.title)}</strong>
+              ${w.plate_code
+                ? `<button type="button" class="btn btn-sm" style="padding:2px 7px;font-size:12.5px;font-weight:700;color:var(--accent)" data-plate-code="${esc(w.plate_code)}" data-plate-name="${esc(w.title)}">${esc(w.title)} →</button>`
+                : `<strong style="font-size:13px">${esc(w.title)}</strong>`}
               ${w.hot ? `<span class="badge badge-up mono">热度 ${esc(w.hot)}</span>` : ''}
             </div>
             ${w.interpret ? `<div class="muted" style="font-size:11.5px;line-height:1.45">${esc(w.interpret)}</div>` : ''}
@@ -1347,7 +1411,8 @@ function renderFupanMarketHTML(fp) {
       </div>`
       : '';
 
-  return `${radioHtml}${themeGridHtml}${matrixHtml}${drawerHtml}${heightChartHtml}`;
+  const promoteHtml = !state.activeHistoryDate ? renderLimitPromoteBarHTML(fp.cls, fp.date) : '';
+  return `${radioHtml}${promoteHtml}${themeGridHtml}${matrixHtml}${drawerHtml}${heightChartHtml}`;
 }
 
 function buildClsFeedItems(fp) {
@@ -1902,11 +1967,16 @@ function renderFupanla() {
         ? renderFupanReasonsHTML(fp)
         : renderFupanMarketHTML(fp);
 
-  const clsEm = fp.cls?.emotion || null;
-  const clsCommentary = String(fp.cls?.commentary || '').trim();
+  const clsEm = !state.activeHistoryDate ? fp.cls?.emotion || null : null;
+  const clsCommentary = !state.activeHistoryDate ? String(fp.cls?.commentary || '').trim() : '';
+  const useLiveCounts = Boolean(clsEm && (clsEm.up_count > 0 || clsEm.down_count > 0));
+  const ztDisp = useLiveCounts ? clsEm.limit_up_count : (ms.zt_count ?? 0);
+  const dtDisp = useLiveCounts ? clsEm.limit_down_count : (ms.dt_count ?? 0);
+  const upDisp = useLiveCounts ? clsEm.up_count : (ms.up_count ?? 0);
+  const downDisp = useLiveCounts ? clsEm.down_count : (ms.down_count ?? 0);
   const clsKpiHtml = clsEm
     ? `
-        ${clsEm.turnover_str ? `<span class="dim">|</span><span>实时量能 <strong class="mono">${esc(clsEm.turnover_str)}</strong>${clsEm.turnover_change_str ? `<span class="mono ${String(clsEm.turnover_change_str).startsWith('-') ? 'down' : 'up'}" style="font-size:11px;margin-left:2px">(${esc(clsEm.turnover_change_str)})</span>` : ''}</span>` : ''}
+        ${clsEm.turnover_str ? `<span class="dim">|</span><span>量能 <strong class="mono">${esc(clsEm.turnover_str)}</strong>${clsEm.turnover_change_str ? `<span class="mono ${String(clsEm.turnover_change_str).startsWith('-') ? 'down' : 'up'}" style="font-size:11px;margin-left:2px">(${esc(clsEm.turnover_change_str)})</span>` : ''}</span>` : ''}
         ${clsEm.preview_energy_str ? `<span class="dim">|</span><span>预测 <strong class="mono">${esc(clsEm.preview_energy_str)}</strong></span>` : ''}
         ${clsEm.up_ratio_str ? `<span class="dim">|</span><span>封板 <strong class="mono up">${esc(clsEm.up_ratio_str)}</strong></span>` : ''}
         ${clsEm.market_degree ? `<span class="dim">|</span><span>温度 <strong class="mono ${Number(clsEm.market_degree) >= 50 ? 'up' : 'down'}">${esc(clsEm.market_degree)}</strong></span>` : ''}`
@@ -1918,19 +1988,22 @@ function renderFupanla() {
       <span class="cls-c-txt">${esc(clsCommentary)}</span>
     </div>`
     : '';
+  const indexStripHtml = !state.activeHistoryDate ? renderClsIndexStripHTML(fp.cls?.indices) : '';
 
   el.innerHTML = `
+    ${indexStripHtml}
     <div class="fp-stats-bar">
       <div class="fp-kpi-inline">
-        <span>涨停<b class="up mono">${esc(ms.zt_count ?? 0)}</b></span>
+        ${useLiveCounts ? `<span class="badge badge-up" style="font-size:10px;padding:1px 5px">实时盘中</span>` : ''}
+        <span>涨停<b class="up mono">${esc(ztDisp)}</b></span>
         <span class="dim">/</span>
-        <span>跌停<b class="down mono">${esc(ms.dt_count ?? 0)}</b></span>
+        <span>跌停<b class="down mono">${esc(dtDisp)}</b></span>
         <span class="dim">|</span>
-        <span>涨跌 <strong class="up mono">${esc(ms.up_count ?? 0)}</strong>:<strong class="down mono">${esc(ms.down_count ?? 0)}</strong></span>
-        <span class="dim">|</span>
-        <span>昨板 <strong class="mono ${yPerf >= 0 ? 'up' : 'down'}">${yPerf >= 0 ? '+' : ''}${yPerf.toFixed(2)}%</strong></span>
-        <span class="dim">|</span>
-        <span>破板 <strong class="mono up">${Number(ms.broken_ratio || 0).toFixed(1)}%</strong></span>
+        <span>涨跌 <strong class="up mono">${esc(upDisp)}</strong>:<strong class="down mono">${esc(downDisp)}</strong></span>
+        ${useLiveCounts && clsEm.yesterday_perf_str
+          ? `<span class="dim">|</span><span>昨板 <strong class="mono ${String(clsEm.yesterday_perf_str).startsWith('-') ? 'down' : 'up'}">${esc(clsEm.yesterday_perf_str)}</strong></span>`
+          : `<span class="dim">|</span><span>昨板 <strong class="mono ${yPerf >= 0 ? 'up' : 'down'}">${yPerf >= 0 ? '+' : ''}${yPerf.toFixed(2)}%</strong></span>`}
+        ${!useLiveCounts ? `<span class="dim">|</span><span>破板 <strong class="mono up">${Number(ms.broken_ratio || 0).toFixed(1)}%</strong></span>` : ''}
         ${clsKpiHtml}
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -2027,6 +2100,14 @@ function renderFupanla() {
     btn.addEventListener('click', () => {
       state.clsFundDays = btn.getAttribute('data-cls-fdays') === 'd5' ? 'd5' : 'd1';
       renderFupanla();
+    });
+  });
+
+  el.querySelectorAll('[data-plate-code]').forEach((node) => {
+    node.addEventListener('click', () => {
+      const code = node.getAttribute('data-plate-code') || '';
+      const name = node.getAttribute('data-plate-name') || code;
+      if (code) openPlateDrillModal(code, name);
     });
   });
 
@@ -2404,8 +2485,18 @@ function renderLhbModalBody() {
 
   const pct = Number(active.change_pct || 0);
   const net = Number(data.net_total || 0);
+  const cMode = state.lhbChartMode || 'kline';
+  const upReasonTxt = String(data.up_reason || '').trim();
 
   body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+      <div style="display:flex;gap:5px">
+        <button type="button" class="chip ${cMode === 'kline' ? 'active' : ''}" data-lhb-cmode="kline">日K (65日)</button>
+        <button type="button" class="chip ${cMode === 'tline1' ? 'active' : ''}" data-lhb-cmode="tline1">当日分时</button>
+        <button type="button" class="chip ${cMode === 'tline5' ? 'active' : ''}" data-lhb-cmode="tline5">5日分时</button>
+      </div>
+      <span class="dim mono" style="font-size:10.5px">${cMode === 'kline' ? '前复权 · 红「榜」可点' : cMode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时'}</span>
+    </div>
     <div id="chart-lhb-kline" style="width:100%;height:205px"></div>
 
     <div class="lhb-date-nav">
@@ -2435,6 +2526,7 @@ function renderLhbModalBody() {
       <div><span class="muted">成交额</span> <strong class="mono">${active.accum_amount ? fmtYiOrWan(active.accum_amount) : '--'}</strong></div>
     </div>
 
+    ${upReasonTxt ? `<div class="lhb-reason-box"><strong>核心逻辑：</strong>${esc(upReasonTxt)}</div>` : ''}
     ${active.reason ? `<div class="dim" style="font-size:11px;padding:0 2px">上榜理由：<span style="color:var(--text-muted)">${esc(active.reason)}</span>（共 ${hist.length} 次上榜 · 可点 K 线上红「榜」切换日期）</div>` : ''}
 
     <div class="lhb-seat-table">
@@ -2467,6 +2559,13 @@ function renderLhbModalBody() {
     </div>
   `;
 
+  body.querySelectorAll('[data-lhb-cmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-lhb-cmode') || 'kline';
+      state.lhbChartMode = mode;
+      renderLhbModalBody();
+    });
+  });
   document.getElementById('lhb-date-older')?.addEventListener('click', () => {
     if (olderDate) openLhbStockModal(data.code, olderDate);
   });
@@ -2492,7 +2591,7 @@ function renderLhbModalBody() {
         stopLoss: `跌破龙虎榜当日收盘价 ${Number(active.close || 0).toFixed(2)} 元防守`,
         positionPlan: '待定',
         status: 'watching',
-        note: String(active.reason || '').slice(0, 180),
+        note: String(upReasonTxt || active.reason || '').slice(0, 180),
       });
       showToast(`已将 ${data.name} 加入云端观察池`);
     } catch {
@@ -2500,15 +2599,136 @@ function renderLhbModalBody() {
     }
   });
 
-  setTimeout(() => renderLhbModalKline(data), 30);
+  if (cMode === 'kline') {
+    setTimeout(() => renderLhbModalKline(data), 30);
+  } else {
+    setTimeout(() => loadAndRenderLhbTline(data.code, cMode === 'tline5' ? 5 : 1), 30);
+  }
 }
 
-async function openLhbStockModal(code, date = '') {
+async function loadAndRenderLhbTline(code, days = 1) {
+  const dom = document.getElementById('chart-lhb-kline');
+  if (!dom || !window.echarts) return;
+  const cacheKey = `${code}|${days}`;
+  let tl = state.lhbTlineCache[cacheKey];
+  if (!tl) {
+    dom.innerHTML = `<div class="muted" style="padding:70px 0;text-align:center;font-size:12px">正在加载${days === 5 ? ' 5 日' : '当日'}分时...</div>`;
+    try {
+      const res = await fetch(`/api/stock/tline?code=${encodeURIComponent(code)}&days=${days}`);
+      tl = await res.json();
+      if (res.ok && tl?.available) {
+        state.lhbTlineCache[cacheKey] = tl;
+      }
+    } catch {
+      tl = null;
+    }
+  }
+  const latestDom = document.getElementById('chart-lhb-kline');
+  if (!latestDom || state.lhbChartMode === 'kline') return;
+  if (!tl || !tl.available || !Array.isArray(tl.points) || !tl.points.length) {
+    latestDom.innerHTML = `<div class="muted" style="padding:70px 0;text-align:center;font-size:12px">暂无${days === 5 ? ' 5 日' : '当日'}分时数据</div>`;
+    return;
+  }
+  // 如果当前弹窗之前没拿到 up_reason，顺手补进界面
+  if (tl.up_reason && state.lhbModal.data && !state.lhbModal.data.up_reason && state.lhbModal.code === code) {
+    state.lhbModal.data.up_reason = tl.up_reason;
+  }
+  latestDom.innerHTML = '';
+  const pal = getChartPalette();
+  disposeChart('lhbKline');
+  const chart = window.echarts.init(latestDom);
+  charts.lhbKline = chart;
+
+  const times = tl.points.map((p) => p.time);
+  const prices = tl.points.map((p) => p.price);
+  const avgs = tl.points.map((p) => p.av_px);
+  const vols = tl.points.map((p, i) => {
+    const prevPx = i > 0 ? tl.points[i - 1].price : tl.preclose || p.price;
+    return {
+      value: p.vol,
+      itemStyle: { color: p.price >= prevPx ? 'rgba(244,63,94,0.6)' : 'rgba(16,185,129,0.6)' },
+    };
+  });
+  const pre = Number(tl.preclose) || prices[0] || 0;
+  const lastPx = prices[prices.length - 1] ?? pre;
+  const lineCol = lastPx >= pre ? '#f43f5e' : '#10b981';
+
+  chart.setOption({
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+      backgroundColor: pal.surface,
+      borderColor: pal.border,
+      textStyle: { color: pal.text, fontSize: 11 },
+      formatter: (params) => {
+        const p = params?.[0];
+        if (!p) return '';
+        const idx = p.dataIndex;
+        const pt = tl.points[idx];
+        const chg = pre > 0 ? (((pt.price - pre) / pre) * 100).toFixed(2) : '0.00';
+        return `<div style="font-family:monospace"><div>${esc(pt.time)}</div><div>价格：<b>${pt.price.toFixed(2)}</b> (${Number(chg) >= 0 ? '+' : ''}${chg}%)</div><div>均价：${pt.av_px.toFixed(2)}</div></div>`;
+      },
+    },
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    grid: [
+      { left: 48, right: 14, top: 14, height: '60%' },
+      { left: 48, right: 14, top: '76%', height: '18%' },
+    ],
+    xAxis: [
+      { type: 'category', data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { show: false }, axisTick: { show: false } },
+      { type: 'category', gridIndex: 1, data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { color: pal.muted, fontSize: 9, interval: Math.max(0, Math.floor(times.length / 4)) }, axisTick: { show: false } },
+    ],
+    yAxis: [
+      {
+        scale: true,
+        axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => Number(v).toFixed(2) },
+        splitLine: { lineStyle: { color: pal.split } },
+      },
+      { gridIndex: 1, axisLabel: { show: false }, axisLine: { show: false }, splitLine: { show: false } },
+    ],
+    series: [
+      {
+        name: '分时',
+        type: 'line',
+        data: prices,
+        symbol: 'none',
+        lineStyle: { color: lineCol, width: 1.8 },
+        areaStyle: { color: lastPx >= pre ? 'rgba(244,63,94,0.12)' : 'rgba(16,185,129,0.12)' },
+        markLine: pre > 0 ? {
+          symbol: 'none',
+          silent: true,
+          label: { color: pal.muted, fontSize: 9, formatter: `昨收 ${pre.toFixed(2)}` },
+          lineStyle: { color: pal.muted, type: 'dashed', width: 1 },
+          data: [{ yAxis: pre }],
+        } : undefined,
+      },
+      {
+        name: '均价',
+        type: 'line',
+        data: avgs,
+        symbol: 'none',
+        lineStyle: { color: '#f59e0b', width: 1.2, type: 'dashed' },
+      },
+      {
+        name: '量',
+        type: 'bar',
+        xAxisIndex: 1,
+        yAxisIndex: 1,
+        data: vols,
+        barMaxWidth: 4,
+      },
+    ],
+  });
+}
+
+async function openLhbStockModal(code, date = '', preferredChart = 'kline') {
   const modal = document.getElementById('lhb-detail-modal');
   if (!modal) return;
   const cleanCode = String(code || '').replace(/^(sh|sz|bj)/i, '').trim();
   if (!cleanCode) return;
 
+  state.lhbChartMode = preferredChart || 'kline';
   modal.classList.remove('hidden');
   state.lhbModal = { code: cleanCode, date, data: state.lhbModal.code === cleanCode ? state.lhbModal.data : null, loading: true };
   renderLhbModalBody();
@@ -2530,6 +2750,121 @@ async function openLhbStockModal(code, date = '') {
 function closeLhbStockModal() {
   document.getElementById('lhb-detail-modal')?.classList.add('hidden');
   disposeChart('lhbKline');
+}
+
+function renderPlateModalBody() {
+  const titleEl = document.getElementById('plate-modal-title');
+  const subEl = document.getElementById('plate-modal-sub');
+  const body = document.getElementById('plate-modal-body');
+  if (!body) return;
+  const pm = state.plateModal || {};
+  if (titleEl) titleEl.textContent = pm.name || pm.code || '板块详情';
+  if (subEl) subEl.textContent = pm.data?.total ? `成分股 ${pm.data.total} 只` : '财联社成分股';
+
+  if (pm.loading) {
+    body.innerHTML = `<div class="muted" style="padding:36px 0;text-align:center;font-size:13px">正在加载板块成分股与人气龙头...</div>`;
+    return;
+  }
+  const d = pm.data;
+  if (!d || !d.available) {
+    body.innerHTML = `<div class="fp-empty-card">暂无该板块成分股数据，请稍后重试</div>`;
+    return;
+  }
+
+  const popHtml = Array.isArray(d.popular) && d.popular.length
+    ? `
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="badge badge-up">人气龙头</span>
+        ${d.popular
+          .map(
+            (p) => `
+          <button type="button" class="stock-pill" data-pm-tline="${esc(p.code)}" data-pm-name="${esc(p.name)}">
+            ${esc(p.name)} <span class="mono ${String(p.change).startsWith('-') ? 'down' : 'up'}" style="font-size:10px">${esc(p.change || '')}</span>
+          </button>`
+          )
+          .join('')}
+      </div>`
+    : '';
+
+  body.innerHTML = `
+    ${popHtml}
+    <div class="table-wrap" style="max-height:58vh;overflow-y:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>股票 / 业务亮点</th>
+            <th style="text-align:right">现价</th>
+            <th style="text-align:right">涨幅</th>
+            <th style="text-align:right">流通市值</th>
+            <th style="text-align:center">看盘</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(d.stocks || [])
+            .map((s) => `
+            <tr>
+              <td style="min-width:170px">
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+                  <strong>${esc(s.name)}</strong>
+                  <span class="mono dim" style="font-size:10px">${esc(s.code)}</span>
+                  ${s.is_core ? `<span class="badge badge-warn" style="font-size:9px;padding:1px 4px">核心</span>` : ''}
+                </div>
+                ${s.assoc_desc ? `<div class="dim" style="font-size:10.5px;line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(s.assoc_desc)}</div>` : ''}
+              </td>
+              <td class="mono" style="text-align:right">${esc(s.last_px)}</td>
+              <td class="mono ${s.change_num >= 0 ? 'up' : 'down'}" style="text-align:right;font-weight:700">${esc(s.change)}</td>
+              <td class="mono muted" style="text-align:right;font-size:11px">${esc(s.float_cap || '--')}</td>
+              <td style="text-align:center;white-space:nowrap">
+                <button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:10.5px" data-pm-tline="${esc(s.code)}" data-pm-name="${esc(s.name)}">分时</button>
+                <button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:10.5px" data-pm-kline="${esc(s.name)}" data-pm-symbol="${esc(s.symbol || s.code)}">K线</button>
+              </td>
+            </tr>`)
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  body.querySelectorAll('[data-pm-tline]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const c = btn.getAttribute('data-pm-tline');
+      if (c) {
+        closePlateDrillModal();
+        openLhbStockModal(c, '', 'tline1');
+      }
+    });
+  });
+  body.querySelectorAll('[data-pm-kline]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nm = btn.getAttribute('data-pm-kline') || '';
+      const sym = btn.getAttribute('data-pm-symbol') || '';
+      closePlateDrillModal();
+      jumpToFocusByName(nm, sym);
+    });
+  });
+}
+
+async function openPlateDrillModal(plateCode, plateName = '') {
+  const modal = document.getElementById('plate-drill-modal');
+  if (!modal || !plateCode) return;
+  modal.classList.remove('hidden');
+  state.plateModal = { code: plateCode, name: plateName || plateCode, data: null, loading: true };
+  renderPlateModalBody();
+  try {
+    const res = await fetch(`/api/cls/plate/${encodeURIComponent(plateCode)}?name=${encodeURIComponent(plateName || '')}`);
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || '加载失败');
+    state.plateModal = { code: plateCode, name: plateName || json.plate_name || plateCode, data: json, loading: false };
+    renderPlateModalBody();
+  } catch (err) {
+    state.plateModal = { code: plateCode, name: plateName || plateCode, data: null, loading: false };
+    renderPlateModalBody();
+    showToast(err?.message || '板块成分股加载失败', 3000);
+  }
+}
+
+function closePlateDrillModal() {
+  document.getElementById('plate-drill-modal')?.classList.add('hidden');
 }
 
 function stepLhbModalStock(delta) {
@@ -4625,6 +4960,10 @@ async function bootstrap() {
   document.getElementById('lhb-detail-modal')?.addEventListener('click', (e) => {
     if (e.target.id === 'lhb-detail-modal') closeLhbStockModal();
   });
+  document.getElementById('plate-modal-close')?.addEventListener('click', closePlateDrillModal);
+  document.getElementById('plate-drill-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'plate-drill-modal') closePlateDrillModal();
+  });
 
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -4634,6 +4973,7 @@ async function bootstrap() {
       closeSearchModal();
       closeWatchlistEditModal();
       closeLhbStockModal();
+      closePlateDrillModal();
     }
   });
 

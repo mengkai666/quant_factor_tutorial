@@ -8,7 +8,13 @@ import { getApps, initializeApp as initAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { classifySeat } from './lhb_seats.js';
-import { fetchClsRealtime, fetchKplAbnormalLive } from './cls_service.js';
+import {
+  fetchClsRealtime,
+  fetchKplAbnormalLive,
+  fetchClsPlateDrill,
+  fetchStockUpReasons,
+  fetchStockIntraday,
+} from './cls_service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1416,6 +1422,113 @@ app.get('/api/cls', async (req, res) => {
   });
 });
 
+// 板块下钻 / 分时线 / 涨停原因 轻量 LRU 缓存
+const plateDrillCache = new Map();
+const PLATE_DRILL_CACHE_MAX = 40;
+const stockTlineCache = new Map();
+const STOCK_TLINE_CACHE_MAX = 80;
+const upReasonCache = new Map();
+const UP_REASON_CACHE_MAX = 200;
+
+app.get('/api/cls/plate/:code', async (req, res) => {
+  const plateCode = String(req.params.code || '').trim();
+  const plateName = String(req.query.name || '').trim();
+  if (!/^[a-zA-Z0-9_-]{3,24}$/.test(plateCode)) {
+    return res.status(400).json({ error: '板块代码格式无效' });
+  }
+  const now = Date.now();
+  const ttl = isCnTradingSession() ? 3 * 60 * 1000 : 30 * 60 * 1000;
+  const cached = plateDrillCache.get(plateCode);
+  if (cached && now - cached.loadedAt < ttl) {
+    res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
+    return res.json(plateName ? { ...cached.payload, plate_name: plateName } : cached.payload);
+  }
+  try {
+    const payload = await fetchClsPlateDrill(plateCode, plateName);
+    if (plateDrillCache.size >= PLATE_DRILL_CACHE_MAX) {
+      plateDrillCache.delete(plateDrillCache.keys().next().value);
+    }
+    plateDrillCache.set(plateCode, { loadedAt: now, payload });
+    res.setHeader('Cache-Control', 'public, max-age=120');
+    return res.json(payload);
+  } catch (err) {
+    console.warn(`获取板块 ${plateCode} 成分股失败:`, err?.message || err);
+    return res.status(502).json({ error: '板块成分股加载失败' });
+  }
+});
+
+app.get('/api/stock/tline', async (req, res) => {
+  const rawCode = String(req.query.code || '').trim();
+  const days = Number(req.query.days) === 5 ? 5 : 1;
+  const digits = rawCode.replace(/^(sh|sz|bj)/i, '');
+  if (!/^\d{6}$/.test(digits)) {
+    return res.status(400).json({ error: '股票代码格式无效，应为 6 位数字' });
+  }
+  const cacheKey = `${digits}|${days}`;
+  const now = Date.now();
+  const ttl = isCnTradingSession() ? 2 * 60 * 1000 : 30 * 60 * 1000;
+  const cached = stockTlineCache.get(cacheKey);
+  if (cached && now - cached.loadedAt < ttl) {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+    return res.json(cached.payload);
+  }
+  try {
+    const [tline, reasons] = await Promise.all([
+      fetchStockIntraday(digits, days),
+      fetchStockUpReasons([digits]).catch(() => ({})),
+    ]);
+    const upReason = reasons[tline.symbol] || Object.values(reasons)[0] || '';
+    const payload = { ...tline, up_reason: upReason };
+    if (stockTlineCache.size >= STOCK_TLINE_CACHE_MAX) {
+      stockTlineCache.delete(stockTlineCache.keys().next().value);
+    }
+    stockTlineCache.set(cacheKey, { loadedAt: now, payload });
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    return res.json(payload);
+  } catch (err) {
+    console.warn(`获取个股 ${digits} 分时线失败:`, err?.message || err);
+    return res.status(502).json({ error: '分时数据加载失败' });
+  }
+});
+
+app.get('/api/cls/up-reason', async (req, res) => {
+  const codes = String(req.query.codes || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 60);
+  if (!codes.length) return res.json({});
+  const now = Date.now();
+  const ttl = 15 * 60 * 1000;
+  const missing = [];
+  const result = {};
+  for (const c of codes) {
+    const sym = toMarketSymbol(c);
+    const hit = upReasonCache.get(sym);
+    if (hit && now - hit.loadedAt < ttl) {
+      if (hit.text) result[sym] = hit.text;
+    } else {
+      missing.push(sym);
+    }
+  }
+  if (missing.length) {
+    try {
+      const fetched = await fetchStockUpReasons(missing);
+      for (const sym of missing) {
+        const text = fetched[sym] || '';
+        if (upReasonCache.size >= UP_REASON_CACHE_MAX) {
+          upReasonCache.delete(upReasonCache.keys().next().value);
+        }
+        upReasonCache.set(sym, { loadedAt: now, text });
+        if (text) result[sym] = text;
+      }
+    } catch {
+      // 原因补全失败时静默降级返回已命中缓存
+    }
+  }
+  return res.json(result);
+});
+
 app.get('/api/fupanla', async (req, res) => {
   const force = req.query.force === '1';
   const now = Date.now();
@@ -1433,14 +1546,19 @@ app.get('/api/fupanla', async (req, res) => {
   const extraTtl = getFupanExtraTtlMs();
   const clsTtl = getFupanClsTtlMs();
   const coreStale = !fupanlaCache.data || now - fupanlaCache.loadedAt >= coreTtl;
-  const clsStale = !fupanClsCache.cls || now - fupanClsCache.loadedAt >= clsTtl;
+  const missingClsFields =
+    !fupanClsCache.cls?.indices?.length || !fupanClsCache.cls?.emotion?.limit_board;
+  const clsStale =
+    !fupanClsCache.cls || missingClsFields || now - fupanClsCache.loadedAt >= clsTtl;
 
   let coreData;
   let clsPack;
-  if (force || !fupanlaCache.data || !fupanClsCache.cls) {
+  if (force || !fupanlaCache.data || !fupanClsCache.cls || missingClsFields) {
     const [coreRes, clsRes] = await Promise.all([
       force || !fupanlaCache.data ? refreshFupanCore(snapRes.data) : Promise.resolve(fupanlaCache.data),
-      force || !fupanClsCache.cls ? refreshFupanCls() : Promise.resolve({ cls: fupanClsCache.cls, abnormalLive: fupanClsCache.abnormalLive }),
+      force || !fupanClsCache.cls || missingClsFields
+        ? refreshFupanCls()
+        : Promise.resolve({ cls: fupanClsCache.cls, abnormalLive: fupanClsCache.abnormalLive }),
     ]);
     coreData = coreRes;
     clsPack = clsRes;
@@ -1479,7 +1597,7 @@ app.get('/api/fupanla', async (req, res) => {
 
   const etag = `"fp-${crypto
     .createHash('sha1')
-    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v3`)
+    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v4`)
     .digest('hex')
     .slice(0, 14)}"`;
   res.setHeader('ETag', etag);
@@ -1688,10 +1806,12 @@ app.get('/api/lhb/stock/:code', async (req, res) => {
   const klineUrl = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${symbol},day,,,65,qfq`;
 
   try {
-    const [histJson, klineJson] = await Promise.all([
+    const [histJson, klineJson, reasonMap] = await Promise.all([
       fetchJsonHeaders(histUrl, 8000).catch(() => null),
       fetchJsonHeaders(klineUrl, 8000).catch(() => null),
+      fetchStockUpReasons([symbol]).catch(() => ({})),
     ]);
+    const upReason = reasonMap?.[symbol] || '';
 
     // 1. 整理该股历史所有上榜日期（同日多理由保留绝对净额最大的一条）
     const histMap = new Map();
@@ -1803,6 +1923,7 @@ app.get('/api/lhb/stock/:code', async (req, res) => {
       buy_total: buyTotal,
       sell_total: sellTotal,
       net_total: activeMeta?.net_amt ?? (buyTotal - sellTotal),
+      up_reason: upReason,
       seats: { buy: buySeats, sell: sellSeats },
     };
 

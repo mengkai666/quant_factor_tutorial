@@ -8,9 +8,9 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261227-12" />
+  <link rel="stylesheet" href="/styles.css?v=20261227-13" />
   <script src="/echarts.min.js" defer></script>
-  <script type="module" src="/app.bundle.js?v=20261227-12" defer></script>
+  <script type="module" src="/app.bundle.js?v=20261227-13" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -128,6 +128,20 @@
           <button type="button" class="icon-btn" id="lhb-modal-close" aria-label="关闭详情">✕</button>
         </div>
         <div id="lhb-modal-body" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- 板块成分股下钻抽屉（财联社板块成分股 + 人气龙头） -->
+    <div id="plate-drill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="板块成分股详情">
+      <div class="modal-card plate-modal-card">
+        <div class="modal-header">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <strong id="plate-modal-title" style="font-size:15px">--</strong>
+            <span id="plate-modal-sub" class="badge badge-accent">财联社成分股</span>
+          </div>
+          <button type="button" class="icon-btn" id="plate-modal-close" aria-label="关闭板块详情">✕</button>
+        </div>
+        <div id="plate-modal-body" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
     </div>
 

@@ -1754,3 +1754,110 @@ table.data-table td.lhb-sort-col-active {
   max-width: 280px;
 }
 
+/* ---------- 六大指数条 + 连板晋级率 + 板块下钻 ---------- */
+.cls-index-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 680px) {
+  .cls-index-strip {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.cls-idx-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 6px 8px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cls-idx-name {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cls-idx-px {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cls-idx-chg {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fp-promote-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+@media (min-width: 720px) {
+  .fp-promote-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.fp-promote-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fp-promote-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated, var(--surface));
+  font-size: 11px;
+}
+
+.cls-plate-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.cls-plate-clickable:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.lhb-reason-box {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border-left: 3px solid var(--accent);
+  background: rgba(56, 189, 248, 0.07);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.plate-modal-card {
+  max-width: 680px;
+  width: 96vw;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+

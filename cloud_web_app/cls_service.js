@@ -349,10 +349,214 @@ function parseMainlineAndTuyere(mlRaw, tyRaw) {
   return { chances, winds, styles, tuyere: tuyereList };
 }
 
+const INDEX_ORDER = ['sh000001', 'sz399001', 'sz399006', 'sh000688', 'sh000300', 'sh000905'];
+
+async function fetchClsIndexHome() {
+  const url = buildClsUrl(CLS_QUOTE_BASE, '/quote/index/home');
+  const json = await fetchJson(url);
+  if (json.code !== 200 && json.code !== 0) return [];
+  const rawQuotes = Array.isArray(json.data?.index_quote) ? json.data.index_quote : [];
+  const orderMap = new Map(INDEX_ORDER.map((c, i) => [c, i]));
+  return rawQuotes
+    .filter((q) => q && typeof q === 'object' && q.secu_code)
+    .map((q) => {
+      const chg = parseOptNum(q.change);
+      const chgPct = chg !== null ? Number((chg * 100).toFixed(2)) : 0;
+      return {
+        code: String(q.secu_code || ''),
+        name: String(q.secu_name || '').trim(),
+        last_px: Number(parseNum(q.last_px, 0).toFixed(2)),
+        change_pct: chgPct,
+        change_str: `${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%`,
+        change_px: Number(parseNum(q.change_px, 0).toFixed(2)),
+        up_num: parseNum(q.up_num, 0),
+        down_num: parseNum(q.down_num, 0),
+      };
+    })
+    .sort((a, b) => (orderMap.get(a.code) ?? 99) - (orderMap.get(b.code) ?? 99))
+    .slice(0, 6);
+}
+
+async function fetchClsLimitPerf() {
+  const url = buildClsUrl(CLS_QUOTE_BASE, '/v2/quote/a/stock/limit_up_performance');
+  const json = await fetchJson(url);
+  const d = json?.data || {};
+  if (!d || !Object.keys(d).length) return null;
+  return {
+    continuous_limit_rate: String(d.continuous_limit_rate || ''),
+    continuous_limit_rate_yd: String(d.continuous_limit_rate_yd || ''),
+    limit_up_num: String(d.limit_up_num || ''),
+    limit_up_num_yd: String(d.limit_up_num_yd || ''),
+    up_ratio: String(d.up_ratio || ''),
+    up_ratio_yd: String(d.up_ratio_yd || ''),
+  };
+}
+
+async function fetchClsPlateDrill(plateCode, plateName = '') {
+  const cleanCode = String(plateCode || '').trim();
+  if (!cleanCode) return { available: false, plate_code: '', plate_name: plateName, total: 0, popular: [], stocks: [] };
+  const [stocksRes, popRes] = await Promise.allSettled([
+    fetchJson(buildClsUrl(CLS_QUOTE_BASE, '/v2/quote/a/plate/stocks', {
+      plate_code: cleanCode,
+      way: 'change',
+      reverse: 1,
+      only_core: 0,
+    })),
+    fetchJson(buildClsUrl(CLS_QUOTE_BASE, '/v2/quote/a/plate/popular_stocks', {
+      plate_code: cleanCode,
+    })),
+  ]);
+
+  const rawStocks = stocksRes.status === 'fulfilled' ? stocksRes.value?.data?.stocks || [] : [];
+  const stocks = (Array.isArray(rawStocks) ? rawStocks : [])
+    .filter((s) => s && typeof s === 'object' && s.stock_name)
+    .map((s) => {
+      const sc = String(s.stock_code || '').trim();
+      const chgStr = String(s.change || '');
+      const chgNum = parseNum(chgStr.replace('%', '').replace('+', ''), 0);
+      return {
+        code: sc.replace(/\D/g, '').slice(-6),
+        symbol: toMarketSymbol(sc),
+        name: String(s.stock_name || ''),
+        last_px: String(s.last_px || '--'),
+        change: chgStr || '--',
+        change_num: chgNum,
+        is_core: Boolean(Number(s.is_core)),
+        float_cap: String(s.col2 || ''),
+        assoc_desc: String(s.assoc_desc || '').trim().slice(0, 140),
+        limit_up_days: parseNum(s.limit_up_days, 0),
+      };
+    });
+
+  const rawPop = popRes.status === 'fulfilled' ? popRes.value?.data || [] : [];
+  const popArr = Array.isArray(rawPop) ? rawPop : rawPop?.items || [];
+  const popular = popArr
+    .filter((p) => p && typeof p === 'object' && (p.secu_name || p.name))
+    .slice(0, 5)
+    .map((p) => {
+      const sc = String(p.secu_code || p.code || '').trim();
+      return {
+        code: sc.replace(/\D/g, '').slice(-6),
+        symbol: toMarketSymbol(sc),
+        name: String(p.secu_name || p.name || ''),
+        change: String(p.change || ''),
+      };
+    });
+
+  return {
+    available: stocks.length > 0 || popular.length > 0,
+    plate_code: cleanCode,
+    plate_name: plateName,
+    total: stocks.length,
+    popular,
+    stocks: stocks.slice(0, 50),
+  };
+}
+
+async function fetchStockUpReasons(codes = []) {
+  const clean = [...new Set(codes.map((c) => toMarketSymbol(c)).filter((c) => /^(sh|sz|bj)\d{6}$/.test(c)))].slice(0, 60);
+  if (!clean.length) return {};
+  const url = buildClsUrl(CLS_QUOTE_BASE, '/quote/stock/up_reason', {
+    secu_codes: clean.join(','),
+  });
+  const json = await fetchJson(url);
+  const data = json?.data;
+  if (!data || typeof data !== 'object') return {};
+  const out = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (typeof v === 'string' && v.trim()) {
+      out[k] = v.trim();
+    }
+  }
+  return out;
+}
+
+async function fetchStockIntraday(rawCode, days = 1) {
+  const symbol = toMarketSymbol(rawCode);
+  const code = symbol.replace(/^(sh|sz|bj)/, '');
+  if (!/^\d{6}$/.test(code)) {
+    return { available: false, code, symbol, days, preclose: 0, points: [] };
+  }
+
+  if (days === 5) {
+    const url = buildClsUrl(CLS_QUOTE_BASE, '/v2/quote/a/stock/tline_5d', { secu_code: symbol });
+    const json = await fetchJson(url, {}, 7500);
+    const line = Array.isArray(json?.data?.line) ? json.data.line : [];
+    if (!line.length) return { available: false, code, symbol, days: 5, preclose: 0, points: [] };
+    const preclose = parseNum(line[0].preclose_px || line[0].last_px, 0);
+    // 适当抽样保证手机渲染丝滑（每 4 个点取 1 个，保留约 240 个点）
+    const step = line.length > 320 ? Math.ceil(line.length / 260) : 1;
+    const points = [];
+    for (let i = 0; i < line.length; i += step) {
+      const p = line[i];
+      const dtStr = String(p.date || '');
+      const mmdd = dtStr.length === 8 ? `${dtStr.slice(4, 6)}-${dtStr.slice(6, 8)}` : dtStr;
+      const minRaw = String(p.minute || '').padStart(4, '0');
+      const hhmm = minRaw.length === 4 ? `${minRaw.slice(0, 2)}:${minRaw.slice(2, 4)}` : minRaw;
+      points.push({
+        time: `${mmdd} ${hhmm}`,
+        price: Number(parseNum(p.last_px, 0).toFixed(2)),
+        av_px: Number(parseNum(p.av_px || p.last_px, 0).toFixed(2)),
+        vol: parseNum(p.business_amount, 0),
+      });
+    }
+    return { available: points.length > 0, code, symbol, days: 5, source: 'cls-5d', preclose: Number(preclose.toFixed(2)), points };
+  }
+
+  // 当日分时走腾讯分钟接口（实测财联社 tline 对个股返回空，腾讯含成交量额可精准算均价线）
+  const url = `https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${symbol}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  const block = json?.data?.[symbol];
+  const rows = block?.data?.data || [];
+  const qt = block?.qt?.[symbol] || [];
+  const preclose = parseNum(qt[4], 0);
+  if (!Array.isArray(rows) || !rows.length) {
+    return { available: false, code, symbol, days: 1, preclose, points: [] };
+  }
+
+  let prevVol = 0;
+  const points = rows
+    .map((line) => {
+      const parts = String(line || '').trim().split(/\s+/);
+      if (parts.length < 3) return null;
+      const hhmmRaw = parts[0];
+      const time = hhmmRaw.length === 4 ? `${hhmmRaw.slice(0, 2)}:${hhmmRaw.slice(2, 4)}` : hhmmRaw;
+      const price = parseNum(parts[1], 0);
+      const cumVol = parseNum(parts[2], 0); // 手
+      const cumAmt = parseNum(parts[3], 0); // 元
+      const vol = Math.max(0, cumVol - prevVol);
+      prevVol = cumVol;
+      // 均价线 = 累计成交额 / (累计成交手 * 100)
+      const avPx = cumVol > 0 && cumAmt > 0 ? cumAmt / (cumVol * 100) : price;
+      return {
+        time,
+        price: Number(price.toFixed(2)),
+        av_px: Number(avPx.toFixed(2)),
+        vol: Math.round(vol),
+      };
+    })
+    .filter(Boolean);
+
+  return {
+    available: points.length > 0,
+    code,
+    symbol,
+    days: 1,
+    source: 'tencent-1d',
+    date: String(block?.data?.date || ''),
+    preclose: Number(preclose.toFixed(2)),
+    points,
+  };
+}
+
 async function fetchClsRealtime() {
   const [
     emotionRes,
     commentRes,
+    indexRes,
+    perfRes,
     mlRes,
     tyRes,
     in1Res,
@@ -365,6 +569,8 @@ async function fetchClsRealtime() {
   ] = await Promise.allSettled([
     fetchJson(buildClsUrl(CLS_QUOTE_BASE, '/v2/quote/a/stock/emotion')),
     fetchJson(buildClsUrl(CLS_CONTENT_BASE, '/api/subject/dapan/new/article')),
+    fetchClsIndexHome(),
+    fetchClsLimitPerf(),
     fetchJson(buildClsUrl(CLS_CONTENT_BASE, '/v2/dingPan/mainline')),
     fetchJson(buildClsUrl(CLS_CONTENT_BASE, '/v2/todayTuyere')),
     fetchClsFundHeat(1, 0, 8),
@@ -377,6 +583,8 @@ async function fetchClsRealtime() {
   ]);
 
   const emData = emotionRes.status === 'fulfilled' ? emotionRes.value?.data || {} : {};
+  const dis = emData.up_down_dis || {};
+  const lb = emData.limit_up_board || {};
   const emotion = emData && Object.keys(emData).length
     ? {
         market_degree: parseNum(emData.market_degree, 0),
@@ -390,11 +598,22 @@ async function fetchClsRealtime() {
         yesterday_perf_str: String(emData.performance || ''),
         open_high_ratio_str: String(emData.up_open_ratio || ''),
         profit_ratio_str: String(emData.profit_ratio || ''),
+        up_count: parseNum(dis.rise_num, 0),
+        down_count: parseNum(dis.fall_num, 0),
+        limit_up_count: parseNum(dis.up_num, 0),
+        limit_down_count: parseNum(dis.down_num, 0),
+        limit_board: {
+          tiers: Array.isArray(lb.row1) ? lb.row1 : [],
+          counts: Array.isArray(lb.row2) ? lb.row2 : [],
+          rates: Array.isArray(lb.row3) ? lb.row3 : [],
+        },
       }
     : null;
 
   const commentaryTitle =
     commentRes.status === 'fulfilled' ? String(commentRes.value?.data?.article_title || '').trim() : '';
+  const indices = indexRes.status === 'fulfilled' ? indexRes.value : [];
+  const limitPerf = perfRes.status === 'fulfilled' ? perfRes.value : null;
 
   const mlParsed = parseMainlineAndTuyere(
     mlRes.status === 'fulfilled' ? mlRes.value : null,
@@ -421,6 +640,7 @@ async function fetchClsRealtime() {
 
   const available = Boolean(
     emotion ||
+      indices.length ||
       commentaryTitle ||
       mlParsed.chances.length ||
       mlParsed.winds.length ||
@@ -433,6 +653,8 @@ async function fetchClsRealtime() {
     available,
     updatedAt: new Date().toISOString(),
     emotion,
+    indices,
+    limit_perf: limitPerf,
     commentary: commentaryTitle,
     mainline: {
       chances: mlParsed.chances,
@@ -569,4 +791,7 @@ async function fetchKplAbnormalLive() {
 export {
   fetchClsRealtime,
   fetchKplAbnormalLive,
+  fetchClsPlateDrill,
+  fetchStockUpReasons,
+  fetchStockIntraday,
 };
