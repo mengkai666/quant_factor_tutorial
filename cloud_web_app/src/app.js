@@ -22,13 +22,16 @@ if (ensureLocalhostOrigin()) {
 }
 
 const state = {
-  tab: 'fupan',
+  tab: 'intraday', // 'intraday' | 'fupan' | 'news' | 'account'
+  intradaySub: 'sectors', // 'sectors' | 'cls' | 'abnormal'
+  accountSub: 'focus', // 'focus' | 'notes' | 'profile'
   snapshot: null,
   latestSnapshot: null,
   fupanla: null,
-  fupanSub: 'market', // 'highlights' | 'market' | 'reasons'
-  fupanMarketMode: 'tianti', // 'tianti' | 'sectors' | 'lhb' | 'cls'
-  fupanHighlightMode: 'highlights', // 'highlights' | 'drawdown' | 'pools' | 'feed'
+  fupanSub: 'tianti', // 'tianti' | 'lhb' | 'reasons' | 'drawdown' | 'mood'
+  fupanDdMode: 'zb', // 'zb' | 'dt' | 'dd'
+  fupanMarketMode: 'tianti', // 兼容内部调用
+  fupanHighlightMode: 'highlights', // 兼容内部调用
   fupanPoolMode: 'zb', // 'zb' | 'dt'
   clsFundDays: 'd1', // 'd1' | 'd5'
   clsFeedFilter: 'all', // 'all' | 'red' | 'cls' | 'kpl'
@@ -354,10 +357,13 @@ function applySnapshot(data, isHistory = false) {
 }
 
 function rerenderAllTabs() {
+  renderIntraday();
   renderFupanla();
+  renderNews();
   renderStrategy();
   renderFocus();
   renderNotes();
+  renderAccount();
   renderActiveCharts();
 }
 
@@ -417,7 +423,7 @@ async function fetchLhbRange(days = 5) {
   const end = state.activeHistoryDate || state.fupanla?.lhb?.date || state.fupanla?.date || '';
   state.lhbRangeDays = days;
   state.lhbRangeLoading = true;
-  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'lhb' && state.fupanLhbMode === 'range') {
+  if (state.tab === 'fupan' && state.fupanSub === 'lhb' && state.fupanLhbMode === 'range') {
     renderFupanla();
   }
   try {
@@ -429,7 +435,7 @@ async function fetchLhbRange(days = 5) {
     state.lhbRangeData = null;
   } finally {
     state.lhbRangeLoading = false;
-    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'lhb' && state.fupanLhbMode === 'range') {
+    if (state.tab === 'fupan' && state.fupanSub === 'lhb' && state.fupanLhbMode === 'range') {
       renderFupanla();
     }
   }
@@ -437,8 +443,8 @@ async function fetchLhbRange(days = 5) {
 
 async function fetchSectorRadar(force = false) {
   state.sectorRadarLoading = true;
-  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
-    renderFupanla();
+  if (state.tab === 'intraday' && state.intradaySub === 'sectors') {
+    renderIntraday();
   }
   try {
     const res = await fetch(force ? '/api/sector-radar?force=1' : '/api/sector-radar');
@@ -456,8 +462,8 @@ async function fetchSectorRadar(force = false) {
     console.warn('获取双源板块主线雷达失败:', err?.message || err);
   } finally {
     state.sectorRadarLoading = false;
-    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
-      renderFupanla();
+    if (state.tab === 'intraday' && state.intradaySub === 'sectors') {
+      renderIntraday();
     }
   }
 }
@@ -467,14 +473,14 @@ async function fetchZtPlateStocks(plateCode) {
   if (!code) return;
   state.selectedZtPlateCode = code;
   if (state.ztPlateStocksCache[code]) {
-    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
-      renderFupanla();
+    if (state.tab === 'intraday' && state.intradaySub === 'sectors') {
+      renderIntraday();
     }
     return;
   }
   state.ztPlateStocksLoading = true;
-  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
-    renderFupanla();
+  if (state.tab === 'intraday' && state.intradaySub === 'sectors') {
+    renderIntraday();
   }
   try {
     const res = await fetch(`/api/cls/plate-up/${encodeURIComponent(code)}`);
@@ -486,8 +492,8 @@ async function fetchZtPlateStocks(plateCode) {
     state.ztPlateStocksCache[code] = [];
   } finally {
     state.ztPlateStocksLoading = false;
-    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
-      renderFupanla();
+    if (state.tab === 'intraday' && state.intradaySub === 'sectors') {
+      renderIntraday();
     }
   }
 }
@@ -578,7 +584,7 @@ function attachUserSubscriptions(user) {
     user.uid,
     (items) => {
       state.watchlist = items;
-      if (state.tab === 'focus') renderFocusWatchlistOnly();
+      if (state.tab === 'account' && state.accountSub === 'focus') renderFocusWatchlistOnly();
     },
     (err) => {
       showToast('观察池同步失败，请确认登录权限', 3500);
@@ -589,7 +595,7 @@ function attachUserSubscriptions(user) {
     user.uid,
     (items) => {
       state.notes = items;
-      if (state.tab === 'notes') renderNotesListOnly();
+      if (state.tab === 'account' && state.accountSub === 'notes') renderNotesListOnly();
     },
     (err) => {
       showToast('复盘笔记同步失败，请确认登录权限', 3500);
@@ -1026,6 +1032,7 @@ function renderSectorScatterChart() {
           fontSize: 10,
           formatter: (p) => String(p.data?.raw?.name || '').slice(0, 5),
         },
+        labelLayout: { hideOverlap: true },
         data: pts.map((d) => ({
           value: [d.change_pct, d.net_yi],
           raw: d,
@@ -1277,21 +1284,7 @@ function renderSectorRadarHTML() {
 
 function renderFupanMarketHTML(fp) {
   const mode = state.fupanMarketMode;
-  const radioHtml = `
-    <div class="fp-radios fp-radios-4">
-      <button type="button" class="fp-radio ${mode === 'tianti' ? 'active' : ''}" data-fp-mmode="tianti">
-        <span>${mode === 'tianti' ? '●' : '○'}</span> 涨停天梯
-      </button>
-      <button type="button" class="fp-radio ${mode === 'sectors' ? 'active' : ''}" data-fp-mmode="sectors">
-        <span>${mode === 'sectors' ? '●' : '○'}</span> 板块主线
-      </button>
-      <button type="button" class="fp-radio ${mode === 'lhb' ? 'active' : ''}" data-fp-mmode="lhb">
-        <span>${mode === 'lhb' ? '●' : '○'}</span> 龙虎榜动向
-      </button>
-      <button type="button" class="fp-radio ${mode === 'cls' ? 'active' : ''}" data-fp-mmode="cls">
-        <span>${mode === 'cls' ? '●' : '○'}</span> 风口资金
-      </button>
-    </div>`;
+  const radioHtml = '';
 
   if (mode === 'sectors') {
     return `${radioHtml}${renderSectorRadarHTML()}`;
@@ -1925,18 +1918,12 @@ function renderFupanHighlightsHTML(fp) {
   const poolTabCount = (pools.zb_count || 0) + (pools.dt_count || 0);
   const feedCount = (fp.cls?.telegraph?.length || 0) + (fp.panmian_highlights?.length || 0);
   const radioHtml = `
-    <div class="fp-radios fp-radios-4">
-      <button type="button" class="fp-radio ${mode === 'highlights' ? 'active' : ''}" data-fp-hmode="highlights">
-        <span>${mode === 'highlights' ? '●' : '○'}</span> 盘面亮点
+    <div class="fp-radios">
+      <button type="button" class="fp-radio ${mode === 'pools' ? 'active' : ''}" data-fp-hmode="pools">
+        <span>${mode === 'pools' ? '●' : '○'}</span> 炸板/跌停${poolTabCount > 0 ? `<span class="mono muted" style="font-size:10px;margin-left:3px">${poolTabCount}</span>` : ''}
       </button>
       <button type="button" class="fp-radio ${mode === 'drawdown' ? 'active' : ''}" data-fp-hmode="drawdown">
         <span>${mode === 'drawdown' ? '●' : '○'}</span> 大幅回撤
-      </button>
-      <button type="button" class="fp-radio ${mode === 'pools' ? 'active' : ''}" data-fp-hmode="pools">
-        <span>${mode === 'pools' ? '●' : '○'}</span> 炸板/跌停${poolTabCount > 0 ? `<span class="mono muted" style="font-size:10px;margin-left:2px">${poolTabCount}</span>` : ''}
-      </button>
-      <button type="button" class="fp-radio ${mode === 'feed' ? 'active' : ''}" data-fp-hmode="feed">
-        <span>${mode === 'feed' ? '●' : '○'}</span> 电报融合${feedCount > 0 ? `<span class="mono muted" style="font-size:10px;margin-left:2px">${feedCount}</span>` : ''}
       </button>
     </div>`;
 
@@ -2333,38 +2320,25 @@ function bindReasonDynamicEvents(container) {
   });
 }
 
-function renderFupanla() {
-  const el = document.getElementById('tab-fupan');
-  if (!el) return;
+// ---------- Tab 1: 盘中（6大指数 + 实时盘面 + 主线风向标 / 资金风口 / 实时异动） ----------
+function renderIntraday() {
+  const shell = document.getElementById('intraday-shell');
+  const strategyEl = document.getElementById('tab-strategy');
+  if (!shell) return;
   if (!state.snapshot && !state.fupanla) return;
 
   const fp = getActiveFupanla();
   const ms = fp.market_stats || {};
-  const srcBadge = getFupanSourceBadge(fp.source);
-  const sub = state.fupanSub;
-  const yPerf = Number(ms.yesterday_zt_perf || 0);
-  const dateStr = fp.date || state.snapshot?.meta?.report_date || '--';
-  const rawDates = (state.snapshot?.history || []).map((h) => String(h.date || '').trim()).filter(Boolean);
-  if (dateStr && dateStr !== '--' && !rawDates.includes(dateStr)) rawDates.push(dateStr);
-  const histDatesDesc = [...new Set(rawDates)].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
-  const curDateIdx = histDatesDesc.indexOf(dateStr);
-  const prevDate = curDateIdx >= 0 && curDateIdx + 1 < histDatesDesc.length ? histDatesDesc[curDateIdx + 1] : '';
-  const nextDate = curDateIdx > 0 ? histDatesDesc[curDateIdx - 1] : '';
-
-  const bodyHtml =
-    sub === 'highlights'
-      ? renderFupanHighlightsHTML(fp)
-      : sub === 'reasons'
-        ? renderFupanReasonsHTML(fp)
-        : renderFupanMarketHTML(fp);
-
-  const clsEm = !state.activeHistoryDate ? fp.cls?.emotion || null : null;
-  const clsCommentary = !state.activeHistoryDate ? String(fp.cls?.commentary || '').trim() : '';
+  const sub = state.intradaySub || 'sectors';
+  const clsEm = fp.cls?.emotion || null;
+  const clsCommentary = String(fp.cls?.commentary || '').trim();
   const useLiveCounts = Boolean(clsEm && (clsEm.up_count > 0 || clsEm.down_count > 0));
   const ztDisp = useLiveCounts ? clsEm.limit_up_count : (ms.zt_count ?? 0);
   const dtDisp = useLiveCounts ? clsEm.limit_down_count : (ms.dt_count ?? 0);
   const upDisp = useLiveCounts ? clsEm.up_count : (ms.up_count ?? 0);
   const downDisp = useLiveCounts ? clsEm.down_count : (ms.down_count ?? 0);
+  const yPerf = Number(ms.yesterday_zt_perf || 0);
+
   const clsKpiHtml = clsEm
     ? `
         ${clsEm.turnover_str ? `<span class="dim">|</span><span>量能 <strong class="mono">${esc(clsEm.turnover_str)}</strong>${clsEm.turnover_change_str ? `<span class="mono ${String(clsEm.turnover_change_str).startsWith('-') ? 'down' : 'up'}" style="font-size:11px;margin-left:2px">(${esc(clsEm.turnover_change_str)})</span>` : ''}</span>` : ''}
@@ -2379,13 +2353,19 @@ function renderFupanla() {
       <span class="cls-c-txt">${esc(clsCommentary)}</span>
     </div>`
     : '';
-  const indexStripHtml = !state.activeHistoryDate ? renderClsIndexStripHTML(fp.cls?.indices) : '';
 
-  el.innerHTML = `
-    ${indexStripHtml}
+  const bodyHtml =
+    sub === 'cls'
+      ? renderClsFundAndMainlineHTML(fp)
+      : sub === 'abnormal'
+        ? ''
+        : renderSectorRadarHTML();
+
+  shell.innerHTML = `
+    ${renderClsIndexStripHTML(fp.cls?.indices)}
     <div class="fp-stats-bar">
       <div class="fp-kpi-inline">
-        ${useLiveCounts ? `<span class="badge badge-up" style="font-size:10px;padding:1px 5px">实时盘中</span>` : ''}
+        <span class="badge ${useLiveCounts ? 'badge-up' : 'badge-neutral'}" style="font-size:10px;padding:1px 5px">${useLiveCounts ? '实时盘中' : '盘面快照'}</span>
         <span>涨停<b class="up mono">${esc(ztDisp)}</b></span>
         <span class="dim">/</span>
         <span>跌停<b class="down mono">${esc(dtDisp)}</b></span>
@@ -2394,11 +2374,383 @@ function renderFupanla() {
         ${useLiveCounts && clsEm.yesterday_perf_str
           ? `<span class="dim">|</span><span>昨板 <strong class="mono ${String(clsEm.yesterday_perf_str).startsWith('-') ? 'down' : 'up'}">${esc(clsEm.yesterday_perf_str)}</strong></span>`
           : `<span class="dim">|</span><span>昨板 <strong class="mono ${yPerf >= 0 ? 'up' : 'down'}">${yPerf >= 0 ? '+' : ''}${yPerf.toFixed(2)}%</strong></span>`}
-        ${!useLiveCounts ? `<span class="dim">|</span><span>破板 <strong class="mono up">${Number(ms.broken_ratio || 0).toFixed(1)}%</strong></span>` : ''}
         ${clsKpiHtml}
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="btn btn-sm" id="intraday-refresh-btn" title="刷新实时盘面与板块主线">↻ 刷新实时</button>
+      </div>
+    </div>
+
+    ${commentaryHtml}
+    ${buildAbnormalAlertStripHTML(fp.abnormal)}
+
+    <div class="fp-subtabs" role="tablist" aria-label="盘中子视图">
+      <button type="button" class="fp-subtab ${sub === 'sectors' ? 'active' : ''}" data-id-sub="sectors">主线风向标</button>
+      <button type="button" class="fp-subtab ${sub === 'cls' ? 'active' : ''}" data-id-sub="cls">资金风口</button>
+      <button type="button" class="fp-subtab ${sub === 'abnormal' ? 'active' : ''}" data-id-sub="abnormal">实时异动</button>
+    </div>
+
+    ${bodyHtml}
+  `;
+
+  if (strategyEl) {
+    strategyEl.classList.toggle('hidden', sub !== 'abnormal');
+  }
+
+  document.getElementById('fp-goto-abnormal')?.addEventListener('click', () => {
+    state.intradaySub = 'abnormal';
+    renderIntraday();
+    renderStrategy();
+  });
+
+  document.getElementById('intraday-refresh-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = '刷新中…';
+    try {
+      state.ztPlateStocksCache = {};
+      await Promise.all([fetchFupanla(true), fetchSectorRadar(true)]);
+      renderIntraday();
+      showToast('已刷新最新盘中数据与板块主线');
+    } catch {
+      showToast('刷新失败，请稍后重试', 3000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '↻ 刷新实时';
+    }
+  });
+
+  shell.querySelectorAll('[data-id-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-id-sub') || 'sectors';
+      state.intradaySub = next;
+      if (next === 'sectors' && !state.sectorRadar && !state.sectorRadarLoading) {
+        fetchSectorRadar();
+        return;
+      }
+      renderIntraday();
+      if (next === 'abnormal') renderStrategy();
+    });
+  });
+
+  document.getElementById('sec-refresh-btn')?.addEventListener('click', () => {
+    state.ztPlateStocksCache = {};
+    fetchSectorRadar(true);
+  });
+
+  shell.querySelectorAll('[data-sec-rmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.sectorRankMode = btn.getAttribute('data-sec-rmode') || 'fused';
+      renderIntraday();
+    });
+  });
+
+  shell.querySelectorAll('[data-zt-pcode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-zt-pcode');
+      if (code) fetchZtPlateStocks(code);
+    });
+  });
+
+  shell.querySelectorAll('[data-cls-fdays]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.clsFundDays = btn.getAttribute('data-cls-fdays') === 'd5' ? 'd5' : 'd1';
+      renderIntraday();
+    });
+  });
+
+  shell.querySelectorAll('[data-plate-code]').forEach((node) => {
+    node.addEventListener('click', () => {
+      const code = node.getAttribute('data-plate-code') || '';
+      const name = node.getAttribute('data-plate-name') || code;
+      if (code) openPlateDrillModal(code, name);
+    });
+  });
+
+  shell.querySelectorAll('[data-bw-code]').forEach((node) => {
+    node.addEventListener('click', () => {
+      const code = node.getAttribute('data-bw-code');
+      if (code) openLhbStockModal(code, '', 'tline1');
+    });
+  });
+
+  bindReasonDynamicEvents(shell);
+
+  if (state.tab === 'intraday' && sub === 'sectors' && state.sectorRadar?.available) {
+    setTimeout(() => renderSectorScatterChart(), 30);
+  }
+}
+
+// ---------- Tab 3: 电报（隔夜美股 + 财联社盘评 + 加红电报 × 开盘啦异动融合流） ----------
+function renderNews() {
+  const el = document.getElementById('tab-news');
+  if (!el) return;
+  const fp = getActiveFupanla();
+  const filter = state.clsFeedFilter || 'all';
+  const { total, filtered } = filterClsFeedItems(fp);
+  const clsCommentary = String(fp.cls?.commentary || '').trim();
+
+  el.innerHTML = `
+    ${renderUsQuotesStripHTML(fp.cls?.us_quotes, true)}
+    ${clsCommentary
+      ? `<div class="cls-commentary-bar">
+          <span class="badge badge-accent" style="flex-shrink:0">财联社盘评</span>
+          <span class="cls-c-txt">${esc(clsCommentary)}</span>
+        </div>`
+      : ''}
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">财联社电报 × 开盘啦异动 融合直播流</div>
+          <span class="badge badge-up">加红催化 + 个股反查</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="panel-sub mono" id="cls-feed-count">${formatClsFeedCountText(total, filtered.length)}</span>
+          <button type="button" class="btn btn-sm" id="news-refresh-btn" title="刷新最新电报">↻</button>
+        </div>
+      </div>
+      <div class="cls-filter-bar">
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          ${[
+            ['all', '全部'],
+            ['red', '仅加红'],
+            ['cls', '财联社快讯'],
+            ['kpl', '盘面异动'],
+          ]
+            .map(
+              ([k, label]) =>
+                `<button type="button" class="chip ${filter === k ? 'active' : ''}" data-news-filter="${k}">${label}</button>`
+            )
+            .join('')}
+        </div>
+        <input id="cls-feed-search" class="input cls-search-input" type="search" value="${esc(state.clsFeedQuery || '')}" placeholder="搜个股/板块/关键词反查催化..." />
+      </div>
+      <div id="cls-feed-list">${renderClsFeedListHTML(fp, filtered)}</div>
+    </div>
+  `;
+
+  document.getElementById('news-refresh-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await fetchFupanla(true);
+      renderNews();
+      showToast('已刷新最新电报快讯');
+    } catch {
+      showToast('电报刷新失败，请稍后重试', 3000);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  el.querySelectorAll('[data-news-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.clsFeedFilter = btn.getAttribute('data-news-filter') || 'all';
+      renderNews();
+    });
+  });
+
+  document.getElementById('cls-feed-search')?.addEventListener('input', (e) => {
+    state.clsFeedQuery = e.target.value || '';
+    const res = filterClsFeedItems(fp);
+    const countEl = document.getElementById('cls-feed-count');
+    if (countEl) countEl.textContent = formatClsFeedCountText(res.total, res.filtered.length);
+    const listEl = document.getElementById('cls-feed-list');
+    if (listEl) {
+      listEl.innerHTML = renderClsFeedListHTML(fp, res.filtered);
+      bindReasonDynamicEvents(listEl);
+    }
+  });
+
+  bindReasonDynamicEvents(el);
+}
+
+// ---------- Tab 2 子视图：情绪周期（从原「情绪账户」剥离） ----------
+function renderFupanMoodHTML() {
+  const meta = state.snapshot?.meta || {};
+  const mood = state.snapshot?.mood || {};
+  const st = state.snapshot?.strategy || {};
+  const hs = st.headline_scope || null;
+  const colorTag = mood.color_tag || 'amber';
+
+  return `
+    ${
+      hs
+        ? `
+      <div class="anchor-strip">
+        <div class="anchor-left">
+          <span class="badge badge-accent">今日锚点</span>
+          <strong>${esc(hs.label || '等待确认')}</strong>
+          <span class="muted">建议仓位：<strong class="mono">${esc(hs.position || st.recommended_position || '--')}</strong></span>
+        </div>
+        <div class="anchor-links">
+          ${(hs.names || [])
+            .map((nm) => `<button type="button" class="stock-pill" data-jump-name="${esc(nm)}">${esc(nm)} <span class="stock-pill-plate">看K线 →</span></button>`)
+            .join('')}
+        </div>
+      </div>`
+        : ''
+    }
+
+    <div class="hero-grid">
+      <div class="panel mood-hero">
+        <div class="degree-ring ${esc(colorTag)}">
+          <div class="degree-val mono ${colorTag === 'rose' ? 'up' : colorTag === 'emerald' ? 'down' : 'warn'}">${esc(mood.degree ?? '--')}</div>
+          <div class="degree-unit">情绪度</div>
+        </div>
+        <div class="mood-meta">
+          <div class="mood-status">${esc(mood.status_text || '盘后复盘')}</div>
+          <div>
+            <span class="badge ${colorTag === 'rose' ? 'badge-up' : colorTag === 'emerald' ? 'badge-down' : 'badge-warn'}">
+              ${colorTag === 'rose' ? '顺势进攻' : colorTag === 'emerald' ? '冰点防守' : '分歧试错'}
+            </span>
+          </div>
+          <div class="mood-pos">建议仓位：<strong>${esc(st.recommended_position || '控仓观察')}</strong></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="kpi-grid">
+          <div class="kpi-cell">
+            <div class="kpi-label">两市成交</div>
+            <div class="kpi-value mono">${esc(mood.turnover || '--')}</div>
+            <div class="kpi-sub mono">${esc(mood.turnover_change || '')}</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">涨停 / 跌停</div>
+            <div class="kpi-value mono"><span class="up">${esc(mood.zt_count ?? 0)}</span> / <span class="down">${esc(mood.dt_count ?? 0)}</span></div>
+            <div class="kpi-sub mono">炸板率 ${esc(mood.broken_ratio ?? 0)}%</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">上涨 / 下跌</div>
+            <div class="kpi-value mono"><span class="up">${esc(mood.up_count ?? 0)}</span>/<span class="down">${esc(mood.down_count ?? 0)}</span></div>
+            <div class="kpi-sub mono">昨板溢价 <span class="${Number(mood.yesterday_zt_perf) >= 0 ? 'up' : 'down'}">${Number(mood.yesterday_zt_perf) >= 0 ? '+' : ''}${Number(mood.yesterday_zt_perf || 0).toFixed(2)}%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header" style="flex-wrap:wrap">
+          <div class="panel-title">近 30 日情绪周期曲线</div>
+          <select id="history-date-select" class="select date-picker-select mono" aria-label="切换历史交易日">
+            ${(state.snapshot?.history || [])
+              .map(
+                (h) =>
+                  `<option value="${esc(h.date)}" ${h.date === (meta.report_date || '') ? 'selected' : ''}>${esc(h.date)} (${esc(h.degree)}分)</option>`
+              )
+              .join('')}
+          </select>
+        </div>
+        <div id="chart-history" class="chart-box"></div>
+        <div class="panel-sub" style="margin-top:4px">点击曲线任意一天或下拉选择，一键回溯当天完整复盘</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header" style="flex-wrap:wrap">
+          <div class="panel-title">近 30 日最高连板高度折线图</div>
+          <span class="panel-sub">折线=最高板 · 柱状=涨停家数</span>
+        </div>
+        <div id="chart-height-notes" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">全市场涨跌分布</div>
+        <span class="panel-sub">红涨绿跌 · 含ST/北交所口径</span>
+      </div>
+      <div id="chart-dist" class="chart-box"></div>
+    </div>
+  `;
+}
+
+// ---------- Tab 4: 我的（自选K线 / 复盘笔记 / 账户设置） ----------
+function renderAccount() {
+  const bar = document.getElementById('account-subtabs');
+  const focusEl = document.getElementById('tab-focus');
+  const notesEl = document.getElementById('tab-notes');
+  if (!bar) return;
+  const sub = state.accountSub || 'focus';
+
+  bar.innerHTML = `
+    <div class="fp-subtabs" role="tablist" aria-label="我的子视图">
+      <button type="button" class="fp-subtab ${sub === 'focus' ? 'active' : ''}" data-acct-sub="focus">自选K线</button>
+      <button type="button" class="fp-subtab ${sub === 'notes' ? 'active' : ''}" data-acct-sub="notes">复盘笔记</button>
+      <button type="button" class="fp-subtab ${sub === 'profile' ? 'active' : ''}" data-acct-sub="profile">账户设置</button>
+    </div>
+  `;
+
+  if (focusEl) focusEl.classList.toggle('hidden', sub !== 'focus');
+  if (notesEl) notesEl.classList.toggle('hidden', sub === 'focus');
+
+  bar.querySelectorAll('[data-acct-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.accountSub = btn.getAttribute('data-acct-sub') || 'focus';
+      renderAccount();
+      renderNotes();
+      if (state.accountSub === 'focus') {
+        renderFocus();
+        setTimeout(() => renderFocusKline(), 40);
+      }
+    });
+  });
+}
+
+// ---------- Tab 2: 复盘（纯盘后复盘：涨停天梯 / 龙虎榜 / 涨停原因 / 回撤炸板 / 情绪周期） ----------
+function renderFupanla() {
+  const el = document.getElementById('tab-fupan');
+  if (!el) return;
+  if (!state.snapshot && !state.fupanla) return;
+
+  const fp = getActiveFupanla();
+  const ms = fp.market_stats || {};
+  const srcBadge = getFupanSourceBadge(fp.source);
+  const sub = ['tianti', 'lhb', 'reasons', 'drawdown', 'mood'].includes(state.fupanSub) ? state.fupanSub : 'tianti';
+  state.fupanSub = sub;
+  const yPerf = Number(ms.yesterday_zt_perf || 0);
+  const dateStr = state.activeHistoryDate || fp.date || state.snapshot?.meta?.report_date || '--';
+  const rawDates = (state.snapshot?.history || []).map((h) => String(h.date || '').trim()).filter(Boolean);
+  if (dateStr && dateStr !== '--' && !rawDates.includes(dateStr)) rawDates.push(dateStr);
+  const histDatesDesc = [...new Set(rawDates)].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  const curDateIdx = histDatesDesc.indexOf(dateStr);
+  const prevDate = curDateIdx >= 0 && curDateIdx + 1 < histDatesDesc.length ? histDatesDesc[curDateIdx + 1] : '';
+  const nextDate = curDateIdx > 0 ? histDatesDesc[curDateIdx - 1] : '';
+
+  let bodyHtml = '';
+  if (sub === 'tianti') {
+    state.fupanMarketMode = 'tianti';
+    bodyHtml = renderFupanMarketHTML(fp);
+  } else if (sub === 'lhb') {
+    state.fupanMarketMode = 'lhb';
+    bodyHtml = renderFupanMarketHTML(fp);
+  } else if (sub === 'reasons') {
+    bodyHtml = renderFupanReasonsHTML(fp);
+  } else if (sub === 'drawdown') {
+    if (state.fupanHighlightMode !== 'drawdown' && state.fupanHighlightMode !== 'pools') {
+      state.fupanHighlightMode = 'pools';
+    }
+    bodyHtml = renderFupanHighlightsHTML(fp);
+  } else {
+    bodyHtml = renderFupanMoodHTML();
+  }
+
+  el.innerHTML = `
+    <div class="fp-stats-bar">
+      <div class="fp-kpi-inline">
         <span class="badge ${srcBadge.cls}">${srcBadge.text}</span>
+        <span>涨停<b class="up mono">${esc(ms.zt_count ?? 0)}</b></span>
+        <span class="dim">/</span>
+        <span>跌停<b class="down mono">${esc(ms.dt_count ?? 0)}</b></span>
+        <span class="dim">|</span>
+        <span>涨跌 <strong class="up mono">${esc(ms.up_count ?? 0)}</strong>:<strong class="down mono">${esc(ms.down_count ?? 0)}</strong></span>
+        <span class="dim">|</span>
+        <span>昨板 <strong class="mono ${yPerf >= 0 ? 'up' : 'down'}">${yPerf >= 0 ? '+' : ''}${yPerf.toFixed(2)}%</strong></span>
+        <span class="dim">|</span>
+        <span>破板 <strong class="mono up">${Number(ms.broken_ratio || 0).toFixed(1)}%</strong></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <div class="fp-date-switcher" style="display:inline-flex;align-items:center;gap:4px">
           <button type="button" class="btn btn-sm" id="fp-date-prev" ${prevDate ? '' : 'disabled'} title="${prevDate ? `上一交易日 ${prevDate}` : '已是记录最早日期'}" style="padding:2px 6px">◀</button>
           <select id="fp-date-select" class="select mono" aria-label="切换复盘交易日" style="height:26px;padding:0 6px;font-size:12px;width:auto;min-width:108px">
@@ -2412,23 +2764,39 @@ function renderFupanla() {
           </select>
           <button type="button" class="btn btn-sm" id="fp-date-next" ${nextDate ? '' : 'disabled'} title="${nextDate ? `下一交易日 ${nextDate}` : '已是最新交易日'}" style="padding:2px 6px">▶</button>
         </div>
-        <button type="button" class="btn btn-sm" id="fp-refresh-btn" title="刷新复盘啦数据">↻</button>
+        <button type="button" class="btn btn-sm" id="fp-refresh-btn" title="刷新复盘数据">↻</button>
       </div>
     </div>
 
-    ${commentaryHtml}
-    ${buildAbnormalAlertStripHTML(fp.abnormal)}
-
-    <div class="fp-subtabs" role="tablist" aria-label="复盘啦子视图">
-      <button type="button" class="fp-subtab ${sub === 'highlights' ? 'active' : ''}" data-fp-sub="highlights">盘面梳理</button>
-      <button type="button" class="fp-subtab ${sub === 'market' ? 'active' : ''}" data-fp-sub="market">市场动向</button>
+    <div class="fp-subtabs fp-subtabs-scroll" role="tablist" aria-label="复盘子视图">
+      <button type="button" class="fp-subtab ${sub === 'tianti' ? 'active' : ''}" data-fp-sub="tianti">涨停天梯</button>
+      <button type="button" class="fp-subtab ${sub === 'lhb' ? 'active' : ''}" data-fp-sub="lhb">龙虎榜</button>
       <button type="button" class="fp-subtab ${sub === 'reasons' ? 'active' : ''}" data-fp-sub="reasons">涨停原因</button>
+      <button type="button" class="fp-subtab ${sub === 'drawdown' ? 'active' : ''}" data-fp-sub="drawdown">回撤炸板</button>
+      <button type="button" class="fp-subtab ${sub === 'mood' ? 'active' : ''}" data-fp-sub="mood">情绪周期</button>
     </div>
 
     ${bodyHtml}
   `;
 
-  document.getElementById('fp-goto-abnormal')?.addEventListener('click', () => switchTab('strategy'));
+  document.getElementById('history-date-select')?.addEventListener('change', (e) => {
+    loadSnapshotByDate(e.target.value);
+  });
+
+  if (sub === 'mood' && state.tab === 'fupan') {
+    setTimeout(() => {
+      renderMoodCharts();
+      renderMaxHeightChart('chart-height-notes', 'heightNotes');
+    }, 30);
+  }
+  if (sub === 'tianti' && state.tab === 'fupan') {
+    setTimeout(() => renderMaxHeightChart('chart-height-fp', 'heightFp'), 30);
+  }
+
+  document.getElementById('fp-goto-abnormal')?.addEventListener('click', () => {
+    state.intradaySub = 'abnormal';
+    switchTab('intraday');
+  });
 
   document.getElementById('fp-date-prev')?.addEventListener('click', () => {
     if (prevDate) loadSnapshotByDate(prevDate);
@@ -2711,7 +3079,7 @@ function renderFupanla() {
   });
 
   bindReasonDynamicEvents(el);
-  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'tianti') {
+  if (state.tab === 'fupan' && state.fupanSub === 'tianti') {
     setTimeout(() => renderMaxHeightChart('chart-height-fp', 'heightFp'), 20);
   }
 }
@@ -3439,11 +3807,15 @@ function jumpToFocusByName(name, code = '') {
   );
   if (hit) {
     state.selectedFocusCode = hit.code;
+    state.accountSub = 'focus';
+    renderAccount();
     renderFocus();
-    switchTab('focus');
+    switchTab('account');
     showToast(`已定位 ${hit.name} 日 K 线`);
   } else {
-    switchTab('focus');
+    state.accountSub = 'focus';
+    renderAccount();
+    switchTab('account');
     setTimeout(() => {
       const codeInput = document.getElementById('wl-code');
       const nameInput = document.getElementById('wl-name');
@@ -4316,7 +4688,12 @@ function renderStrategy() {
   });
 
   document.getElementById('pro-signin-btn')?.addEventListener('click', handleSignInAction);
-  document.getElementById('go-redeem-btn')?.addEventListener('click', () => switchTab('notes'));
+  document.getElementById('go-redeem-btn')?.addEventListener('click', () => {
+    state.accountSub = 'profile';
+    renderAccount();
+    renderNotes();
+    switchTab('account');
+  });
 
   el.querySelectorAll('[data-jump-name]').forEach((btn) => {
     btn.addEventListener('click', () =>
@@ -4839,106 +5216,12 @@ function renderNotes() {
   const el = document.getElementById('tab-notes');
   if (!el) return;
   const meta = state.snapshot?.meta || {};
-  const mood = state.snapshot?.mood || {};
-  const st = state.snapshot?.strategy || {};
-  const hs = st.headline_scope || null;
-  const colorTag = mood.color_tag || 'amber';
   const today = meta.report_date || new Date().toISOString().slice(0, 10);
   const tierInfo = TIER_MAP[state.profile?.tier || 'free'] || TIER_MAP.free;
   const expStr = state.profile?.expiresAt ? state.profile.expiresAt.slice(0, 10) : '长期体验';
+  const showProfile = state.accountSub === 'profile';
 
-  el.innerHTML = `
-    ${
-      hs
-        ? `
-      <div class="anchor-strip">
-        <div class="anchor-left">
-          <span class="badge badge-accent">今日锚点</span>
-          <strong>${esc(hs.label || '等待确认')}</strong>
-          <span class="muted">建议仓位：<strong class="mono">${esc(hs.position || st.recommended_position || '--')}</strong></span>
-        </div>
-        <div class="anchor-links">
-          ${(hs.names || [])
-            .map((nm) => `<button type="button" class="stock-pill" data-jump-name="${esc(nm)}">${esc(nm)} <span class="stock-pill-plate">看K线 →</span></button>`)
-            .join('')}
-        </div>
-      </div>`
-        : ''
-    }
-
-    <div class="hero-grid">
-      <div class="panel mood-hero">
-        <div class="degree-ring ${esc(colorTag)}">
-          <div class="degree-val mono ${colorTag === 'rose' ? 'up' : colorTag === 'emerald' ? 'down' : 'warn'}">${esc(mood.degree ?? '--')}</div>
-          <div class="degree-unit">情绪度</div>
-        </div>
-        <div class="mood-meta">
-          <div class="mood-status">${esc(mood.status_text || '盘后复盘')}</div>
-          <div>
-            <span class="badge ${colorTag === 'rose' ? 'badge-up' : colorTag === 'emerald' ? 'badge-down' : 'badge-warn'}">
-              ${colorTag === 'rose' ? '顺势进攻' : colorTag === 'emerald' ? '冰点防守' : '分歧试错'}
-            </span>
-          </div>
-          <div class="mood-pos">建议仓位：<strong>${esc(st.recommended_position || '控仓观察')}</strong></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="kpi-grid">
-          <div class="kpi-cell">
-            <div class="kpi-label">两市成交</div>
-            <div class="kpi-value mono">${esc(mood.turnover || '--')}</div>
-            <div class="kpi-sub mono">${esc(mood.turnover_change || '')}</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-label">涨停 / 跌停</div>
-            <div class="kpi-value mono"><span class="up">${esc(mood.zt_count ?? 0)}</span> / <span class="down">${esc(mood.dt_count ?? 0)}</span></div>
-            <div class="kpi-sub mono">炸板率 ${esc(mood.broken_ratio ?? 0)}%</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-label">上涨 / 下跌</div>
-            <div class="kpi-value mono"><span class="up">${esc(mood.up_count ?? 0)}</span>/<span class="down">${esc(mood.down_count ?? 0)}</span></div>
-            <div class="kpi-sub mono">昨板溢价 <span class="${Number(mood.yesterday_zt_perf) >= 0 ? 'up' : 'down'}">${Number(mood.yesterday_zt_perf) >= 0 ? '+' : ''}${Number(mood.yesterday_zt_perf || 0).toFixed(2)}%</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-header" style="flex-wrap:wrap">
-          <div class="panel-title">近 30 日情绪周期曲线</div>
-          <select id="history-date-select" class="select date-picker-select mono" aria-label="切换历史交易日">
-            ${(state.snapshot?.history || [])
-              .map(
-                (h) =>
-                  `<option value="${esc(h.date)}" ${h.date === (meta.report_date || '') ? 'selected' : ''}>${esc(h.date)} (${esc(h.degree)}分)</option>`
-              )
-              .join('')}
-          </select>
-        </div>
-        <div id="chart-history" class="chart-box"></div>
-        <div class="panel-sub" style="margin-top:4px">点击曲线任意一天或下拉选择，一键回溯当天完整复盘</div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header" style="flex-wrap:wrap">
-          <div class="panel-title">近 30 日最高连板高度折线图</div>
-          <span class="panel-sub">折线=最高板 · 柱状=涨停家数</span>
-        </div>
-        <div id="chart-height-notes" class="chart-box"></div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">全市场涨跌分布</div>
-        <span class="panel-sub">红涨绿跌 · 含ST/北交所口径</span>
-      </div>
-      <div id="chart-dist" class="chart-box"></div>
-    </div>
-
-    <div class="grid-2">
+  const accountHtml = `
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title">账户与会员权益</div>
@@ -4977,8 +5260,9 @@ function renderNotes() {
             <button type="button" class="btn btn-sm" id="export-md-btn">导出 MD</button>
           </div>
         </div>
-      </div>
+      </div>`;
 
+  const notesHtml = `
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title">写盘后复盘与纪律打卡</div>
@@ -5013,7 +5297,6 @@ function renderNotes() {
           </div>
         </form>
       </div>
-    </div>
 
     <div class="panel">
       <div class="panel-header">
@@ -5021,8 +5304,9 @@ function renderNotes() {
         <span class="panel-sub mono">${state.notes.length} 篇</span>
       </div>
       <div id="notes-list-container">${renderNotesListHTML()}</div>
-    </div>
-  `;
+    </div>`;
+
+  el.innerHTML = showProfile ? accountHtml : notesHtml;
 
   document.getElementById('acct-signin-btn')?.addEventListener('click', handleSignInAction);
   document.getElementById('logout-btn')?.addEventListener('click', async () => {
@@ -5184,14 +5468,19 @@ function triggerDownload(filename, content, mimeType) {
 }
 
 function renderActiveCharts() {
-  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'tianti') {
+  if (state.tab === 'intraday' && state.intradaySub === 'sectors' && state.sectorRadar?.available) {
+    renderSectorScatterChart();
+  }
+  if (state.tab === 'fupan' && state.fupanSub === 'tianti') {
     renderMaxHeightChart('chart-height-fp', 'heightFp');
   }
-  if (state.tab === 'notes') {
+  if (state.tab === 'fupan' && state.fupanSub === 'mood') {
     renderMoodCharts();
     renderMaxHeightChart('chart-height-notes', 'heightNotes');
   }
-  if (state.tab === 'focus') renderFocusKline();
+  if (state.tab === 'account' && state.accountSub === 'focus') {
+    renderFocusKline();
+  }
 }
 
 function switchTab(tab) {
@@ -5201,6 +5490,22 @@ function switchTab(tab) {
   document.querySelectorAll('[data-tab]').forEach((b) => {
     b.classList.toggle('active', b.getAttribute('data-tab') === tab);
   });
+  if (tab === 'intraday') {
+    renderIntraday();
+    if (state.intradaySub === 'sectors' && !state.sectorRadar && !state.sectorRadarLoading) {
+      fetchSectorRadar();
+    } else if (state.intradaySub === 'abnormal') {
+      renderStrategy();
+    }
+  } else if (tab === 'fupan') {
+    renderFupanla();
+  } else if (tab === 'news') {
+    renderNews();
+  } else if (tab === 'account') {
+    renderAccount();
+    if (state.accountSub === 'focus') renderFocus();
+    else renderNotes();
+  }
   setTimeout(renderActiveCharts, 40);
 }
 
@@ -5318,7 +5623,8 @@ function renderSearchResults(queryText = '') {
           limitPct: r.is_20cm ? 20 : 10,
         };
         renderStrategy();
-        switchTab('strategy');
+        state.intradaySub = 'abnormal';
+        switchTab('intraday');
         showToast(`已将 ${r.name} 填入速算器`);
       }
     });
@@ -5411,7 +5717,8 @@ async function bootstrap() {
 
   document.getElementById('auth-btn')?.addEventListener('click', async () => {
     if (state.user) {
-      switchTab('notes');
+      state.accountSub = 'profile';
+      switchTab('account');
     } else {
       await handleSignInAction();
     }
@@ -5436,7 +5743,7 @@ async function bootstrap() {
     attachUserSubscriptions(state.user);
     updateAuthHeaderUI();
     await fetchAccountData();
-    if (state.tab === 'focus') renderFocusWatchlistOnly();
+    if (state.tab === 'account' && state.accountSub === 'focus') renderFocusWatchlistOnly();
   });
 
   // 1. 先用本地缓存秒开渲染（0ms 看到界面，避免转圈等待）
@@ -5451,23 +5758,27 @@ async function bootstrap() {
     }
     document.getElementById('loading-view')?.classList.add('hidden');
     rerenderAllTabs();
-    switchTab('fupan');
+    switchTab('intraday');
     painted = true;
   }
 
   // 2. 后台并行拉取最新数据，谁先到谁先刷新，互不阻塞
+  const sectorJob = fetchSectorRadar().catch(() => {});
+
   const snapJob = fetchSnapshot()
     .then(() => {
       if (!painted) {
         document.getElementById('loading-view')?.classList.add('hidden');
         rerenderAllTabs();
-        switchTab('fupan');
+        switchTab('intraday');
         painted = true;
       } else if (!state.activeHistoryDate) {
         renderStrategy();
         renderFocus();
         renderNotes();
+        if (state.tab === 'intraday') renderIntraday();
         if (state.tab === 'fupan') renderFupanla();
+        if (state.tab === 'news') renderNews();
         renderActiveCharts();
       }
     })
@@ -5483,18 +5794,20 @@ async function bootstrap() {
       if (!state.fupanla) return;
       if (!painted) {
         document.getElementById('loading-view')?.classList.add('hidden');
-        renderFupanla();
-        switchTab('fupan');
+        rerenderAllTabs();
+        switchTab('intraday');
         painted = true;
-      } else if (!state.activeHistoryDate && state.tab === 'fupan' && document.activeElement?.id !== 'fp-reason-search') {
-        renderFupanla();
+      } else if (!state.activeHistoryDate) {
+        if (state.tab === 'intraday') renderIntraday();
+        else if (state.tab === 'fupan' && document.activeElement?.id !== 'fp-reason-search') renderFupanla();
+        else if (state.tab === 'news' && document.activeElement?.id !== 'cls-feed-search') renderNews();
       }
     })
     .catch(() => {});
 
   // 仅在首次完全无缓存时等待任一完成；有缓存时不阻塞
   if (!painted) {
-    await Promise.race([snapJob, fupanJob]);
+    await Promise.race([snapJob, fupanJob, sectorJob]);
   }
 }
 

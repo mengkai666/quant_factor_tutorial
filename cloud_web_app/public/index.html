@@ -8,9 +8,9 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261227-16" />
+  <link rel="stylesheet" href="/styles.css?v=20261227-17" />
   <script src="/echarts.min.js" defer></script>
-  <script type="module" src="/app.bundle.js?v=20261227-16" defer></script>
+  <script type="module" src="/app.bundle.js?v=20261227-17" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -26,10 +26,10 @@
         </div>
 
         <nav class="desktop-nav" aria-label="主导航">
-          <button class="nav-btn active" data-tab="fupan">复盘啦</button>
-          <button class="nav-btn" data-tab="strategy">异动抱团</button>
-          <button class="nav-btn" data-tab="focus">K线观察</button>
-          <button class="nav-btn" data-tab="notes">情绪账户</button>
+          <button class="nav-btn active" data-tab="intraday">盘中</button>
+          <button class="nav-btn" data-tab="fupan">复盘</button>
+          <button class="nav-btn" data-tab="news">电报</button>
+          <button class="nav-btn" data-tab="account">我的</button>
         </nav>
 
         <div class="topbar-actions">
@@ -152,32 +152,39 @@
         <p>正在拉取开盘啦复盘与量化快照...</p>
       </div>
 
-      <!-- Tab 1: 复盘啦（1:1 复刻市场动向/盘面梳理/涨停原因） -->
-      <section id="tab-fupan" class="tab-panel hidden" aria-label="复盘啦"></section>
+      <!-- Tab 1: 盘中（6大指数 / 实时盘面 / 主线风向标 / 资金风口 / 实时异动） -->
+      <section id="tab-intraday" class="tab-panel hidden" aria-label="盘中">
+        <div id="intraday-shell"></div>
+        <div id="tab-strategy" class="hidden" aria-label="实时异动与抱团"></div>
+      </section>
 
-      <!-- Tab 2: 异动抱团（官方精确触线价 + 抱团选股预案） -->
-      <section id="tab-strategy" class="tab-panel hidden" aria-label="异动抱团"></section>
+      <!-- Tab 2: 复盘（历史日期切换 / 涨停天梯 / 龙虎榜 / 涨停原因 / 回撤炸板 / 情绪周期） -->
+      <section id="tab-fupan" class="tab-panel hidden" aria-label="复盘"></section>
 
-      <!-- Tab 3: K线与个人观察池 -->
-      <section id="tab-focus" class="tab-panel hidden" aria-label="K线观察"></section>
+      <!-- Tab 3: 电报（隔夜美股 / 财联社加红电报 × 开盘啦盘面异动融合流） -->
+      <section id="tab-news" class="tab-panel hidden" aria-label="电报"></section>
 
-      <!-- Tab 4: 情绪周期与账户复盘 -->
-      <section id="tab-notes" class="tab-panel hidden" aria-label="情绪账户"></section>
+      <!-- Tab 4: 我的（自选K线 / 复盘笔记 / 账户设置） -->
+      <section id="tab-account" class="tab-panel hidden" aria-label="我的">
+        <div id="account-subtabs"></div>
+        <div id="tab-focus" class="hidden" aria-label="自选K线"></div>
+        <div id="tab-notes" class="hidden" aria-label="复盘笔记与账户设置"></div>
+      </section>
     </main>
 
     <!-- 移动端底部导航（极简 4 Tab） -->
     <nav class="bottom-nav" style="grid-template-columns:repeat(4,1fr)" aria-label="移动端导航">
-      <button class="bottom-nav-btn active" data-tab="fupan">
-        <span class="nav-ico">⊞</span><span>复盘啦</span>
+      <button class="bottom-nav-btn active" data-tab="intraday">
+        <span class="nav-ico">◉</span><span>盘中</span>
       </button>
-      <button class="bottom-nav-btn" data-tab="strategy">
-        <span class="nav-ico">△</span><span>异动抱团</span>
+      <button class="bottom-nav-btn" data-tab="fupan">
+        <span class="nav-ico">⊞</span><span>复盘</span>
       </button>
-      <button class="bottom-nav-btn" data-tab="focus">
-        <span class="nav-ico">▤</span><span>K线观察</span>
+      <button class="bottom-nav-btn" data-tab="news">
+        <span class="nav-ico">⚡</span><span>电报</span>
       </button>
-      <button class="bottom-nav-btn" data-tab="notes">
-        <span class="nav-ico">◈</span><span>情绪账户</span>
+      <button class="bottom-nav-btn" data-tab="account">
+        <span class="nav-ico">◈</span><span>我的</span>
       </button>
     </nav>
   </div>

@@ -1969,5 +1969,22 @@ table.data-table td.lhb-sort-col-active {
   overflow-y: auto;
 }
 
+.fp-subtabs-scroll {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0;
+}
+
+.fp-subtabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.fp-subtabs-scroll .fp-subtab {
+  flex: 1 0 auto;
+  min-width: 72px;
+  white-space: nowrap;
+}
+
 
 
