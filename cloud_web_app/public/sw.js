@@ -1,10 +1,10 @@
-const SHELL_CACHE = 'qt-shell-v10';
-const DATA_CACHE = 'qt-data-v10';
+const SHELL_CACHE = 'qt-shell-v12';
+const DATA_CACHE = 'qt-data-v12';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
-  '/styles.css?v=20261227-10',
-  '/app.bundle.js?v=20261227-10',
+  '/styles.css?v=20261227-12',
+  '/app.bundle.js?v=20261227-12',
   '/echarts.min.js',
   '/manifest.json',
   '/icon-192.png',

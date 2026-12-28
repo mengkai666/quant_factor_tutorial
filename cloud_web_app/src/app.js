@@ -27,9 +27,12 @@ const state = {
   latestSnapshot: null,
   fupanla: null,
   fupanSub: 'market', // 'highlights' | 'market' | 'reasons'
-  fupanMarketMode: 'tianti', // 'tianti' | 'lhb'
-  fupanHighlightMode: 'highlights', // 'highlights' | 'drawdown' | 'pools'
+  fupanMarketMode: 'tianti', // 'tianti' | 'lhb' | 'cls'
+  fupanHighlightMode: 'highlights', // 'highlights' | 'drawdown' | 'pools' | 'feed'
   fupanPoolMode: 'zb', // 'zb' | 'dt'
+  clsFundDays: 'd1', // 'd1' | 'd5'
+  clsFeedFilter: 'all', // 'all' | 'red' | 'cls' | 'kpl'
+  clsFeedQuery: '',
   fupanLhbMode: 'matrix', // 'matrix' | 'stocks' | 'dept' | 'range'
   fupanLhbCat: 'all', // 'all' | 'inst' | 'youzi' | 'quant' | 'retail'
   lhbStockSort: { col: 'net_amt', dir: 'desc' },
@@ -567,10 +570,11 @@ function buildAbnormalAlertStripHTML(abn) {
   const reqPct = Number(top.required_change_pct);
   const reqStr = Number.isFinite(reqPct) ? `${reqPct >= 0 ? '+' : ''}${reqPct.toFixed(2)}%` : '--';
   const trigPx = Number(top.trigger_price) > 0 ? `${Number(top.trigger_price).toFixed(2)}元` : '--';
+  const isLive = abn.source === 'kaipanla-live';
   return `
     <div class="fp-abn-strip">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
-        <span class="badge badge-up">官方严重异动</span>
+        <span class="badge badge-up">${isLive ? '开盘啦实时异动' : '官方严重异动'}</span>
         <strong>${esc(top.name)}</strong>
         <span class="muted mono">${esc(top.rule_short || '')} · 偏离${Number(top.deviation_pct || 0).toFixed(1)}%</span>
         <span>再涨 <strong class="up mono">${reqStr}</strong>（<span class="mono">${trigPx}</span>）触线${items.length > 1 ? ` · 共 ${items.length} 只` : ''}</span>
@@ -579,17 +583,268 @@ function buildAbnormalAlertStripHTML(abn) {
     </div>`;
 }
 
+function renderUsQuotesStripHTML(usQuotes, compact = false) {
+  const list = Array.isArray(usQuotes) ? usQuotes : [];
+  if (!list.length) return '';
+  if (compact) {
+    return `
+      <div class="panel" style="padding:8px 10px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px">
+          <span class="badge badge-accent">隔夜美股</span>
+          ${list
+            .slice(0, 6)
+            .map(
+              (u) =>
+                `<span class="mono" style="white-space:nowrap">${esc(u.name)} <strong class="${u.chg_pct >= 0 ? 'up' : 'down'}">${esc(u.chg_str)}</strong></span>`
+            )
+            .join('<span class="dim">·</span>')}
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="panel-title">隔夜美股 → A 股题材映射</div>
+          <span class="badge badge-accent">腾讯美股直连</span>
+        </div>
+        <span class="panel-sub">早盘竞价风向标 · 红涨绿跌</span>
+      </div>
+      <div class="cls-us-grid">
+        ${list
+          .map(
+            (u) => `
+          <div class="cls-us-card">
+            <div class="cls-us-card-top">
+              <strong>${esc(u.name)}</strong>
+              <span class="mono ${u.chg_pct >= 0 ? 'up' : 'down'}" style="font-weight:800">${esc(u.chg_str)}</span>
+            </div>
+            <div class="mono dim" style="font-size:10px">${Number(u.last_px || 0).toFixed(2)}</div>
+            <div style="font-size:10px;color:var(--accent);margin-top:2px">${esc(u.a_theme || '')}</div>
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>`;
+}
+
+function renderClsFundAndMainlineHTML(fp) {
+  const cls = fp.cls || {};
+  if (!cls.available) {
+    return `
+      <div class="fp-empty-card">
+        <strong>风口与资金热力图 · 暂无财联社实时数据</strong>
+        <p class="muted" style="margin-top:6px;font-size:12px">
+          历史回放模式下不展示盘中实时主线风口与资金流；回到最新交易日并点击右上角 ↻ 刷新即可获取。
+        </p>
+      </div>`;
+  }
+
+  const ml = cls.mainline || {};
+  const chances = Array.isArray(ml.chances) ? ml.chances : [];
+  const winds = Array.isArray(ml.winds) ? ml.winds : [];
+  const styles = ml.styles || null;
+  const fDays = state.clsFundDays === 'd5' ? 'd5' : 'd1';
+  const bucket = cls.fund_heat?.[fDays] || { inflow: [], outflow: [] };
+  const inflow = Array.isArray(bucket.inflow) ? bucket.inflow : [];
+  const outflow = Array.isArray(bucket.outflow) ? bucket.outflow : [];
+
+  const maxIn = Math.max(1, ...inflow.map((x) => Math.abs(Number(x.inflow_num) || 0)));
+  const maxOut = Math.max(1, ...outflow.map((x) => Math.abs(Number(x.inflow_num) || 0)));
+
+  const fundHtml = `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">板块资金热力图</div>
+          <span class="badge badge-accent">财联社直连</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="chip ${fDays === 'd1' ? 'active' : ''}" data-cls-fdays="d1">今日</button>
+          <button type="button" class="chip ${fDays === 'd5' ? 'active' : ''}" data-cls-fdays="d5">5日</button>
+        </div>
+      </div>
+      <div class="cls-fund-grid">
+        <div class="cls-fund-col">
+          <div class="cls-fund-hdr"><span class="up">主力净流入 Top ${inflow.length}</span><span class="dim mono" style="font-weight:500">涨跌 / 净额</span></div>
+          ${inflow.length
+            ? inflow
+                .map((x) => {
+                  const pctW = Math.min(100, Math.round((Math.abs(Number(x.inflow_num) || 0) / maxIn) * 100));
+                  return `
+                  <div class="cls-fund-row">
+                    <div class="cls-fund-bar inflow" style="width:${pctW}%"></div>
+                    <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.plate_name)}</strong>
+                    <span class="mono ${Number(x.change_num) >= 0 ? 'up' : 'down'}" style="text-align:right">${esc(x.change_str || '--')}</span>
+                    <span class="mono up" style="text-align:right;font-weight:700">${esc(x.inflow_str || '--')}</span>
+                  </div>`;
+                })
+                .join('')
+            : `<div class="muted" style="padding:12px;font-size:12px">暂无净流入数据</div>`}
+        </div>
+        <div class="cls-fund-col">
+          <div class="cls-fund-hdr"><span class="down">主力净流出 Top ${outflow.length}</span><span class="dim mono" style="font-weight:500">涨跌 / 净额</span></div>
+          ${outflow.length
+            ? outflow
+                .map((x) => {
+                  const pctW = Math.min(100, Math.round((Math.abs(Number(x.inflow_num) || 0) / maxOut) * 100));
+                  return `
+                  <div class="cls-fund-row">
+                    <div class="cls-fund-bar outflow" style="width:${pctW}%"></div>
+                    <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.plate_name)}</strong>
+                    <span class="mono ${Number(x.change_num) >= 0 ? 'up' : 'down'}" style="text-align:right">${esc(x.change_str || '--')}</span>
+                    <span class="mono down" style="text-align:right;font-weight:700">${esc(x.inflow_str || '--')}</span>
+                  </div>`;
+                })
+                .join('')
+            : `<div class="muted" style="padding:12px;font-size:12px">暂无净流出数据</div>`}
+        </div>
+      </div>
+    </div>`;
+
+  const mainlineHtml = chances.length
+    ? `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">主线机会 · 资金主战场</div>
+          <span class="badge badge-up">财联社主线</span>
+        </div>
+        <span class="panel-sub">点击龙头一键跳 K 线</span>
+      </div>
+      ${chances
+        .map(
+          (c) => `
+        <div class="cls-wind-card" style="margin-bottom:8px;border-left:3px solid var(--up)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <strong style="font-size:14px">${esc(c.title)}</strong>
+            <div style="display:flex;gap:5px">
+              ${c.hot ? `<span class="badge badge-up mono">热度 ${esc(c.hot)}</span>` : ''}
+              ${c.continued ? `<span class="badge badge-warn mono">持续 ${esc(c.continued)}</span>` : ''}
+            </div>
+          </div>
+          ${c.desc ? `<div class="muted" style="font-size:12px;line-height:1.5">${esc(c.desc)}</div>` : ''}
+          ${(c.plates || [])
+            .map(
+              (p) => `
+            <div style="padding-top:6px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:5px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px">
+                <div>
+                  <strong style="color:var(--accent)">${esc(p.plate_name)}</strong>
+                  ${p.rise_count ? `<span class="badge badge-up mono" style="margin-left:5px">${esc(p.rise_count)}涨停</span>` : ''}
+                  ${p.rise_range !== null ? `<span class="mono ${Number(p.rise_range) >= 0 ? 'up' : 'down'}" style="margin-left:5px;font-weight:700">${Number(p.rise_range) >= 0 ? '+' : ''}${Number(p.rise_range).toFixed(2)}%</span>` : ''}
+                </div>
+                ${p.reason ? `<span class="dim" style="font-size:11px">${esc(p.reason)}</span>` : ''}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                ${(p.faucets || [])
+                  .map(
+                    (f) => `
+                  <button type="button" class="stock-pill" data-jump-name="${esc(f.name)}" data-jump-code="${esc(f.symbol || f.code)}">
+                    <span>${esc(f.name)}</span>
+                    ${f.rise_range !== null ? `<span class="mono ${Number(f.rise_range) >= 0 ? 'up' : 'down'}" style="font-size:10px;margin-left:3px">${Number(f.rise_range) >= 0 ? '+' : ''}${Number(f.rise_range).toFixed(1)}%</span>` : ''}
+                    ${f.reason ? `<span class="stock-pill-plate">${esc(f.reason)}</span>` : ''}
+                  </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>`
+        )
+        .join('')}
+    </div>`
+    : '';
+
+  const windsHtml = winds.length
+    ? `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">今日风口 · 龙头梯队</div>
+          <span class="badge badge-warn">${winds.length} 大方向</span>
+        </div>
+        <span class="panel-sub">已合并催化解读与前排核心股</span>
+      </div>
+      <div class="cls-wind-grid">
+        ${winds
+          .map(
+            (w) => `
+          <div class="cls-wind-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <strong style="font-size:13px">${esc(w.title)}</strong>
+              ${w.hot ? `<span class="badge badge-up mono">热度 ${esc(w.hot)}</span>` : ''}
+            </div>
+            ${w.interpret ? `<div class="muted" style="font-size:11.5px;line-height:1.45">${esc(w.interpret)}</div>` : ''}
+            ${
+              Array.isArray(w.faucets) && w.faucets.length
+                ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px">
+                    ${w.faucets
+                      .map(
+                        (f) => `
+                      <button type="button" class="stock-pill" data-jump-name="${esc(f.name)}" data-jump-code="${esc(f.symbol || f.code)}">
+                        <span>${esc(f.name)}</span>
+                        ${f.rise_range !== null ? `<span class="mono ${Number(f.rise_range) >= 0 ? 'up' : 'down'}" style="font-size:10px;margin-left:3px">${Number(f.rise_range) >= 0 ? '+' : ''}${Number(f.rise_range).toFixed(1)}%</span>` : ''}
+                      </button>`
+                      )
+                      .join('')}
+                  </div>`
+                : ''
+            }
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>`
+    : '';
+
+  const styleHtml = styles
+    ? `
+    <div class="panel" style="padding:10px 12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="badge badge-neutral">市场风格</span>
+          <strong style="font-size:13px">${esc(styles.title || styles.index_name)}</strong>
+          ${styles.index_name ? `<span class="mono dim" style="font-size:11px">${esc(styles.index_name)} 30日</span>` : ''}
+          ${styles.index_change30 ? `<span class="mono ${String(styles.index_change30).startsWith('-') ? 'down' : 'up'}" style="font-weight:700;font-size:12px">${esc(styles.index_change30)}</span>` : ''}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          ${(styles.stacks || [])
+            .map(
+              (s) => `
+            <button type="button" class="stock-pill" data-jump-name="${esc(s.name)}" data-jump-code="${esc(s.symbol || s.code)}">
+              ${esc(s.name)} <span class="mono ${String(s.rise_range).startsWith('-') ? 'down' : 'up'}" style="font-size:10px">${esc(s.rise_range)}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      ${styles.interpret ? `<div class="muted" style="font-size:11.5px;line-height:1.45">${esc(styles.interpret)}</div>` : ''}
+    </div>`
+    : '';
+
+  return `${mainlineHtml}${windsHtml}${styleHtml}${fundHtml}${renderUsQuotesStripHTML(cls.us_quotes, false)}`;
+}
+
 function renderFupanMarketHTML(fp) {
   const mode = state.fupanMarketMode;
   const radioHtml = `
-    <div class="fp-radios">
+    <div class="fp-radios fp-radios-3">
       <button type="button" class="fp-radio ${mode === 'tianti' ? 'active' : ''}" data-fp-mmode="tianti">
         <span>${mode === 'tianti' ? '●' : '○'}</span> 涨停天梯
       </button>
       <button type="button" class="fp-radio ${mode === 'lhb' ? 'active' : ''}" data-fp-mmode="lhb">
         <span>${mode === 'lhb' ? '●' : '○'}</span> 龙虎榜动向
       </button>
+      <button type="button" class="fp-radio ${mode === 'cls' ? 'active' : ''}" data-fp-mmode="cls">
+        <span>${mode === 'cls' ? '●' : '○'}</span> 风口资金
+      </button>
     </div>`;
+
+  if (mode === 'cls') {
+    return `${radioHtml}${renderClsFundAndMainlineHTML(fp)}`;
+  }
 
   if (mode === 'lhb') {
     const lhb = fp.lhb || {};
@@ -1095,12 +1350,126 @@ function renderFupanMarketHTML(fp) {
   return `${radioHtml}${themeGridHtml}${matrixHtml}${drawerHtml}${heightChartHtml}`;
 }
 
+function buildClsFeedItems(fp) {
+  const clsRolls = Array.isArray(fp.cls?.telegraph) ? fp.cls.telegraph : [];
+  const kplEvents = Array.isArray(fp.panmian_highlights) ? fp.panmian_highlights : [];
+  const feed = [];
+
+  clsRolls.forEach((r) => {
+    feed.push({
+      origin: 'cls',
+      is_red: Boolean(r.is_red),
+      time_sec: Number(r.time_sec) || 0,
+      time_label: r.time_label || fmtTime(r.time_sec),
+      badge: r.is_red ? '加红快讯' : '财联社',
+      badge_cls: r.is_red ? 'badge-up' : 'badge-accent',
+      title: r.title || '',
+      body: r.brief || '',
+      plates: (r.plates || []).map((p) => p.name).filter(Boolean),
+      stocks: (r.stocks || []).map((s) => ({ name: s.name, code: s.symbol || s.code })),
+    });
+  });
+
+  kplEvents.forEach((ev) => {
+    const stocks = (Array.isArray(ev.stocks) ? ev.stocks : [])
+      .slice(0, 6)
+      .map((st) => ({
+        name: Array.isArray(st) ? st[1] : st?.name || st?.Name || '',
+        code: Array.isArray(st) ? st[0] : st?.code || st?.Code || '',
+      }))
+      .filter((x) => x.name);
+    feed.push({
+      origin: 'kpl',
+      is_red: Number(ev.tag_type) === 2,
+      time_sec: Number(ev.time_sec) || 0,
+      time_label: ev.time_label || fmtTime(ev.time_sec),
+      badge: ev.tag_name || '盘面异动',
+      badge_cls: Number(ev.tag_type) === 2 ? 'badge-warn' : 'badge-neutral',
+      title: ev.plate_name || '',
+      body: ev.detail || '',
+      plates: ev.plate_name ? [ev.plate_name] : [],
+      stocks,
+    });
+  });
+
+  feed.sort((a, b) => (b.time_sec || 0) - (a.time_sec || 0));
+  return feed;
+}
+
+function filterClsFeedItems(fp) {
+  const filter = state.clsFeedFilter || 'all';
+  const q = String(state.clsFeedQuery || '').trim().toLowerCase();
+  const all = buildClsFeedItems(fp);
+  const filtered = all.filter((item) => {
+    if (filter === 'red' && !item.is_red) return false;
+    if (filter === 'cls' && item.origin !== 'cls') return false;
+    if (filter === 'kpl' && item.origin !== 'kpl') return false;
+    if (q) {
+      const hay = [
+        item.title,
+        item.body,
+        ...item.plates,
+        ...item.stocks.map((s) => `${s.name} ${s.code}`),
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  return { total: all.length, filtered };
+}
+
+function formatClsFeedCountText(total, count) {
+  return count < total ? `${count} / ${total} 条` : `${total} 条`;
+}
+
+function renderClsFeedListHTML(fp, preFiltered = null) {
+  const filtered = preFiltered || filterClsFeedItems(fp).filtered;
+
+  if (!filtered.length) {
+    return `<div class="fp-empty-card" style="margin:8px 0">未匹配到相关电报或盘面异动（可清空关键词或切换筛选）</div>`;
+  }
+
+  return filtered
+    .slice(0, 60)
+    .map(
+      (ev) => `
+    <div class="list-item ${ev.is_red && ev.origin === 'cls' ? 'cls-red-item' : ''}">
+      <div class="item-top" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="mono dim">${esc(ev.time_label || '--:--')}</span>
+          <span class="badge ${ev.badge_cls}">${esc(ev.badge)}</span>
+          ${ev.title ? `<strong style="font-size:12.5px;${ev.is_red && ev.origin === 'cls' ? 'color:var(--up)' : ''}">${esc(ev.title)}</strong>` : ''}
+        </div>
+        ${ev.plates.length && ev.origin === 'cls' ? `<div style="display:flex;gap:4px;flex-wrap:wrap">${ev.plates.slice(0, 2).map((pn) => `<span class="badge badge-neutral" style="font-size:10px">${esc(pn)}</span>`).join('')}</div>` : ''}
+      </div>
+      ${ev.body && ev.body !== ev.title ? `<div class="item-desc" style="margin-top:4px">${esc(ev.body)}</div>` : ''}
+      ${
+        ev.stocks.length
+          ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
+              ${ev.stocks
+                .slice(0, 6)
+                .map(
+                  (s) =>
+                    `<button type="button" class="stock-pill" data-jump-name="${esc(s.name)}" data-jump-code="${esc(s.code)}">${esc(s.name)}</button>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+    </div>`
+    )
+    .join('');
+}
+
 function renderFupanHighlightsHTML(fp) {
   const mode = state.fupanHighlightMode;
   const pools = fp.pools || {};
   const poolTabCount = (pools.zb_count || 0) + (pools.dt_count || 0);
+  const feedCount = (fp.cls?.telegraph?.length || 0) + (fp.panmian_highlights?.length || 0);
   const radioHtml = `
-    <div class="fp-radios fp-radios-3">
+    <div class="fp-radios fp-radios-4">
       <button type="button" class="fp-radio ${mode === 'highlights' ? 'active' : ''}" data-fp-hmode="highlights">
         <span>${mode === 'highlights' ? '●' : '○'}</span> 盘面亮点
       </button>
@@ -1110,7 +1479,44 @@ function renderFupanHighlightsHTML(fp) {
       <button type="button" class="fp-radio ${mode === 'pools' ? 'active' : ''}" data-fp-hmode="pools">
         <span>${mode === 'pools' ? '●' : '○'}</span> 炸板/跌停${poolTabCount > 0 ? `<span class="mono muted" style="font-size:10px;margin-left:2px">${poolTabCount}</span>` : ''}
       </button>
+      <button type="button" class="fp-radio ${mode === 'feed' ? 'active' : ''}" data-fp-hmode="feed">
+        <span>${mode === 'feed' ? '●' : '○'}</span> 电报融合${feedCount > 0 ? `<span class="mono muted" style="font-size:10px;margin-left:2px">${feedCount}</span>` : ''}
+      </button>
     </div>`;
+
+  if (mode === 'feed') {
+    const filter = state.clsFeedFilter || 'all';
+    const { total, filtered } = filterClsFeedItems(fp);
+    return `
+      ${radioHtml}
+      ${renderUsQuotesStripHTML(fp.cls?.us_quotes, true)}
+      <div class="panel">
+        <div class="panel-header" style="flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="panel-title">财联社电报 × 开盘啦异动 融合直播流</div>
+            <span class="badge badge-up">加红催化 + 个股反查</span>
+          </div>
+          <span class="panel-sub mono" id="cls-feed-count">${formatClsFeedCountText(total, filtered.length)}</span>
+        </div>
+        <div class="cls-filter-bar">
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${[
+              ['all', '全部'],
+              ['red', '仅加红'],
+              ['cls', '财联社快讯'],
+              ['kpl', '盘面异动'],
+            ]
+              .map(
+                ([k, label]) =>
+                  `<button type="button" class="chip ${filter === k ? 'active' : ''}" data-cls-ffilter="${k}">${label}</button>`
+              )
+              .join('')}
+          </div>
+          <input id="cls-feed-search" class="input cls-search-input" type="search" value="${esc(state.clsFeedQuery || '')}" placeholder="搜个股/板块/关键词反查催化..." />
+        </div>
+        <div id="cls-feed-list">${renderClsFeedListHTML(fp, filtered)}</div>
+      </div>`;
+  }
 
   if (mode === 'pools') {
     const pMode = state.fupanPoolMode === 'dt' ? 'dt' : 'zb';
@@ -1496,6 +1902,23 @@ function renderFupanla() {
         ? renderFupanReasonsHTML(fp)
         : renderFupanMarketHTML(fp);
 
+  const clsEm = fp.cls?.emotion || null;
+  const clsCommentary = String(fp.cls?.commentary || '').trim();
+  const clsKpiHtml = clsEm
+    ? `
+        ${clsEm.turnover_str ? `<span class="dim">|</span><span>实时量能 <strong class="mono">${esc(clsEm.turnover_str)}</strong>${clsEm.turnover_change_str ? `<span class="mono ${String(clsEm.turnover_change_str).startsWith('-') ? 'down' : 'up'}" style="font-size:11px;margin-left:2px">(${esc(clsEm.turnover_change_str)})</span>` : ''}</span>` : ''}
+        ${clsEm.preview_energy_str ? `<span class="dim">|</span><span>预测 <strong class="mono">${esc(clsEm.preview_energy_str)}</strong></span>` : ''}
+        ${clsEm.up_ratio_str ? `<span class="dim">|</span><span>封板 <strong class="mono up">${esc(clsEm.up_ratio_str)}</strong></span>` : ''}
+        ${clsEm.market_degree ? `<span class="dim">|</span><span>温度 <strong class="mono ${Number(clsEm.market_degree) >= 50 ? 'up' : 'down'}">${esc(clsEm.market_degree)}</strong></span>` : ''}`
+    : '';
+  const commentaryHtml = clsCommentary
+    ? `
+    <div class="cls-commentary-bar">
+      <span class="badge badge-accent" style="flex-shrink:0">财联社盘评</span>
+      <span class="cls-c-txt">${esc(clsCommentary)}</span>
+    </div>`
+    : '';
+
   el.innerHTML = `
     <div class="fp-stats-bar">
       <div class="fp-kpi-inline">
@@ -1508,6 +1931,7 @@ function renderFupanla() {
         <span>昨板 <strong class="mono ${yPerf >= 0 ? 'up' : 'down'}">${yPerf >= 0 ? '+' : ''}${yPerf.toFixed(2)}%</strong></span>
         <span class="dim">|</span>
         <span>破板 <strong class="mono up">${Number(ms.broken_ratio || 0).toFixed(1)}%</strong></span>
+        ${clsKpiHtml}
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <span class="badge ${srcBadge.cls}">${srcBadge.text}</span>
@@ -1528,6 +1952,7 @@ function renderFupanla() {
       </div>
     </div>
 
+    ${commentaryHtml}
     ${buildAbnormalAlertStripHTML(fp.abnormal)}
 
     <div class="fp-subtabs" role="tablist" aria-label="复盘啦子视图">
@@ -1596,6 +2021,32 @@ function renderFupanla() {
       state.fupanPoolMode = btn.getAttribute('data-fp-pool') === 'dt' ? 'dt' : 'zb';
       renderFupanla();
     });
+  });
+
+  el.querySelectorAll('[data-cls-fdays]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.clsFundDays = btn.getAttribute('data-cls-fdays') === 'd5' ? 'd5' : 'd1';
+      renderFupanla();
+    });
+  });
+
+  el.querySelectorAll('[data-cls-ffilter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.clsFeedFilter = btn.getAttribute('data-cls-ffilter') || 'all';
+      renderFupanla();
+    });
+  });
+
+  document.getElementById('cls-feed-search')?.addEventListener('input', (e) => {
+    state.clsFeedQuery = e.target.value || '';
+    const { total, filtered } = filterClsFeedItems(fp);
+    const countEl = document.getElementById('cls-feed-count');
+    if (countEl) countEl.textContent = formatClsFeedCountText(total, filtered.length);
+    const listEl = document.getElementById('cls-feed-list');
+    if (listEl) {
+      listEl.innerHTML = renderClsFeedListHTML(fp, filtered);
+      bindReasonDynamicEvents(listEl);
+    }
   });
 
   el.querySelectorAll('[data-fp-lhb]').forEach((btn) => {

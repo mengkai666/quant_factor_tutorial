@@ -8,6 +8,7 @@ import { getApps, initializeApp as initAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { classifySeat } from './lhb_seats.js';
+import { fetchClsRealtime, fetchKplAbnormalLive } from './cls_service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -465,9 +466,12 @@ app.get('/api/snapshot', async (req, res) => {
 const KPL_BASE_URL = 'https://apphwshhq.kaipanhong.com/w1/api/index.php';
 const FUPANLA_CORE_DOC = 'fupanla_core';
 const FUPANLA_EXTRA_DOC = 'fupanla_extra';
+const FUPANLA_CLS_DOC = 'fupanla_cls';
 let fupanlaCache = { data: null, loadedAt: 0, fsLoaded: false };
+let fupanClsCache = { cls: null, abnormalLive: null, loadedAt: 0, fsLoaded: false };
 let inFlightFupanCore = null;
 let inFlightFupanExtra = null;
+let inFlightFupanCls = null;
 
 function isCnTradingSession() {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -489,6 +493,10 @@ function getFupanlaCoreTtlMs() {
 
 function getFupanExtraTtlMs() {
   return isCnTradingSession() ? 3 * 60 * 1000 : 60 * 60 * 1000;
+}
+
+function getFupanClsTtlMs() {
+  return isCnTradingSession() ? 2 * 60 * 1000 : 30 * 60 * 1000;
 }
 
 function getLhbStockTtlMs() {
@@ -1308,6 +1316,48 @@ async function refreshFupanExtra(todayDate, prevDate, key) {
   return inFlightFupanExtra;
 }
 
+async function refreshFupanCls() {
+  if (inFlightFupanCls) return inFlightFupanCls;
+  inFlightFupanCls = (async () => {
+    try {
+      const [cls, abnormalLive] = await Promise.all([
+        fetchClsRealtime().catch(() => null),
+        fetchKplAbnormalLive().catch(() => null),
+      ]);
+      const finalCls = cls?.available
+        ? cls
+        : fupanClsCache.cls || {
+            available: false,
+            updatedAt: '',
+            emotion: null,
+            commentary: '',
+            mainline: { chances: [], winds: [], styles: null },
+            fund_heat: { d1: { inflow: [], outflow: [] }, d5: { inflow: [], outflow: [] } },
+            telegraph: [],
+            us_quotes: [],
+          };
+      const finalAbnormal = abnormalLive?.available ? abnormalLive : fupanClsCache.abnormalLive || null;
+      fupanClsCache = {
+        cls: finalCls,
+        abnormalLive: finalAbnormal,
+        loadedAt: Date.now(),
+        fsLoaded: true,
+      };
+      if (finalCls.available || finalAbnormal?.available) {
+        persistFupanDoc(
+          FUPANLA_CLS_DOC,
+          { cls: finalCls, abnormalLive: finalAbnormal },
+          finalAbnormal?.date || ''
+        );
+      }
+      return { cls: finalCls, abnormalLive: finalAbnormal };
+    } finally {
+      inFlightFupanCls = null;
+    }
+  })();
+  return inFlightFupanCls;
+}
+
 async function hydrateFupanFromFirestoreOnce() {
   if (!fupanlaCache.fsLoaded) {
     fupanlaCache.fsLoaded = true;
@@ -1330,32 +1380,78 @@ async function hydrateFupanFromFirestoreOnce() {
       };
     }
   }
+  if (!fupanClsCache.fsLoaded) {
+    fupanClsCache.fsLoaded = true;
+    const savedCls = await loadFupanDoc(FUPANLA_CLS_DOC);
+    if (savedCls?.data) {
+      fupanClsCache = {
+        cls: savedCls.data.cls || null,
+        abnormalLive: savedCls.data.abnormalLive || null,
+        loadedAt: savedCls.loadedAt,
+        fsLoaded: true,
+      };
+    }
+  }
 }
+
+app.get('/api/cls', async (req, res) => {
+  const force = req.query.force === '1';
+  const now = Date.now();
+  if (!fupanClsCache.cls) {
+    await hydrateFupanFromFirestoreOnce();
+  }
+  const stale = !fupanClsCache.cls || now - fupanClsCache.loadedAt >= getFupanClsTtlMs();
+  let clsPack;
+  if (force || !fupanClsCache.cls) {
+    clsPack = await refreshFupanCls();
+  } else {
+    clsPack = { cls: fupanClsCache.cls, abnormalLive: fupanClsCache.abnormalLive };
+    if (stale) refreshFupanCls().catch(() => {});
+  }
+  return res.json({
+    ...(clsPack.cls || { available: false }),
+    abnormal_live: clsPack.abnormalLive || null,
+    cache_mode: stale ? 'swr-refreshing' : 'fresh',
+    trading_session: isCnTradingSession(),
+  });
+});
 
 app.get('/api/fupanla', async (req, res) => {
   const force = req.query.force === '1';
   const now = Date.now();
   const snapRes = await loadFullSnapshot();
-  const abnormal = snapRes.data?.dingpan_lite?.abnormal || null;
+  const snapAbnormal = snapRes.data?.dingpan_lite?.abnormal || null;
   const distBins = snapRes.data?.mood?.distribution_bins || {};
   const historyArr = snapRes.data?.history || [];
 
   // 冷启动优先从 Firestore 恢复，避免首次打开干等跨洋请求
-  if (!fupanlaCache.data || !fupanExtraCache.lhb) {
+  if (!fupanlaCache.data || !fupanExtraCache.lhb || !fupanClsCache.cls) {
     await hydrateFupanFromFirestoreOnce();
   }
 
   const coreTtl = getFupanlaCoreTtlMs();
   const extraTtl = getFupanExtraTtlMs();
+  const clsTtl = getFupanClsTtlMs();
   const coreStale = !fupanlaCache.data || now - fupanlaCache.loadedAt >= coreTtl;
+  const clsStale = !fupanClsCache.cls || now - fupanClsCache.loadedAt >= clsTtl;
 
   let coreData;
-  if (force || !fupanlaCache.data) {
-    coreData = await refreshFupanCore(snapRes.data);
+  let clsPack;
+  if (force || !fupanlaCache.data || !fupanClsCache.cls) {
+    const [coreRes, clsRes] = await Promise.all([
+      force || !fupanlaCache.data ? refreshFupanCore(snapRes.data) : Promise.resolve(fupanlaCache.data),
+      force || !fupanClsCache.cls ? refreshFupanCls() : Promise.resolve({ cls: fupanClsCache.cls, abnormalLive: fupanClsCache.abnormalLive }),
+    ]);
+    coreData = coreRes;
+    clsPack = clsRes;
   } else {
     coreData = fupanlaCache.data;
+    clsPack = { cls: fupanClsCache.cls, abnormalLive: fupanClsCache.abnormalLive };
     if (coreStale) refreshFupanCore(snapRes.data).catch(() => {});
+    if (clsStale) refreshFupanCls().catch(() => {});
   }
+
+  const abnormal = clsPack?.abnormalLive?.available ? clsPack.abnormalLive : snapAbnormal;
 
   const todayDate = coreData.date || snapRes.data?.meta?.report_date || '';
   const prevDate = pickPrevTradeDate(historyArr, todayDate);
@@ -1383,7 +1479,7 @@ app.get('/api/fupanla', async (req, res) => {
 
   const etag = `"fp-${crypto
     .createHash('sha1')
-    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${abnormal?.date || ''}|v2`)
+    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v3`)
     .digest('hex')
     .slice(0, 14)}"`;
   res.setHeader('ETag', etag);
@@ -1394,13 +1490,14 @@ app.get('/api/fupanla', async (req, res) => {
 
   return res.json({
     ...coreData,
-    cache_mode: coreStale || extraStale ? 'swr-refreshing' : 'fresh',
+    cache_mode: coreStale || extraStale || clsStale ? 'swr-refreshing' : 'fresh',
     trading_session: isCnTradingSession(),
     abnormal,
     dist_bins: distBins,
     drawdown: extra.drawdown,
     lhb: extra.lhb,
     pools: extra.pools,
+    cls: clsPack?.cls || { available: false },
   });
 });
 

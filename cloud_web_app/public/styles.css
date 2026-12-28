@@ -1571,3 +1571,186 @@ table.data-table td.lhb-sort-col-active {
   .fp-row { grid-template-columns: 56px 1fr; }
   .fp-sname { font-size: 14px; }
 }
+
+/* ---------- 财联社融合模块样式 ---------- */
+.fp-radios-4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+@media (min-width: 640px) {
+  .fp-radios-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.cls-commentary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.cls-commentary-bar .cls-c-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.cls-fund-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 680px) {
+  .cls-fund-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cls-fund-col {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.cls-fund-hdr {
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cls-fund-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 70px 80px;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.cls-fund-row:last-child {
+  border-bottom: none;
+}
+
+.cls-fund-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.cls-fund-bar.inflow {
+  background: var(--up);
+}
+
+.cls-fund-bar.outflow {
+  background: var(--down);
+}
+
+.cls-fund-row > span,
+.cls-fund-row > strong {
+  position: relative;
+  z-index: 1;
+}
+
+.cls-wind-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .cls-wind-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.cls-wind-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cls-us-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+@media (min-width: 560px) {
+  .cls-us-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .cls-us-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.cls-us-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cls-us-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.cls-red-item {
+  border-left: 3px solid var(--up);
+  padding-left: 10px;
+}
+
+.cls-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cls-search-input {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  min-width: 170px;
+  flex: 1;
+  max-width: 280px;
+}
+
