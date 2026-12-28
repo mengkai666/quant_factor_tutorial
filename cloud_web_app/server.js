@@ -1536,12 +1536,18 @@ function buildLhbByCodeMap() {
     const code = String(item.code || '').replace(/\D/g, '').slice(-6);
     if (!code) continue;
     const tags = new Set();
-    if (Array.isArray(item.seat_tags)) item.seat_tags.forEach((t) => t && tags.add(String(t)));
+    if (Array.isArray(item.seat_tags)) {
+      item.seat_tags.forEach((t) => {
+        const lbl = typeof t === 'string' ? t.trim() : String(t?.label || t?.name || t?.tag || '').trim();
+        if (lbl && lbl !== '[object Object]') tags.add(lbl);
+      });
+    }
     const seatsObj = stockSeats[code] || stockSeats[item.code] || null;
     if (seatsObj) {
       for (const side of ['buy', 'sell']) {
         for (const s of seatsObj[side] || []) {
-          if (s?.tag) tags.add(String(s.tag));
+          const lbl = String(s?.tag || '').trim();
+          if (lbl && lbl !== '[object Object]') tags.add(lbl);
         }
       }
     }
