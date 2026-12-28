@@ -2384,11 +2384,14 @@ function renderIntraday() {
         ${clsEm.up_ratio_str ? `<span class="dim">|</span><span>封板 <strong class="mono up">${esc(clsEm.up_ratio_str)}</strong></span>` : ''}
         ${clsEm.market_degree ? `<span class="dim">|</span><span>温度 <strong class="mono ${Number(clsEm.market_degree) >= 50 ? 'up' : 'down'}">${esc(clsEm.market_degree)}</strong></span>` : ''}`
     : '';
+  const clsArtId = String(fp.cls?.commentary_article_id || '').trim();
+  const clsCommType = String(fp.cls?.commentary_type || '盘评').trim();
   const commentaryHtml = clsCommentary
     ? `
     <div class="cls-commentary-bar">
-      <span class="badge badge-accent" style="flex-shrink:0">财联社盘评</span>
+      <span class="badge badge-up" style="flex-shrink:0">财联社${esc(clsCommType)}</span>
       <span class="cls-c-txt">${esc(clsCommentary)}</span>
+      ${clsArtId ? `<button type="button" class="btn btn-sm" style="flex-shrink:0" data-open-cls-art="${esc(clsArtId)}" data-cls-art-title="${esc(clsCommentary)}">全文 →</button>` : ''}
     </div>`
     : '';
 
