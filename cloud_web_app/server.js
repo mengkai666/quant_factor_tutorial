@@ -15,6 +15,7 @@ import {
   fetchStockUpReasons,
   fetchStockIntraday,
 } from './cls_service.js';
+import { fetchSectorRadar, fetchClsPlateUpStocks } from './sector_engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1527,6 +1528,90 @@ app.get('/api/cls/up-reason', async (req, res) => {
     }
   }
   return res.json(result);
+});
+
+// ---------- 双源板块主线雷达 & 涨停全景接口 ----------
+const FUPANLA_SECTOR_DOC = 'fupanla_sectors';
+let fupanSectorCache = { data: null, loadedAt: 0, fsLoaded: false };
+let inFlightSectors = null;
+const plateUpCache = new Map();
+const PLATE_UP_CACHE_MAX = 40;
+
+async function refreshSectorRadar() {
+  if (inFlightSectors) return inFlightSectors;
+  inFlightSectors = (async () => {
+    try {
+      if (!fupanClsCache.cls || !fupanlaCache.data) {
+        await hydrateFupanFromFirestoreOnce();
+      }
+      const clsData = fupanClsCache.cls || null;
+      const abnormalLive = fupanClsCache.abnormalLive || null;
+      const ladderStocks = fupanlaCache.data?.ladder_stocks || [];
+      const data = await fetchSectorRadar({ clsData, abnormalLive, ladderStocks });
+      if (data?.available) {
+        fupanSectorCache = { data, loadedAt: Date.now(), fsLoaded: true };
+        persistFupanDoc(FUPANLA_SECTOR_DOC, data, '');
+      }
+      return data;
+    } finally {
+      inFlightSectors = null;
+    }
+  })();
+  return inFlightSectors;
+}
+
+app.get('/api/sector-radar', async (req, res) => {
+  const force = req.query.force === '1';
+  const now = Date.now();
+  if (!fupanSectorCache.fsLoaded) {
+    fupanSectorCache.fsLoaded = true;
+    const saved = await loadFupanDoc(FUPANLA_SECTOR_DOC);
+    if (saved?.data?.available) {
+      fupanSectorCache = { data: saved.data, loadedAt: saved.loadedAt, fsLoaded: true };
+    }
+  }
+  const ttl = isCnTradingSession() ? 2 * 60 * 1000 : 30 * 60 * 1000;
+  const stale = !fupanSectorCache.data || now - fupanSectorCache.loadedAt >= ttl;
+  let data;
+  if (force || !fupanSectorCache.data) {
+    data = await refreshSectorRadar();
+  } else {
+    data = fupanSectorCache.data;
+    if (stale) refreshSectorRadar().catch(() => {});
+  }
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+  return res.json({
+    ...(data || { available: false, fused_ranking: [], kpl_ranking: [], cls_concepts: [], cls_industries: [], cls_up_num: [], bellwethers: [] }),
+    cache_mode: stale ? 'swr-refreshing' : 'fresh',
+    trading_session: isCnTradingSession(),
+  });
+});
+
+app.get('/api/cls/plate-up/:code', async (req, res) => {
+  const plateCode = String(req.params.code || '').trim();
+  if (!/^[a-zA-Z0-9_-]{3,24}$/.test(plateCode)) {
+    return res.status(400).json({ error: '板块代码格式无效' });
+  }
+  const now = Date.now();
+  const ttl = isCnTradingSession() ? 2 * 60 * 1000 : 30 * 60 * 1000;
+  const hit = plateUpCache.get(plateCode);
+  if (hit && now - hit.loadedAt < ttl) {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    return res.json(hit.payload);
+  }
+  try {
+    const stocks = await fetchClsPlateUpStocks(plateCode);
+    const payload = { plate_code: plateCode, stocks };
+    if (plateUpCache.size >= PLATE_UP_CACHE_MAX) {
+      plateUpCache.delete(plateUpCache.keys().next().value);
+    }
+    plateUpCache.set(plateCode, { loadedAt: now, payload });
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    return res.json(payload);
+  } catch (err) {
+    console.warn(`获取涨停全景板块 ${plateCode} 失败:`, err?.message || err);
+    return res.status(502).json({ error: '涨停全景明细加载失败' });
+  }
 });
 
 app.get('/api/fupanla', async (req, res) => {

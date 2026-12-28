@@ -1860,4 +1860,114 @@ table.data-table td.lhb-sort-col-active {
   overflow-y: auto;
 }
 
+/* ---------- 双源板块主线与核心风向标 ---------- */
+.sec-bw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+@media (min-width: 640px) {
+  .sec-bw-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .sec-bw-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.sec-bw-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.sec-bw-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.sec-score-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.sec-score-track {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+  display: inline-block;
+}
+
+.sec-score-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--up));
+}
+
+.sec-zt-pano {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .sec-zt-pano {
+    grid-template-columns: 220px 1fr;
+  }
+}
+
+.sec-zt-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.sec-zt-pitem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sec-zt-pitem.active {
+  border-color: var(--up);
+  background: rgba(244, 63, 94, 0.12);
+  font-weight: 700;
+}
+
+.sec-zt-right {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  min-height: 180px;
+  max-height: 310px;
+  overflow-y: auto;
+}
+
+
 

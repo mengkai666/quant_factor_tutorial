@@ -27,12 +27,18 @@ const state = {
   latestSnapshot: null,
   fupanla: null,
   fupanSub: 'market', // 'highlights' | 'market' | 'reasons'
-  fupanMarketMode: 'tianti', // 'tianti' | 'lhb' | 'cls'
+  fupanMarketMode: 'tianti', // 'tianti' | 'sectors' | 'lhb' | 'cls'
   fupanHighlightMode: 'highlights', // 'highlights' | 'drawdown' | 'pools' | 'feed'
   fupanPoolMode: 'zb', // 'zb' | 'dt'
   clsFundDays: 'd1', // 'd1' | 'd5'
   clsFeedFilter: 'all', // 'all' | 'red' | 'cls' | 'kpl'
   clsFeedQuery: '',
+  sectorRadar: null,
+  sectorRadarLoading: false,
+  sectorRankMode: 'fused', // 'fused' | 'kpl' | 'concept' | 'industry'
+  selectedZtPlateCode: '',
+  ztPlateStocksCache: {},
+  ztPlateStocksLoading: false,
   fupanLhbMode: 'matrix', // 'matrix' | 'stocks' | 'dept' | 'range'
   fupanLhbCat: 'all', // 'all' | 'inst' | 'youzi' | 'quant' | 'retail'
   lhbStockSort: { col: 'net_amt', dir: 'desc' },
@@ -424,6 +430,63 @@ async function fetchLhbRange(days = 5) {
   } finally {
     state.lhbRangeLoading = false;
     if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'lhb' && state.fupanLhbMode === 'range') {
+      renderFupanla();
+    }
+  }
+}
+
+async function fetchSectorRadar(force = false) {
+  state.sectorRadarLoading = true;
+  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
+    renderFupanla();
+  }
+  try {
+    const res = await fetch(force ? '/api/sector-radar?force=1' : '/api/sector-radar');
+    const data = await res.json();
+    if (res.ok && data?.available) {
+      state.sectorRadar = data;
+      // 默认选中涨停全景第一个板块并拉取涨停明细
+      const firstCode = data.cls_up_num?.[0]?.cls_code || '';
+      if (!state.selectedZtPlateCode && firstCode) {
+        state.selectedZtPlateCode = firstCode;
+        fetchZtPlateStocks(firstCode);
+      }
+    }
+  } catch (err) {
+    console.warn('获取双源板块主线雷达失败:', err?.message || err);
+  } finally {
+    state.sectorRadarLoading = false;
+    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
+      renderFupanla();
+    }
+  }
+}
+
+async function fetchZtPlateStocks(plateCode) {
+  const code = String(plateCode || '').trim();
+  if (!code) return;
+  state.selectedZtPlateCode = code;
+  if (state.ztPlateStocksCache[code]) {
+    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
+      renderFupanla();
+    }
+    return;
+  }
+  state.ztPlateStocksLoading = true;
+  if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
+    renderFupanla();
+  }
+  try {
+    const res = await fetch(`/api/cls/plate-up/${encodeURIComponent(code)}`);
+    const json = await res.json();
+    if (res.ok) {
+      state.ztPlateStocksCache[code] = Array.isArray(json.stocks) ? json.stocks : [];
+    }
+  } catch {
+    state.ztPlateStocksCache[code] = [];
+  } finally {
+    state.ztPlateStocksLoading = false;
+    if (state.tab === 'fupan' && state.fupanSub === 'market' && state.fupanMarketMode === 'sectors') {
       renderFupanla();
     }
   }
@@ -891,12 +954,336 @@ function renderClsFundAndMainlineHTML(fp) {
   return `${mainlineHtml}${windsHtml}${styleHtml}${fundHtml}${renderUsQuotesStripHTML(cls.us_quotes, false)}`;
 }
 
+function renderSectorScatterChart() {
+  if (!window.echarts) return;
+  const dom = document.getElementById('chart-sector-scatter');
+  const sr = state.sectorRadar;
+  if (!dom || !sr || !Array.isArray(sr.fused_ranking) || !sr.fused_ranking.length) return;
+
+  disposeChart('sectorScatter');
+  const chart = window.echarts.init(dom);
+  state.charts.sectorScatter = chart;
+
+  const textMuted = getCssVar('--text-muted') || '#a1a1aa';
+  const borderCol = getCssVar('--border') || '#27272a';
+  const splitCol = getCssVar('--border-subtle') || 'rgba(255,255,255,0.06)';
+  const surfaceCol = getCssVar('--surface') || '#18181b';
+  const textCol = getCssVar('--text') || '#f4f4f5';
+
+  const pts = sr.fused_ranking
+    .filter((x) => x.change_pct !== null && x.net_yi !== null)
+    .slice(0, 22);
+  const maxStr = Math.max(100, ...pts.map((x) => Number(x.kpl_strength) || 0));
+
+  chart.setOption({
+    animation: false,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: surfaceCol,
+      borderColor: borderCol,
+      textStyle: { color: textCol, fontSize: 11 },
+      formatter: (p) => {
+        const d = p.data?.raw;
+        if (!d) return '';
+        const chg = `${d.change_pct >= 0 ? '+' : ''}${d.change_pct.toFixed(2)}%`;
+        const net = `${d.net_yi >= 0 ? '+' : ''}${d.net_yi.toFixed(2)}亿`;
+        const strLine = d.kpl_strength > 0 ? `<div>开盘啦强度：<b>${d.kpl_strength}</b></div>` : '';
+        const ztLine = d.zt_count > 0 ? `<div>涨停家数：<b>${d.zt_count}</b></div>` : '';
+        const leaderLine = d.leader?.name ? `<div>风向标：${esc(d.leader.name)}</div>` : '';
+        return `<div style="font-family:monospace"><div><b>${esc(d.name)}</b>（综合 ${d.score} 分）</div><div>涨幅：<b>${chg}</b> | 主力：<b>${net}</b></div>${strLine}${ztLine}${leaderLine}</div>`;
+      },
+    },
+    grid: { left: 48, right: 20, top: 24, bottom: 32 },
+    xAxis: {
+      type: 'value',
+      name: '涨幅%',
+      nameLocation: 'end',
+      nameTextStyle: { color: textMuted, fontSize: 10 },
+      axisLabel: { color: textMuted, fontSize: 10 },
+      splitLine: { lineStyle: { color: splitCol } },
+      axisLine: { lineStyle: { color: borderCol } },
+    },
+    yAxis: {
+      type: 'value',
+      name: '净额(亿)',
+      nameTextStyle: { color: textMuted, fontSize: 10 },
+      axisLabel: { color: textMuted, fontSize: 10 },
+      splitLine: { lineStyle: { color: splitCol } },
+      axisLine: { lineStyle: { color: borderCol } },
+    },
+    series: [
+      {
+        type: 'scatter',
+        symbolSize: (val, params) => {
+          const d = params?.data?.raw || {};
+          if (d.kpl_strength > 0) return Math.max(14, Math.min(36, 12 + (d.kpl_strength / maxStr) * 24));
+          return Math.max(12, Math.min(26, 12 + (d.zt_count || 0) * 1.6));
+        },
+        label: {
+          show: true,
+          position: 'top',
+          color: textCol,
+          fontSize: 10,
+          formatter: (p) => String(p.data?.raw?.name || '').slice(0, 5),
+        },
+        data: pts.map((d) => ({
+          value: [d.change_pct, d.net_yi],
+          raw: d,
+          itemStyle: {
+            color:
+              d.is_resonant && d.net_yi >= 0
+                ? 'rgba(244,63,94,0.82)'
+                : d.net_yi >= 0
+                  ? 'rgba(245,158,11,0.78)'
+                  : 'rgba(16,185,129,0.75)',
+            borderColor: d.is_resonant ? '#fff' : 'transparent',
+            borderWidth: d.is_resonant ? 1.2 : 0,
+          },
+        })),
+        markLine: {
+          symbol: 'none',
+          silent: true,
+          lineStyle: { color: textMuted, type: 'dashed', width: 1, opacity: 0.6 },
+          label: { show: false },
+          data: [{ xAxis: 0 }, { yAxis: 0 }],
+        },
+      },
+    ],
+  });
+
+  chart.on('click', (params) => {
+    const d = params?.data?.raw;
+    if (!d) return;
+    if (d.cls_code) {
+      openPlateDrillModal(d.cls_code, d.name);
+    } else {
+      showToast(`「${d.name}」为开盘啦独有指数，暂不支持财联社成分股下钻`, 2500);
+    }
+  });
+}
+
+function renderSectorRadarHTML() {
+  if (state.sectorRadarLoading && !state.sectorRadar) {
+    return `<div class="fp-empty-card"><div class="spinner" style="margin:0 auto 10px"></div><strong>正在融合开盘啦强度与财联社板块数据...</strong></div>`;
+  }
+  const sr = state.sectorRadar;
+  if (!sr || !sr.available) {
+    return `
+      <div class="fp-empty-card">
+        <strong>板块主线与风向标 · 暂无数据</strong>
+        <p class="muted" style="margin-top:6px;font-size:12px">点击下方按钮拉取开盘啦强度榜与财联社实时板块全景。</p>
+        <button type="button" class="btn btn-primary btn-sm" id="sec-refresh-btn" style="margin-top:10px">加载双源板块数据</button>
+      </div>`;
+  }
+
+  const rMode = state.sectorRankMode || 'fused';
+  const bws = Array.isArray(sr.bellwethers) ? sr.bellwethers : [];
+  const upNums = Array.isArray(sr.cls_up_num) ? sr.cls_up_num : [];
+  const activeZtCode = state.selectedZtPlateCode || upNums[0]?.cls_code || '';
+  const ztStocks = state.ztPlateStocksCache[activeZtCode] || [];
+
+  // 1. 核心风向标个股矩阵
+  const bellwetherHtml = bws.length
+    ? `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">核心风向标个股矩阵</div>
+          <span class="badge badge-up">高标 / 主线 / 先锋</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="panel-sub">点个股看分时 · 点板块看梯队</span>
+          <button type="button" class="btn btn-sm" id="sec-refresh-btn" style="padding:2px 7px" title="刷新双源板块雷达">↻</button>
+        </div>
+      </div>
+      <div class="sec-bw-grid">
+        ${bws
+          .map((x) => {
+            const pct = x.change_pct;
+            const hasPct = pct !== null && pct !== undefined && Number.isFinite(Number(pct));
+            return `
+            <div class="sec-bw-card" data-bw-code="${esc(x.code)}" data-bw-name="${esc(x.name)}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+                <span class="badge ${esc(x.role_cls || 'badge-neutral')}" style="font-size:9.5px;padding:1px 5px">${esc(x.role)}</span>
+                ${hasPct ? `<span class="mono ${Number(pct) >= 0 ? 'up' : 'down'}" style="font-size:11.5px;font-weight:800">${Number(pct) >= 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span>` : `<span class="dim" style="font-size:10px">--</span>`}
+              </div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:4px">
+                <strong style="font-size:13px">${esc(x.name)}</strong>
+                <span class="mono dim" style="font-size:10px">${esc(x.code)}</span>
+              </div>
+              <div style="font-size:10.5px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.plate_name || '')}</div>
+              <div class="dim" style="font-size:10px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.reason || '')}</div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+    </div>`
+    : '';
+
+  // 2. 双源散点定位图
+  const scatterHtml = `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">主线定位仪（涨幅 × 主力净额 × 强度）</div>
+          <span class="badge badge-accent">红=双源共振吸筹</span>
+        </div>
+        <span class="panel-sub">右上=真主线 · 点击气泡下钻成分股</span>
+      </div>
+      <div id="chart-sector-scatter" style="width:100%;height:260px"></div>
+    </div>`;
+
+  // 3. 双源榜单切换表格
+  let rowsHtml = '';
+  let headHtml = '';
+  if (rMode === 'kpl') {
+    headHtml = `<th>#</th><th>板块（开盘啦）</th><th style="text-align:right">强度</th><th style="text-align:right">涨幅</th><th style="text-align:right">主力净额</th><th style="text-align:right">成交额</th><th style="text-align:right">量比</th>`;
+    rowsHtml = (sr.kpl_ranking || [])
+      .map(
+        (k) => `
+      <tr>
+        <td class="mono dim">${k.rank}</td>
+        <td><strong>${esc(k.name)}</strong></td>
+        <td class="mono up" style="text-align:right"><strong>${k.strength}</strong></td>
+        <td class="mono ${k.change_pct >= 0 ? 'up' : 'down'}" style="text-align:right;font-weight:700">${k.change_pct >= 0 ? '+' : ''}${k.change_pct.toFixed(2)}%</td>
+        <td class="mono ${k.net_yi >= 0 ? 'up' : 'down'}" style="text-align:right">${k.net_yi >= 0 ? '+' : ''}${k.net_yi.toFixed(2)}亿</td>
+        <td class="mono muted" style="text-align:right">${k.amount_yi.toFixed(0)}亿</td>
+        <td class="mono muted" style="text-align:right">${k.vol_ratio.toFixed(2)}</td>
+      </tr>`
+      )
+      .join('');
+  } else if (rMode === 'concept' || rMode === 'industry') {
+    const list = rMode === 'industry' ? (sr.cls_industries || []) : (sr.cls_concepts || []);
+    headHtml = `<th>#</th><th>板块（点击下钻）</th><th style="text-align:right">涨幅</th><th style="text-align:right">主力净额</th><th style="text-align:center">涨:跌</th><th style="text-align:center">涨停</th><th>领涨风向标</th>`;
+    rowsHtml = list
+      .map(
+        (p) => `
+      <tr>
+        <td class="mono dim">${p.rank}</td>
+        <td><button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:12px;color:var(--accent);font-weight:700" data-plate-code="${esc(p.cls_code)}" data-plate-name="${esc(p.name)}">${esc(p.name)} →</button></td>
+        <td class="mono ${p.change_pct >= 0 ? 'up' : 'down'}" style="text-align:right;font-weight:700">${p.change_pct >= 0 ? '+' : ''}${p.change_pct.toFixed(2)}%</td>
+        <td class="mono ${p.net_yi >= 0 ? 'up' : 'down'}" style="text-align:right">${p.net_yi >= 0 ? '+' : ''}${p.net_yi.toFixed(2)}亿</td>
+        <td class="mono muted" style="text-align:center;font-size:11px"><span class="up">${p.up_count}</span>:<span class="down">${p.down_count}</span></td>
+        <td class="mono up" style="text-align:center;font-weight:700">${p.zt_count}</td>
+        <td>${p.leader ? `<button type="button" class="stock-pill" data-bw-code="${esc(p.leader.code)}" data-bw-name="${esc(p.leader.name)}">${esc(p.leader.name)} <span class="mono ${p.leader.change_pct >= 0 ? 'up' : 'down'}" style="font-size:10px">${p.leader.change_pct >= 0 ? '+' : ''}${p.leader.change_pct.toFixed(1)}%</span></button>` : '--'}</td>
+      </tr>`
+      )
+      .join('');
+  } else {
+    headHtml = `<th>#</th><th>板块 / 共振标签</th><th style="text-align:left">主线分</th><th style="text-align:right">强度</th><th style="text-align:right">涨幅</th><th style="text-align:right">主力净额</th><th style="text-align:center">涨停</th><th>领涨风向标</th>`;
+    rowsHtml = (sr.fused_ranking || [])
+      .map(
+        (e, idx) => `
+      <tr>
+        <td class="mono dim">${idx + 1}</td>
+        <td style="min-width:130px">
+          <div>
+            ${e.cls_code
+              ? `<button type="button" class="btn btn-sm" style="padding:1px 6px;font-size:12px;color:var(--accent);font-weight:700" data-plate-code="${esc(e.cls_code)}" data-plate-name="${esc(e.name)}">${esc(e.name)} →</button>`
+              : `<strong>${esc(e.name)}</strong>`}
+          </div>
+          ${e.tags?.length ? `<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${e.tags.map((t) => `<span class="badge ${esc(t.cls)}" style="font-size:9px;padding:1px 4px">${esc(t.label)}</span>`).join('')}</div>` : ''}
+        </td>
+        <td>
+          <div class="sec-score-bar">
+            <span class="sec-score-track"><span class="sec-score-fill" style="width:${e.score}%"></span></span>
+            <strong class="mono">${e.score}</strong>
+          </div>
+        </td>
+        <td class="mono muted" style="text-align:right">${e.kpl_strength > 0 ? e.kpl_strength : '--'}</td>
+        <td class="mono ${e.change_pct >= 0 ? 'up' : 'down'}" style="text-align:right;font-weight:700">${e.change_pct >= 0 ? '+' : ''}${e.change_pct.toFixed(2)}%</td>
+        <td class="mono ${e.net_yi >= 0 ? 'up' : 'down'}" style="text-align:right">${e.net_yi !== 0 ? `${e.net_yi >= 0 ? '+' : ''}${e.net_yi.toFixed(2)}亿` : '--'}</td>
+        <td class="mono up" style="text-align:center;font-weight:700">${e.zt_count > 0 ? e.zt_count : '--'}</td>
+        <td>${e.leader ? `<button type="button" class="stock-pill" data-bw-code="${esc(e.leader.code)}" data-bw-name="${esc(e.leader.name)}">${esc(e.leader.name)}</button>` : '--'}</td>
+      </tr>`
+      )
+      .join('');
+  }
+
+  const rankHtml = `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">双源共振主线评分榜</div>
+          <span class="badge badge-warn">开盘啦强度 × 财联社资金/宽度</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          ${[
+            ['fused', '综合共振'],
+            ['kpl', '开盘啦强度'],
+            ['concept', '财联社概念'],
+            ['industry', '行业主线'],
+          ]
+            .map(([k, lbl]) => `<button type="button" class="chip ${rMode === k ? 'active' : ''}" data-sec-rmode="${k}">${lbl}</button>`)
+            .join('')}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>${headHtml}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>`;
+
+  // 4. 涨停全景双栏联动
+  const panoHtml = upNums.length
+    ? `
+    <div class="panel">
+      <div class="panel-header" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="panel-title">涨停全景双栏联动</div>
+          <span class="badge badge-up">财联社涨停分布</span>
+        </div>
+        <span class="panel-sub">左选板块 · 右看涨停梯队（点个股看分时）</span>
+      </div>
+      <div class="sec-zt-pano">
+        <div class="sec-zt-left">
+          ${upNums
+            .slice(0, 16)
+            .map(
+              (p) => `
+            <button type="button" class="sec-zt-pitem ${p.cls_code === activeZtCode ? 'active' : ''}" data-zt-pcode="${esc(p.cls_code)}">
+              <span>${esc(p.name)}</span>
+              <span class="badge badge-up mono" style="font-size:10px">${p.up_num}家</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+        <div class="sec-zt-right">
+          ${state.ztPlateStocksLoading && !ztStocks.length
+            ? `<div class="muted" style="padding:40px 0;text-align:center;font-size:12px">正在加载涨停明细...</div>`
+            : ztStocks.length
+              ? `
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  ${ztStocks
+                    .map(
+                      (s) => `
+                    <button type="button" class="stock-pill" data-bw-code="${esc(s.code)}" data-bw-name="${esc(s.name)}" style="padding:5px 9px">
+                      <strong>${esc(s.name)}</strong>
+                      <span class="mono ${s.change_num >= 0 ? 'up' : 'down'}" style="margin-left:4px;font-size:11px;font-weight:700">${esc(s.change)}</span>
+                    </button>`
+                    )
+                    .join('')}
+                </div>`
+              : `<div class="muted" style="padding:40px 0;text-align:center;font-size:12px">点击左侧板块查看实时涨停/大涨明细</div>`}
+        </div>
+      </div>
+    </div>`
+    : '';
+
+  return `${bellwetherHtml}${scatterHtml}${rankHtml}${panoHtml}`;
+}
+
 function renderFupanMarketHTML(fp) {
   const mode = state.fupanMarketMode;
   const radioHtml = `
-    <div class="fp-radios fp-radios-3">
+    <div class="fp-radios fp-radios-4">
       <button type="button" class="fp-radio ${mode === 'tianti' ? 'active' : ''}" data-fp-mmode="tianti">
         <span>${mode === 'tianti' ? '●' : '○'}</span> 涨停天梯
+      </button>
+      <button type="button" class="fp-radio ${mode === 'sectors' ? 'active' : ''}" data-fp-mmode="sectors">
+        <span>${mode === 'sectors' ? '●' : '○'}</span> 板块主线
       </button>
       <button type="button" class="fp-radio ${mode === 'lhb' ? 'active' : ''}" data-fp-mmode="lhb">
         <span>${mode === 'lhb' ? '●' : '○'}</span> 龙虎榜动向
@@ -905,6 +1292,10 @@ function renderFupanMarketHTML(fp) {
         <span>${mode === 'cls' ? '●' : '○'}</span> 风口资金
       </button>
     </div>`;
+
+  if (mode === 'sectors') {
+    return `${radioHtml}${renderSectorRadarHTML()}`;
+  }
 
   if (mode === 'cls') {
     return `${radioHtml}${renderClsFundAndMainlineHTML(fp)}`;
@@ -2076,11 +2467,46 @@ function renderFupanla() {
 
   el.querySelectorAll('[data-fp-mmode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.fupanMarketMode = btn.getAttribute('data-fp-mmode');
+      const next = btn.getAttribute('data-fp-mmode');
+      state.fupanMarketMode = next;
       state.selectedFupanStock = null;
+      if (next === 'sectors' && !state.sectorRadar && !state.sectorRadarLoading) {
+        fetchSectorRadar();
+        return;
+      }
       renderFupanla();
     });
   });
+
+  document.getElementById('sec-refresh-btn')?.addEventListener('click', () => {
+    state.ztPlateStocksCache = {};
+    fetchSectorRadar(true);
+  });
+
+  el.querySelectorAll('[data-sec-rmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.sectorRankMode = btn.getAttribute('data-sec-rmode') || 'fused';
+      renderFupanla();
+    });
+  });
+
+  el.querySelectorAll('[data-zt-pcode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-zt-pcode');
+      if (code) fetchZtPlateStocks(code);
+    });
+  });
+
+  el.querySelectorAll('[data-bw-code]').forEach((node) => {
+    node.addEventListener('click', () => {
+      const code = node.getAttribute('data-bw-code');
+      if (code) openLhbStockModal(code, '', 'tline1');
+    });
+  });
+
+  if (sub === 'market' && state.fupanMarketMode === 'sectors' && state.sectorRadar?.available) {
+    setTimeout(() => renderSectorScatterChart(), 30);
+  }
 
   el.querySelectorAll('[data-fp-hmode]').forEach((btn) => {
     btn.addEventListener('click', () => {
