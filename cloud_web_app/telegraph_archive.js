@@ -527,7 +527,7 @@ function buildIndependentJudgment(dailyReviews, coreStocks) {
   const learnings = [];
 
   // 1. 晋级率与情绪拐点校验
-  if (latest.promote_rate !== null && prev?.promote_rate !== null) {
+  if (latest.promote_rate !== null && prev && prev.promote_rate !== null) {
     const diff = Number((latest.promote_rate - prev.promote_rate).toFixed(2));
     comparisons.push({
       dim: '连板接力赔率',
@@ -860,7 +860,7 @@ function buildCommentaryAnalysis({ dailyReviews, allItems, usQuotes, fundHeat, e
     if (cur.dt_count_hint !== null && cur.dt_count_hint >= 40) {
       turningPoints.push({ date: cur.date, kind: 'risk', label: `跌停潮预警（约 ${cur.dt_count_hint} 家）`, detail: cur.headline || `${cur.date} 短线情绪承压` });
     }
-    if (prv?.promote_rate !== null && cur.promote_rate !== null && Math.abs(cur.promote_rate - prv.promote_rate) >= 12) {
+    if (prv && prv.promote_rate !== null && cur.promote_rate !== null && Math.abs(cur.promote_rate - prv.promote_rate) >= 12) {
       const up = cur.promote_rate > prv.promote_rate;
       turningPoints.push({
         date: cur.date,
