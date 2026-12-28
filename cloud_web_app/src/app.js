@@ -2655,6 +2655,105 @@ function openImageLightboxModal(url, title = '财联社看盘原图') {
   modal.classList.remove('hidden');
 }
 
+async function openDailyBriefingModal(mode = 'auto') {
+  const modal = document.getElementById('plate-drill-modal');
+  const titleEl = document.getElementById('plate-modal-title');
+  const subEl = document.getElementById('plate-modal-sub');
+  const body = document.getElementById('plate-modal-body');
+  if (!modal || !body) return;
+  if (titleEl) titleEl.textContent = '每日一页纸量化简报';
+  if (subEl) {
+    subEl.className = 'badge badge-accent';
+    subEl.textContent = '汇总生成中...';
+  }
+  body.innerHTML = `<div class="loading-state" style="padding:28px 0"><div class="spinner"></div><p>正在整合主快照、电报归档、美股与龙虎榜席位...</p></div>`;
+  modal.classList.remove('hidden');
+
+  try {
+    const res = await fetch(`/api/briefing?mode=${encodeURIComponent(mode)}`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data?.ok) throw new Error(data?.error || '生成失败');
+
+    if (titleEl) titleEl.textContent = data.title || '每日量化简报';
+    if (subEl) {
+      subEl.className = 'badge badge-up';
+      subEl.textContent = `${data.mode_label || '简报'} · ${data.date || ''}`;
+    }
+
+    body.innerHTML = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:5px">
+          <button type="button" class="chip ${data.mode === 'pre' ? 'active' : ''}" id="bf-mode-pre">盘前早报</button>
+          <button type="button" class="chip ${data.mode === 'post' ? 'active' : ''}" id="bf-mode-post">盘后复盘</button>
+        </div>
+        <span class="dim mono" style="font-size:11px">约 ${String(data.markdown || '').length} 字</span>
+      </div>
+      <div class="cls-article-body" style="background:rgba(148,163,184,0.06);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px">
+        <pre style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.6">${esc(data.markdown || '')}</pre>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" class="btn btn-sm" id="bf-copy-btn">复制全文</button>
+        <button type="button" class="btn btn-sm" id="bf-download-btn">下载 .md</button>
+        <button type="button" class="btn btn-sm" id="bf-fill-note-btn">填入笔记草稿</button>
+        <button type="button" class="btn btn-primary btn-sm" id="bf-save-note-btn">存入云端笔记</button>
+      </div>`;
+
+    document.getElementById('bf-mode-pre')?.addEventListener('click', () => openDailyBriefingModal('pre'));
+    document.getElementById('bf-mode-post')?.addEventListener('click', () => openDailyBriefingModal('post'));
+    document.getElementById('bf-copy-btn')?.addEventListener('click', () => {
+      copyPlainText(data.markdown || '', '已复制简报全文');
+    });
+    document.getElementById('bf-download-btn')?.addEventListener('click', () => {
+      triggerDownload(`量化简报_${data.date || 'today'}_${data.mode || 'post'}.md`, data.markdown || '', 'text/markdown;charset=utf-8');
+    });
+    document.getElementById('bf-fill-note-btn')?.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      state.tab = 'account';
+      state.accountSub = 'notes';
+      switchTab('account');
+      setTimeout(() => {
+        const dEl = document.getElementById('note-date');
+        const tEl = document.getElementById('note-title');
+        const mEl = document.getElementById('note-mood');
+        const mvEl = document.getElementById('note-mood-val');
+        const cEl = document.getElementById('note-content');
+        if (dEl && data.date) dEl.value = data.date;
+        if (tEl) tEl.value = String(data.title || '').slice(0, 120);
+        if (mEl) mEl.value = String(data.mood_score ?? 50);
+        if (mvEl) mvEl.textContent = String(data.mood_score ?? 50);
+        if (cEl) cEl.value = String(data.markdown || '').slice(0, 3000);
+        showToast('已填入复盘笔记草稿，可修改后保存');
+      }, 60);
+    });
+    document.getElementById('bf-save-note-btn')?.addEventListener('click', async () => {
+      if (!(await ensureSignedIn())) return;
+      const btn = document.getElementById('bf-save-note-btn');
+      if (btn) btn.disabled = true;
+      try {
+        await addDailyNote({
+          tradeDate: data.date || new Date().toISOString().slice(0, 10),
+          discipline: 'followed',
+          title: String(data.title || '每日量化简报').slice(0, 120),
+          moodScore: Number(data.mood_score ?? 50),
+          content: String(data.markdown || '').slice(0, 3000),
+        });
+        showToast('简报已存入云端复盘笔记');
+      } catch {
+        showToast('保存失败，请确认登录状态', 3200);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  } catch (err) {
+    if (subEl) {
+      subEl.className = 'badge badge-neutral';
+      subEl.textContent = '生成失败';
+    }
+    body.innerHTML = `<div class="fp-empty-card"><strong>简报生成失败</strong><p class="dim">${esc(err?.message || '请稍后重试')}</p></div>`;
+  }
+}
+
 function bindImageZoomEvents(root) {
   if (!root) return;
   root.querySelectorAll('[data-zoom-img]').forEach((btn) => {
@@ -2984,6 +3083,7 @@ function renderNewsReviewHTML() {
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary btn-sm" id="tg-briefing-btn">生成一页纸简报</button>
         <button type="button" class="btn btn-sm" id="tg-copy-review-btn">复制周度摘要</button>
         <button type="button" class="btn btn-sm" id="tg-backfill-btn" ${state.tgArchiveLoading ? 'disabled' : ''}>${state.tgArchiveLoading ? '回溯中...' : '↻ 补齐7日'}</button>
       </div>
@@ -3679,6 +3779,7 @@ function renderNews() {
     });
     bindReasonDynamicEvents(el);
   } else if (sub === 'review') {
+    document.getElementById('tg-briefing-btn')?.addEventListener('click', () => openDailyBriefingModal('auto'));
     document.getElementById('tg-copy-review-btn')?.addEventListener('click', () => {
       if (state.tgArchive?.analysis?.copy_text) {
         copyPlainText(state.tgArchive.analysis.copy_text, '已复制周度研判与预判摘要');
@@ -6462,8 +6563,12 @@ function renderNotes() {
 
   const notesHtml = `
       <div class="panel">
-        <div class="panel-header">
+        <div class="panel-header" style="flex-wrap:wrap">
           <div class="panel-title">写盘后复盘与纪律打卡</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm" id="notes-briefing-pre-btn">盘前早报</button>
+            <button type="button" class="btn btn-primary btn-sm" id="notes-briefing-post-btn">一键生成盘后简报</button>
+          </div>
         </div>
         <form id="note-form" class="form-grid" style="grid-template-columns:1fr 1fr">
           <div class="field">
@@ -6506,6 +6611,8 @@ function renderNotes() {
 
   el.innerHTML = showProfile ? accountHtml : notesHtml;
 
+  document.getElementById('notes-briefing-pre-btn')?.addEventListener('click', () => openDailyBriefingModal('pre'));
+  document.getElementById('notes-briefing-post-btn')?.addEventListener('click', () => openDailyBriefingModal('post'));
   document.getElementById('acct-signin-btn')?.addEventListener('click', handleSignInAction);
   document.getElementById('logout-btn')?.addEventListener('click', async () => {
     await signOutUser();

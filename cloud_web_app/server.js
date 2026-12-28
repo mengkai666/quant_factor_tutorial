@@ -1632,7 +1632,7 @@ app.get('/api/telegraph/archive', async (req, res) => {
         }
       : prelim;
 
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+    res.setHeader('Cache-Control', 'no-cache');
     return res.json({
       ok: true,
       meta: telegraphArchive.getMeta(),
@@ -1659,6 +1659,126 @@ app.post('/api/telegraph/backfill', async (_req, res) => {
   } catch (err) {
     console.warn('手动回溯七日电报失败:', err?.message || err);
     return res.status(500).json({ error: '回溯失败' });
+  }
+});
+
+// 每日盘前 / 盘后一页纸量化简报（严格基于真实数据生成，可直接存入云端复盘笔记）
+app.get('/api/briefing', async (req, res) => {
+  try {
+    const reqMode = String(req.query.mode || 'auto').trim();
+    const nowCnParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Shanghai',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date());
+    const hhmmMap = Object.fromEntries(nowCnParts.map((p) => [p.type, p.value]));
+    const hhmm = (Number(hhmmMap.hour) === 24 ? 0 : Number(hhmmMap.hour)) * 100 + Number(hhmmMap.minute);
+    const mode = reqMode === 'pre' || reqMode === 'post' ? reqMode : hhmm < 1130 ? 'pre' : 'post';
+    const modeLabel = mode === 'pre' ? '盘前早报' : '盘后复盘';
+
+    const snapRes = await loadFullSnapshot();
+    if (!fupanClsCache.cls || !fupanExtraCache.lhb || !fupanlaCache.data) {
+      await hydrateFupanFromFirestoreOnce();
+    }
+    await telegraphArchive.hydrateFromFirestoreOnce();
+    if (!telegraphArchive.getMeta().dates?.length) {
+      await telegraphArchive.backfill7d({ force: false });
+    }
+
+    const cls = fupanClsCache.cls || null;
+    const baseCtx = collectArchiveExtraContext();
+    const prelim = telegraphArchive.getAnalysis({
+      usQuotes: cls?.us_quotes || [],
+      fundHeat: cls?.fund_heat || null,
+      extraContext: baseCtx,
+    });
+    const coreCodes = (prelim.core_stocks || []).slice(0, 10).map((s) => s.code).filter(Boolean);
+    const quoteMap = await fetchBatchStockQuotes(coreCodes);
+    const coreTop = (prelim.core_stocks || []).slice(0, 8).map((s) => {
+      const cc = String(s.code || '').replace(/\D/g, '').slice(-6);
+      return { ...s, quote: cc ? quoteMap.get(cc) || null : null };
+    });
+
+    const meta = snapRes.data?.meta || {};
+    const st = snapRes.data?.strategy || {};
+    const ij = prelim.independent_judgment || {};
+    const fc = prelim.tomorrow_forecast || {};
+    const bt = prelim.forecast_backtest || {};
+    const reportDate = ij.latest_date || meta.report_date || new Date().toISOString().slice(0, 10);
+    const title = `${reportDate} ${modeLabel} · ${ij.latest_phase || '市场观察'}（${ij.latest_score ?? '--'}分）`;
+
+    const lines = [];
+    lines.push(`# ${title}`);
+    lines.push(`> 数据基准：量化快照 ${meta.report_date || '--'} → ${meta.target_date || '--'} ｜ 电报归档至 ${reportDate}`);
+    lines.push('');
+
+    lines.push('## 一、情绪定性与仓位纪律');
+    lines.push(`- **量化研判**：${ij.stance_title || '震荡观察'}`);
+    if (st.recommended_position || st.action_slogan) {
+      lines.push(`- **策略口径**：建议仓位 ${st.recommended_position || '--'}｜${st.action_slogan || ''}`);
+    }
+    if (fc.sentiment_guard) lines.push(`- **仓位守卫**：${fc.sentiment_guard}`);
+    if (bt.verified_days > 0) {
+      lines.push(`- **预判回测**：已验真 ${bt.verified_days} 天，命中率 ${bt.hit_rate ?? '--'}%（偏强 ${bt.long_hit}/${bt.long_total} · 回避 ${bt.avoid_hit}/${bt.avoid_total}）`);
+    } else if (bt.pending_date) {
+      lines.push(`- **预判回测**：已存档 ${bt.pending_date} 基准，待次日收盘自动验真。`);
+    }
+    lines.push('');
+
+    if (Array.isArray(cls?.us_quotes) && cls.us_quotes.length) {
+      lines.push('## 二、隔夜美股映射');
+      lines.push(cls.us_quotes.slice(0, 6).map((q) => `- ${q.name}：${q.chg_str}（${q.a_theme}）`).join('\n'));
+      lines.push('');
+    }
+
+    if (Array.isArray(ij.comparisons) && ij.comparisons.length) {
+      lines.push('## 三、看盘原文 vs 独立判断');
+      ij.comparisons.slice(0, 3).forEach((c) => {
+        lines.push(`- **${c.dim}**：${c.judgment}`);
+      });
+      lines.push('');
+    }
+
+    if (coreTop.length) {
+      lines.push('## 四、核心抱团 / 高标 / 退潮标的');
+      coreTop.forEach((s) => {
+        const px = s.quote ? `${s.quote.last_px} (${s.quote.chg_str})` : '--';
+        const lhb = s.lhb?.net_str ? ` ｜ 榜${s.lhb.net_str}${s.lhb.tags?.length ? `[${s.lhb.tags.slice(0, 2).join('/')}]` : ''}` : '';
+        lines.push(`- ${s.name}${s.code ? `(${s.code})` : ''} · ${s.role_label} · ${px}${lhb}`);
+      });
+      lines.push('');
+    }
+
+    lines.push('## 五、明日板块观察与回避');
+    if (fc.watch_long?.length) {
+      lines.push(`- **▲ 优先观察**：${fc.watch_long.slice(0, 4).map((x) => `${x.theme}(${x.score >= 0 ? '+' : ''}${x.score})`).join('、')}`);
+    }
+    if (fc.watch_avoid?.length) {
+      lines.push(`- **▼ 承压回避**：${fc.watch_avoid.slice(0, 4).map((x) => `${x.theme}(${x.score})`).join('、')}`);
+    }
+    lines.push('');
+
+    lines.push('## 六、风险红线与次日验证锚点');
+    (ij.risk_flags || []).slice(0, 3).forEach((r) => lines.push(`- ⚠️ ${r}`));
+    (ij.next_anchors || []).slice(0, 3).forEach((a) => lines.push(`- 🎯 ${a}`));
+    lines.push('');
+    lines.push('> 以上为多源真实数据与规则自动汇总，仅供个人复盘参考，不构成投资建议。');
+
+    const markdown = lines.join('\n').slice(0, 2950);
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.json({
+      ok: true,
+      mode,
+      mode_label: modeLabel,
+      date: reportDate,
+      title,
+      mood_score: Number.isFinite(Number(ij.latest_score)) ? Number(ij.latest_score) : 50,
+      markdown,
+    });
+  } catch (err) {
+    console.warn('生成每日简报失败:', err?.message || err);
+    return res.status(500).json({ error: '每日简报生成失败' });
   }
 });
 
