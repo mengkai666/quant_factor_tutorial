@@ -943,9 +943,141 @@ function buildCommentaryAnalysis({ dailyReviews, allItems, usQuotes, fundHeat, e
   };
 }
 
+function matchThemeToSectorChg(themeName, sectorList) {
+  if (!Array.isArray(sectorList) || !sectorList.length) return null;
+  const rule = THEME_RULES.find((r) => r.name === themeName);
+  const keys = rule ? rule.keys : [themeName];
+  for (const s of sectorList) {
+    const sName = String(s.plate_name || s.name || '');
+    if (!sName) continue;
+    if (keys.some((k) => sName.includes(k) || k.includes(sName))) {
+      const chg = Number(s.change_pct ?? s.change_num ?? s.chg_pct);
+      if (Number.isFinite(chg)) {
+        return { sector_name: sName, chg_pct: Number(chg.toFixed(2)) };
+      }
+    }
+  }
+  return null;
+}
+
+function buildForecastBacktest(forecastsObj, dailyReviews, liveSectorList = []) {
+  const safeForecasts = forecastsObj && typeof forecastsObj === 'object' ? forecastsObj : {};
+  const baseDates = Object.keys(safeForecasts)
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort((a, b) => b.localeCompare(a));
+  const reviewAsc = [...(dailyReviews || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const latestReviewDate = reviewAsc[reviewAsc.length - 1]?.date || '';
+
+  let totalPicks = 0;
+  let hitPicks = 0;
+  let longTotal = 0;
+  let longHit = 0;
+  let longChgSum = 0;
+  let longChgCnt = 0;
+  let avoidTotal = 0;
+  let avoidHit = 0;
+  let avoidChgSum = 0;
+  let avoidChgCnt = 0;
+  let verifiedDays = 0;
+  let pendingDate = '';
+  const records = [];
+
+  for (const bDate of baseDates) {
+    const snap = safeForecasts[bDate];
+    if (!snap || (!snap.watch_long?.length && !snap.watch_avoid?.length)) continue;
+    const verifyReview = reviewAsc.find((r) => r.date > bDate) || null;
+    if (!verifyReview) {
+      if (!pendingDate || bDate > pendingDate) pendingDate = bDate;
+      records.push({
+        base_date: bDate,
+        verify_date: '',
+        status: 'pending',
+        watch_long: (snap.watch_long || []).slice(0, 5),
+        watch_avoid: (snap.watch_avoid || []).slice(0, 4),
+        day_hit: 0,
+        day_total: (snap.watch_long?.length || 0) + (snap.watch_avoid?.length || 0),
+      });
+      continue;
+    }
+
+    const useLiveChg = verifyReview.date === latestReviewDate && Array.isArray(liveSectorList) && liveSectorList.length > 0;
+    let dayHit = 0;
+    let dayTotal = 0;
+
+    const evalPick = (pick, side) => {
+      const chgMatch = useLiveChg ? matchThemeToSectorChg(pick.theme, liveSectorList) : null;
+      const inHot = verifyReview.themes_hot.includes(pick.theme);
+      const inWeak = verifyReview.themes_weak.includes(pick.theme);
+      let hit = null;
+      let outcome = '中性待定';
+      if (chgMatch !== null) {
+        hit = side === 'long' ? chgMatch.chg_pct >= 0.3 : chgMatch.chg_pct <= -0.3;
+        outcome = `${chgMatch.sector_name} ${chgMatch.chg_pct >= 0 ? '+' : ''}${chgMatch.chg_pct}%`;
+        if (side === 'long') {
+          longChgSum += chgMatch.chg_pct;
+          longChgCnt += 1;
+        } else {
+          avoidChgSum += chgMatch.chg_pct;
+          avoidChgCnt += 1;
+        }
+      } else if (inHot || inWeak) {
+        hit = side === 'long' ? inHot && !inWeak : inWeak;
+        outcome = inHot && inWeak ? '次日分歧' : inHot ? '次日活跃' : '次日走弱';
+      } else {
+        hit = false;
+        outcome = '次日无明显共振';
+      }
+      dayTotal += 1;
+      totalPicks += 1;
+      if (hit) {
+        dayHit += 1;
+        hitPicks += 1;
+      }
+      if (side === 'long') {
+        longTotal += 1;
+        if (hit) longHit += 1;
+      } else {
+        avoidTotal += 1;
+        if (hit) avoidHit += 1;
+      }
+      return { ...pick, hit, outcome, chg_pct: chgMatch ? chgMatch.chg_pct : null };
+    };
+
+    const evalLong = (snap.watch_long || []).slice(0, 5).map((p) => evalPick(p, 'long'));
+    const evalAvoid = (snap.watch_avoid || []).slice(0, 4).map((p) => evalPick(p, 'avoid'));
+    verifiedDays += 1;
+    records.push({
+      base_date: bDate,
+      verify_date: verifyReview.date,
+      status: 'verified',
+      watch_long: evalLong,
+      watch_avoid: evalAvoid,
+      day_hit: dayHit,
+      day_total: dayTotal,
+    });
+  }
+
+  return {
+    total_days: records.length,
+    verified_days: verifiedDays,
+    pending_date: pendingDate,
+    total_picks: totalPicks,
+    hit_picks: hitPicks,
+    hit_rate: totalPicks > 0 ? Number(((hitPicks / totalPicks) * 100).toFixed(1)) : null,
+    long_hit: longHit,
+    long_total: longTotal,
+    long_avg_chg: longChgCnt > 0 ? Number((longChgSum / longChgCnt).toFixed(2)) : null,
+    avoid_hit: avoidHit,
+    avoid_total: avoidTotal,
+    avoid_avg_chg: avoidChgCnt > 0 ? Number((avoidChgSum / avoidChgCnt).toFixed(2)) : null,
+    records: records.slice(0, 10),
+  };
+}
+
 // ---------- 内存 + Firestore 按日分片管理器 ----------
 function createTelegraphArchiveManager({ adminDb, collectionName = 'market_snapshots' }) {
   const daysMap = new Map(); // YYYY-MM-DD -> Map(id -> item)
+  let forecastsMap = {}; // YYYY-MM-DD -> { base_date, watch_long, watch_avoid, saved_at }
   let meta = {
     dates: [],
     day_counts: {},
@@ -956,6 +1088,7 @@ function createTelegraphArchiveManager({ adminDb, collectionName = 'market_snaps
   let fsLoaded = false;
   let inFlightBackfill = null;
   let lastPersistAt = 0;
+  let lastForecastPersistAt = 0;
 
   const pruneOldDays = () => {
     const cutoff = getCutoffDateStr(ARCHIVE_DAYS);
@@ -1022,12 +1155,36 @@ function createTelegraphArchiveManager({ adminDb, collectionName = 'market_snaps
     lastPersistAt = Date.now();
   };
 
+  const persistForecasts = async () => {
+    const keys = Object.keys(forecastsMap).sort((a, b) => b.localeCompare(a)).slice(0, 20);
+    const pruned = {};
+    keys.forEach((k) => {
+      pruned[k] = forecastsMap[k];
+    });
+    forecastsMap = pruned;
+    const payloadJson = JSON.stringify(forecastsMap);
+    if (Buffer.byteLength(payloadJson, 'utf8') > 900000) return;
+    await adminDb.collection(collectionName).doc('tg_forecasts').set({
+      section: 'tg_forecasts',
+      syncedAt: new Date().toISOString(),
+      payloadJson,
+    });
+    lastForecastPersistAt = Date.now();
+  };
+
   const hydrateFromFirestoreOnce = async () => {
     if (fsLoaded) return;
     fsLoaded = true;
     try {
       const col = adminDb.collection(collectionName);
-      const metaSnap = await col.doc('tg_meta').get();
+      const [metaSnap, fcSnap] = await Promise.all([
+        col.doc('tg_meta').get(),
+        col.doc('tg_forecasts').get().catch(() => null),
+      ]);
+      if (fcSnap && fcSnap.exists && typeof fcSnap.data()?.payloadJson === 'string') {
+        const parsedFc = JSON.parse(fcSnap.data().payloadJson);
+        if (parsedFc && typeof parsedFc === 'object') forecastsMap = parsedFc;
+      }
       if (!metaSnap.exists || typeof metaSnap.data()?.payloadJson !== 'string') return;
       const savedMeta = JSON.parse(metaSnap.data().payloadJson);
       const cutoff = getCutoffDateStr(ARCHIVE_DAYS);
@@ -1125,7 +1282,47 @@ function createTelegraphArchiveManager({ adminDb, collectionName = 'market_snaps
       .map((d) => parseDailyMetrics(d, [...daysMap.get(d).values()]))
       .filter((dr) => dr.commentary_count > 0)
       .slice(0, 7);
-    return buildCommentaryAnalysis({ dailyReviews, allItems, usQuotes, fundHeat, extraContext });
+
+    const analysis = buildCommentaryAnalysis({ dailyReviews, allItems, usQuotes, fundHeat, extraContext });
+
+    // 自动幂等存档当日预判基准，便于下个交易日收盘自动回测验真
+    const fc = analysis.tomorrow_forecast;
+    if (fc && /^\d{4}-\d{2}-\d{2}$/.test(fc.base_date || '') && (fc.watch_long?.length || fc.watch_avoid?.length)) {
+      const compact = {
+        base_date: fc.base_date,
+        saved_at: new Date().toISOString(),
+        watch_long: (fc.watch_long || []).map((x) => ({ theme: x.theme, score: x.score, signal: x.signal })),
+        watch_avoid: (fc.watch_avoid || []).map((x) => ({ theme: x.theme, score: x.score, signal: x.signal })),
+      };
+      const prevSnap = forecastsMap[fc.base_date];
+      const changed = !prevSnap || JSON.stringify(prevSnap.watch_long) !== JSON.stringify(compact.watch_long) || JSON.stringify(prevSnap.watch_avoid) !== JSON.stringify(compact.watch_avoid);
+      forecastsMap[fc.base_date] = compact;
+      if (changed && Date.now() - lastForecastPersistAt >= 5 * 60 * 1000) {
+        persistForecasts().catch(() => {});
+      }
+    }
+
+    analysis.forecast_backtest = buildForecastBacktest(
+      forecastsMap,
+      dailyReviews,
+      extraContext.liveSectors || []
+    );
+
+    // 注入核心股实时行情与龙虎榜席位标签
+    const qMap = extraContext.stockQuotes instanceof Map ? extraContext.stockQuotes : null;
+    const lhbMap = extraContext.lhbByCode instanceof Map ? extraContext.lhbByCode : null;
+    if (Array.isArray(analysis.core_stocks)) {
+      analysis.core_stocks = analysis.core_stocks.map((s) => {
+        const cleanCode = String(s.code || '').replace(/\D/g, '').slice(-6);
+        return {
+          ...s,
+          quote: qMap && cleanCode ? qMap.get(cleanCode) || null : null,
+          lhb: lhbMap && cleanCode ? lhbMap.get(cleanCode) || null : null,
+        };
+      });
+    }
+
+    return analysis;
   };
 
   return {

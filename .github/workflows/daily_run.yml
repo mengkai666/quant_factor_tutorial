@@ -323,6 +323,14 @@ jobs:
         force_orphan: true
         commit_message: "Deploy report site [skip ci]"
 
+    - name: 自动唤醒云端并回填七日电报与预判归档
+      if: steps.idempotency.outputs.skip != 'true'
+      continue-on-error: true
+      run: |
+        curl -fsS -m 45 -X POST "https://quant-alpha-desk.cloud.run/api/telegraph/backfill" >/dev/null || true
+        curl -fsS -m 45 "https://quant-alpha-desk.cloud.run/api/telegraph/archive?date=all&limit=20" >/dev/null || true
+        echo "已触发云端电报七日归档与明日预判快照刷新"
+
     - name: 收尾自检 (数据完整性, 有空洞则染红本次跑批)
       if: steps.idempotency.outputs.skip != 'true'
       # 刻意放在部署之后: 体检失败只染红跑批, 不许拦住当天报告发布

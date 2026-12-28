@@ -43,6 +43,10 @@ const state = {
   tgArchiveCat: 'all', // 'all' | 'commentary' | 'watch' | 'red' | 'images'
   tgArchiveQuery: '',
   tgCoreRoleFilter: 'all', // 'all' | 'high_leader' | 'cluster_core' | 'divergent' | 'fade_warn'
+  newsPendingCount: 0,
+  newsPendingHighlight: 0,
+  newsPendingCls: null,
+  newsPollTimer: null,
   sectorRadar: null,
   sectorRadarLoading: false,
   sectorRankMode: 'fused', // 'fused' | 'kpl' | 'concept' | 'industry'
@@ -1910,11 +1914,44 @@ function renderThumbsHTML(images, title = '') {
     .join('')}</div>`;
 }
 
+function isInWatchlist(code, name) {
+  const list = state.watchlist || [];
+  if (!list.length) return false;
+  const cleanCode = String(code || '').replace(/\D/g, '').slice(-6);
+  const cleanName = String(name || '').trim();
+  return list.some((w) => {
+    const wc = String(w.code || '').replace(/\D/g, '').slice(-6);
+    const wn = String(w.name || '').trim();
+    return (cleanCode && wc && cleanCode === wc) || (cleanName && wn && cleanName === wn);
+  });
+}
+
+function matchWatchlistForFeed(title, body, stocks) {
+  const list = state.watchlist || [];
+  if (!list.length) return [];
+  const txt = `${title || ''} ${body || ''}`;
+  const stockCodes = new Set((stocks || []).map((s) => String(s.code || '').replace(/\D/g, '').slice(-6)).filter(Boolean));
+  const stockNames = new Set((stocks || []).map((s) => String(s.name || '').trim()).filter(Boolean));
+  const hits = [];
+  for (const w of list) {
+    const wc = String(w.code || '').replace(/\D/g, '').slice(-6);
+    const wn = String(w.name || '').trim();
+    if ((wc && stockCodes.has(wc)) || (wn && (stockNames.has(wn) || (wn.length >= 2 && txt.includes(wn))))) {
+      hits.push(wn || wc);
+    }
+  }
+  return [...new Set(hits)].slice(0, 3);
+}
+
 function filterClsFeedItems(fp) {
   const filter = state.clsFeedFilter || 'all';
   const q = String(state.clsFeedQuery || '').trim().toLowerCase();
-  const all = buildClsFeedItems(fp);
+  const all = buildClsFeedItems(fp).map((item) => ({
+    ...item,
+    wl_hits: matchWatchlistForFeed(item.title, item.body, item.stocks),
+  }));
   const filtered = all.filter((item) => {
+    if (filter === 'watchlist' && !item.wl_hits.length) return false;
     if (filter === 'watch' && !item.is_watch) return false;
     if (filter === 'red' && !item.is_red) return false;
     if (filter === 'cls' && item.origin !== 'cls') return false;
@@ -1932,7 +1969,7 @@ function filterClsFeedItems(fp) {
     }
     return true;
   });
-  return { total: all.length, filtered };
+  return { total: all.length, wlTotal: all.filter((x) => x.wl_hits.length).length, filtered };
 }
 
 function formatClsFeedCountText(total, count) {
@@ -1949,11 +1986,21 @@ function renderClsFeedListHTML(fp, preFiltered = null) {
   return filtered
     .slice(0, 100)
     .map(
-      (ev) => `
-    <div class="list-item ${ev.is_red && ev.origin === 'cls' ? 'cls-red-item' : ev.is_watch && ev.origin === 'cls' ? 'cls-watch-item' : ''}">
+      (ev) => {
+        const wlHits = Array.isArray(ev.wl_hits) ? ev.wl_hits : matchWatchlistForFeed(ev.title, ev.body, ev.stocks);
+        const itemCls = wlHits.length
+          ? 'tg-wl-item'
+          : ev.is_red && ev.origin === 'cls'
+            ? 'cls-red-item'
+            : ev.is_watch && ev.origin === 'cls'
+              ? 'cls-watch-item'
+              : '';
+        return `
+    <div class="list-item ${itemCls}">
       <div class="item-top" style="flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="mono dim">${esc(ev.time_label || '--:--')}</span>
+          ${wlHits.length ? `<span class="badge badge-warn" style="font-size:10px">★ 自选:${esc(wlHits.join('/'))}</span>` : ''}
           <span class="badge ${ev.badge_cls}">${esc(ev.badge)}</span>
           ${ev.is_watch && ev.is_red && ev.watch_type ? `<span class="badge badge-up" style="font-size:9.5px">加红</span>` : ''}
           ${ev.title ? `<strong style="font-size:12.5px;${(ev.is_red || ev.is_key_recap) && ev.origin === 'cls' ? 'color:var(--up)' : ''}">${esc(ev.title)}</strong>` : ''}
@@ -1975,7 +2022,8 @@ function renderClsFeedListHTML(fp, preFiltered = null) {
             </div>`
           : ''
       }
-    </div>`
+    </div>`;
+      }
     )
     .join('');
 }
@@ -3024,6 +3072,56 @@ function renderNewsReviewHTML() {
       </div>
     </div>
 
+    <!-- 1.5 预判回测与胜率追踪 -->
+    ${(() => {
+      const bt = an.forecast_backtest || {};
+      const hasVerified = Number(bt.verified_days) > 0 && Number(bt.total_picks) > 0;
+      return `
+      <div class="panel">
+        <div class="panel-header" style="flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="panel-title">明日预判 · 次日自动回测与胜率追踪</div>
+            <span class="badge ${hasVerified ? 'badge-up' : 'badge-accent'}">${hasVerified ? `已验真 ${bt.verified_days} 个交易日` : '已存档基准 · 待次日收盘验真'}</span>
+          </div>
+          <span class="panel-sub">${bt.pending_date ? `待验真基准：${esc(bt.pending_date)}` : '每日收盘自动快照归档'}</span>
+        </div>
+        <div class="tg-bt-strip">
+          <div class="tg-bt-kpi">
+            <span class="lbl">综合命中率</span>
+            <span class="val mono ${bt.hit_rate !== null && bt.hit_rate >= 55 ? 'up' : ''}">${bt.hit_rate !== null && bt.hit_rate !== undefined ? `${bt.hit_rate}%` : '待验真'}</span>
+          </div>
+          <div class="tg-bt-kpi">
+            <span class="lbl">偏强组命中 / 均幅</span>
+            <span class="val mono up">${hasVerified ? `${bt.long_hit}/${bt.long_total}${bt.long_avg_chg !== null ? ` · ${bt.long_avg_chg >= 0 ? '+' : ''}${bt.long_avg_chg}%` : ''}` : '待验真'}</span>
+          </div>
+          <div class="tg-bt-kpi">
+            <span class="lbl">回避组命中 / 均幅</span>
+            <span class="val mono down">${hasVerified ? `${bt.avoid_hit}/${bt.avoid_total}${bt.avoid_avg_chg !== null ? ` · ${bt.avoid_avg_chg >= 0 ? '+' : ''}${bt.avoid_avg_chg}%` : ''}` : '待验真'}</span>
+          </div>
+          <div class="tg-bt-kpi">
+            <span class="lbl">累计跟踪天数</span>
+            <span class="val mono">${esc(bt.total_days || 0)} 天</span>
+          </div>
+        </div>
+        ${
+          !hasVerified
+            ? `<div class="dim" style="font-size:11.5px;line-height:1.45">说明：已将 <strong class="mono">${esc(bt.pending_date || fc.base_date || '--')}</strong> 的预判结果持久化写入云端基准库，将在下个交易日收盘后自动对照真实板块涨跌幅与活跃度打分，绝不伪造历史回测胜率。</div>`
+            : `<div style="display:flex;flex-direction:column;gap:5px">
+                ${(bt.records || [])
+                  .slice(0, 4)
+                  .map(
+                    (rec) => `
+                  <div style="font-size:11.5px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--border-subtle);padding-bottom:4px">
+                    <span><strong class="mono">${esc(rec.base_date)}</strong> → <strong class="mono">${esc(rec.verify_date || '待收盘')}</strong></span>
+                    <span class="mono ${rec.status === 'verified' ? 'up' : 'dim'}">${rec.status === 'verified' ? `命中 ${rec.day_hit}/${rec.day_total}` : `已存档 ${rec.day_total} 个方向`}</span>
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+        }
+      </div>`;
+    })()}
+
     <!-- 2. 财联社原文 vs 量化独立判断对照 -->
     <div class="panel">
       <div class="panel-header" style="flex-wrap:wrap">
@@ -3128,19 +3226,38 @@ function renderNewsReviewHTML() {
                 .slice(0, 20)
                 .map((s) => {
                   const rm = roleMeta[s.role] || roleMeta.focus;
+                  const q = s.quote || null;
+                  const lhb = s.lhb || null;
+                  const saved = isInWatchlist(s.code, s.name);
+                  const chgCls = q ? (Number(q.chg_pct) >= 0 ? 'up' : 'down') : '';
+                  const lhbTags = Array.isArray(lhb?.tags) ? lhb.tags.slice(0, 2) : [];
                   return `
-                  <button type="button" class="tg-stock-card ${esc(s.role)}" data-tg-stock-code="${esc(s.code)}" data-tg-stock-name="${esc(s.name)}">
+                  <div class="tg-stock-card ${esc(s.role)}" role="button" tabindex="0" data-tg-stock-code="${esc(s.code)}" data-tg-stock-name="${esc(s.name)}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
                       <strong style="font-size:13px">${esc(s.name)}</strong>
                       <span class="badge ${rm.cls}" style="font-size:9.5px">${esc(rm.label)}</span>
                     </div>
-                    <div class="mono dim" style="font-size:10.5px">
-                      ${s.code ? esc(s.code) : '待补代码'} · ${s.day_count}天/${s.mentions}次
-                      ${s.latest_board ? `· <span class="${s.latest_board.includes('跌停') ? 'down' : 'up'}">${esc(s.latest_board)}</span>` : ''}
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px">
+                      <span class="mono dim" style="font-size:10.5px">${s.code ? esc(s.code) : '待补代码'} · ${s.day_count}天/${s.mentions}次</span>
+                      ${q ? `<span class="mono ${chgCls}" style="font-size:11px;font-weight:700">${esc(q.last_px)} ${esc(q.chg_str)}</span>` : ''}
                     </div>
-                    ${s.themes?.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap">${s.themes.map((t) => `<span class="badge badge-neutral" style="font-size:9.5px">${esc(t)}</span>`).join('')}</div>` : ''}
-                    <div class="dim" style="font-size:10.5px;line-height:1.35">${esc((s.last_context || '').slice(0, 48))}</div>
-                  </button>`;
+                    ${
+                      s.latest_board || lhb?.net_str || lhbTags.length
+                        ? `<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+                            ${s.latest_board ? `<span class="badge ${s.latest_board.includes('跌停') ? 'badge-down' : 'badge-up'}" style="font-size:9.5px">${esc(s.latest_board)}</span>` : ''}
+                            ${lhb?.net_str ? `<span class="badge ${Number(lhb.net_amt) >= 0 ? 'badge-up' : 'badge-down'}" style="font-size:9.5px">榜${esc(lhb.net_str)}</span>` : ''}
+                            ${lhbTags.map((t) => `<span class="badge badge-warn" style="font-size:9.5px">${esc(t)}</span>`).join('')}
+                          </div>`
+                        : ''
+                    }
+                    <div class="dim" style="font-size:10.5px;line-height:1.35">${esc((s.last_context || '').slice(0, 46))}</div>
+                    <div class="tg-stock-foot">
+                      <div style="display:flex;gap:3px;flex-wrap:wrap">
+                        ${(s.themes || []).slice(0, 2).map((t) => `<span class="badge badge-neutral" style="font-size:9px">${esc(t)}</span>`).join('')}
+                      </div>
+                      <button type="button" class="tg-wl-btn ${saved ? 'saved' : ''}" data-tg-add-wl="${esc(s.code)}" data-tg-wl-name="${esc(s.name)}" data-tg-wl-sector="${esc((s.themes || [])[0] || s.role_label || '核心抱团')}" data-tg-wl-note="${esc((s.last_context || '').slice(0, 120))}" ${saved ? 'disabled' : ''}>${saved ? '★ 已自选' : '☆ 加自选'}</button>
+                    </div>
+                  </div>`;
                 })
                 .join('')}
             </div>`
@@ -3350,11 +3467,71 @@ function renderNewsArchiveHTML() {
   `;
 }
 
+function isCnTradingNow() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Shanghai',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date());
+    const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    if (map.weekday === 'Sat' || map.weekday === 'Sun') return false;
+    const hhmm = (Number(map.hour) === 24 ? 0 : Number(map.hour)) * 100 + Number(map.minute);
+    return hhmm >= 915 && hhmm <= 1530;
+  } catch {
+    return false;
+  }
+}
+
+async function pollLatestTelegraphSilent() {
+  if (document.hidden || state.tab !== 'news' || state.newsSub !== 'live') return;
+  if (!isCnTradingNow()) return;
+  if (document.activeElement?.id === 'cls-feed-search') return;
+  try {
+    const res = await fetch('/api/cls');
+    if (!res.ok) return;
+    const freshCls = await res.json();
+    if (!freshCls?.available) return;
+    const curCls = state.fupanla?.cls || {};
+    const curIds = new Set([...(curCls.telegraph || []), ...(curCls.watch_telegraph || [])].map((x) => String(x.id || `${x.time_sec}|${x.title}`)));
+    const freshItems = [...(freshCls.telegraph || []), ...(freshCls.watch_telegraph || [])];
+    const seen = new Set();
+    let newCount = 0;
+    let hiCount = 0;
+    for (const it of freshItems) {
+      const k = String(it.id || `${it.time_sec}|${it.title}`);
+      if (seen.has(k) || curIds.has(k)) continue;
+      seen.add(k);
+      newCount += 1;
+      const wl = matchWatchlistForFeed(it.title, it.brief, it.stocks);
+      if (it.is_red || it.is_watch || wl.length) hiCount += 1;
+    }
+    if (newCount > 0) {
+      state.newsPendingCount = newCount;
+      state.newsPendingHighlight = hiCount;
+      state.newsPendingCls = freshCls;
+      renderNews();
+    }
+  } catch {
+    // 静默轮询异常不影响当前页面阅读
+  }
+}
+
+function startNewsAutoPolling() {
+  if (state.newsPollTimer) return;
+  state.newsPollTimer = setInterval(() => {
+    pollLatestTelegraphSilent().catch(() => {});
+  }, 60 * 1000);
+}
+
 function renderNews() {
   const el = document.getElementById('tab-news');
   if (!el) return;
   const sub = state.newsSub || 'live';
   const fp = getActiveFupanla();
+  const tradingNow = isCnTradingNow();
 
   if (sub !== 'live' && !state.tgArchive && !state.tgArchiveLoading) {
     fetchTelegraphArchive(false);
@@ -3376,14 +3553,21 @@ function renderNews() {
     const filter = state.clsFeedFilter || 'all';
     const allItems = buildClsFeedItems(fp);
     const watchCount = allItems.filter((x) => x.is_watch).length;
-    const { total, filtered } = filterClsFeedItems(fp);
+    const { total, wlTotal, filtered } = filterClsFeedItems(fp);
+    const pendingBannerHtml =
+      state.newsPendingCount > 0
+        ? `<button type="button" class="tg-new-banner" id="tg-apply-new-btn">⚡ 收到 ${state.newsPendingCount} 条新电报${state.newsPendingHighlight > 0 ? `（含 ${state.newsPendingHighlight} 条加红/看盘/自选）` : ''} · 点击立即加载</button>`
+        : '';
     bodyHtml = `
+      ${pendingBannerHtml}
       ${renderSessionSummariesHTML(fp.cls)}
       <div class="panel">
         <div class="panel-header" style="flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <div class="panel-title">财联社电报（含看盘）× 开盘啦异动</div>
-            <span class="badge badge-up">午评 / 收评 / 加红 / 配图</span>
+            <span class="tg-poll-pill" title="${tradingNow ? '盘中每 60 秒自动静默检测新电报' : '当前非 A 股盘中时段，自动休眠省流量'}">
+              <span class="tg-poll-dot ${tradingNow ? 'live' : ''}"></span>${tradingNow ? '盘中盯盘 60s' : '休眠待开盘'}
+            </span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <span class="panel-sub mono" id="cls-feed-count">${formatClsFeedCountText(total, filtered.length)}</span>
@@ -3394,6 +3578,7 @@ function renderNews() {
           <div style="display:flex;gap:5px;flex-wrap:wrap">
             ${[
               ['all', '全部'],
+              ['watchlist', wlTotal > 0 ? `★ 自选 ${wlTotal}` : '★ 自选'],
               ['watch', watchCount > 0 ? `看盘 ${watchCount}` : '看盘'],
               ['red', '仅加红'],
               ['cls', '财联社快讯'],
@@ -3427,6 +3612,16 @@ function renderNews() {
   bindImageZoomEvents(el);
 
   if (sub === 'live') {
+    document.getElementById('tg-apply-new-btn')?.addEventListener('click', () => {
+      if (state.newsPendingCls && state.fupanla) {
+        state.fupanla = { ...state.fupanla, cls: state.newsPendingCls };
+      }
+      state.newsPendingCount = 0;
+      state.newsPendingHighlight = 0;
+      state.newsPendingCls = null;
+      renderNews();
+      showToast('已加载最新电报快讯');
+    });
     const recaps = Array.isArray(fp.cls?.session_summaries?.watch_recaps) ? fp.cls.session_summaries.watch_recaps : [];
     el.querySelectorAll('[data-open-cls-art]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3453,6 +3648,9 @@ function renderNews() {
       btn.disabled = true;
       try {
         await fetchFupanla(true);
+        state.newsPendingCount = 0;
+        state.newsPendingHighlight = 0;
+        state.newsPendingCls = null;
         renderNews();
         showToast('已刷新最新看盘与电报快讯');
       } catch {
@@ -3491,6 +3689,35 @@ function renderNews() {
       btn.addEventListener('click', () => {
         state.tgCoreRoleFilter = btn.getAttribute('data-tg-role') || 'all';
         renderNews();
+      });
+    });
+    el.querySelectorAll('[data-tg-add-wl]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!(await ensureSignedIn())) return;
+        const code = btn.getAttribute('data-tg-add-wl') || '';
+        const name = btn.getAttribute('data-tg-wl-name') || '';
+        const sector = btn.getAttribute('data-tg-wl-sector') || '核心抱团';
+        const note = btn.getAttribute('data-tg-wl-note') || '';
+        btn.disabled = true;
+        try {
+          await addWatchlistItem({
+            code: code || name,
+            name,
+            sector,
+            entryPlan: '跟踪竞价溢价与前排承接力度',
+            stopLoss: '断板且次日无反包减仓防守',
+            positionPlan: '轻仓观察',
+            status: 'watching',
+            note,
+          });
+          btn.classList.add('saved');
+          btn.textContent = '★ 已自选';
+          showToast(`已将 ${name} 加入云端观察池`);
+        } catch {
+          btn.disabled = false;
+          showToast('加入失败，请确认登录状态', 3200);
+        }
       });
     });
     el.querySelectorAll('[data-tg-stock-code]').forEach((node) => {
@@ -6771,7 +6998,7 @@ async function bootstrap() {
       } else if (!state.activeHistoryDate) {
         if (state.tab === 'intraday') renderIntraday();
         else if (state.tab === 'fupan' && document.activeElement?.id !== 'fp-reason-search') renderFupanla();
-        else if (state.tab === 'news' && document.activeElement?.id !== 'cls-feed-search') renderNews();
+        else if (state.tab === 'news' && state.newsSub === 'live' && document.activeElement?.id !== 'cls-feed-search') renderNews();
       }
     })
     .catch(() => {});
@@ -6780,6 +7007,7 @@ async function bootstrap() {
   if (!painted) {
     await Promise.race([snapJob, fupanJob, sectorJob]);
   }
+  startNewsAutoPolling();
 }
 
 window.addEventListener('DOMContentLoaded', bootstrap);

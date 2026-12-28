@@ -2205,6 +2205,121 @@ table.data-table td.lhb-sort-col-active {
   gap: 8px;
 }
 
+.tg-wl-item {
+  border-left: 3px solid #f59e0b !important;
+  background: rgba(245, 158, 11, 0.06);
+  padding-left: 10px;
+}
+
+.tg-new-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tg-bt-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 680px) {
+  .tg-bt-strip {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.tg-bt-kpi {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tg-bt-kpi .lbl {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.tg-bt-kpi .val {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tg-stock-card-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.tg-stock-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.tg-wl-btn {
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 5px;
+  font-size: 10px;
+  padding: 2px 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tg-wl-btn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.tg-wl-btn.saved {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.tg-poll-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+}
+
+.tg-poll-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.tg-poll-dot.live {
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+}
+
 /* ---------- 六大指数条 + 连板晋级率 + 板块下钻 ---------- */
 .cls-index-strip {
   display: grid;

@@ -1481,14 +1481,103 @@ app.get('/api/cls/article/:id', async (req, res) => {
 
 // 七日电报按日归档 + 看盘点评研判 + 领涨抱团股跟踪 + 明日板块预判
 let lastManualBackfillAt = 0;
+let batchQuoteCache = { key: '', loadedAt: 0, map: new Map() };
 
-function collectArchiveExtraContext() {
+async function fetchBatchStockQuotes(codes = []) {
+  const cleanCodes = [...new Set(codes.map((c) => String(c || '').replace(/\D/g, '').slice(-6)).filter((c) => /^\d{6}$/.test(c)))].slice(0, 45);
+  if (!cleanCodes.length) return new Map();
+  const key = [...cleanCodes].sort().join(',');
+  const ttl = isCnTradingSession() ? 60 * 1000 : 10 * 60 * 1000;
+  if (batchQuoteCache.key === key && Date.now() - batchQuoteCache.loadedAt < ttl) {
+    return batchQuoteCache.map;
+  }
+  const symbols = cleanCodes.map((c) => toMarketSymbol(c));
+  const out = new Map();
+  try {
+    const res = await fetch(`https://qt.gtimg.cn/q=${symbols.join(',')}`, {
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!res.ok) return batchQuoteCache.map.size ? batchQuoteCache.map : out;
+    const text = await res.text();
+    for (const rawLine of text.split(';')) {
+      const line = rawLine.trim();
+      if (!line || !line.includes('=')) continue;
+      const eq = line.indexOf('=');
+      const sym = line.slice(0, eq).replace(/^v_/, '').trim();
+      const digits = sym.replace(/\D/g, '').slice(-6);
+      const parts = line.slice(eq + 1).trim().replace(/^"|"$/g, '').split('~');
+      if (!digits || parts.length < 39) continue;
+      const lastPx = Number(parts[3]);
+      const chgPct = Number(parts[32]);
+      const turnover = Number(parts[38]);
+      if (!Number.isFinite(lastPx) || !Number.isFinite(chgPct)) continue;
+      out.set(digits, {
+        last_px: Number(lastPx.toFixed(2)),
+        chg_pct: Number(chgPct.toFixed(2)),
+        chg_str: `${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%`,
+        turnover_pct: Number.isFinite(turnover) ? Number(turnover.toFixed(2)) : null,
+      });
+    }
+    if (out.size) {
+      batchQuoteCache = { key, loadedAt: Date.now(), map: out };
+    }
+  } catch {
+    // 行情批量查询失败时静默回退旧缓存
+  }
+  return out.size ? out : batchQuoteCache.map;
+}
+
+function buildLhbByCodeMap() {
+  const map = new Map();
+  const lhb = fupanExtraCache.lhb;
+  if (!lhb) return map;
+  const stockSeats = lhb.stock_seats || {};
+  for (const item of lhb.items || []) {
+    const code = String(item.code || '').replace(/\D/g, '').slice(-6);
+    if (!code) continue;
+    const tags = new Set();
+    if (Array.isArray(item.seat_tags)) item.seat_tags.forEach((t) => t && tags.add(String(t)));
+    const seatsObj = stockSeats[code] || stockSeats[item.code] || null;
+    if (seatsObj) {
+      for (const side of ['buy', 'sell']) {
+        for (const s of seatsObj[side] || []) {
+          if (s?.tag) tags.add(String(s.tag));
+        }
+      }
+    }
+    const netAmt = Number(item.net_amt);
+    const netWan = Number.isFinite(netAmt) ? Math.round(netAmt / 1e4) : null;
+    map.set(code, {
+      date: lhb.date || '',
+      net_amt: Number.isFinite(netAmt) ? netAmt : null,
+      net_str:
+        netWan === null
+          ? ''
+          : Math.abs(netWan) >= 10000
+            ? `${netWan >= 0 ? '+' : ''}${(netWan / 10000).toFixed(2)}亿`
+            : `${netWan >= 0 ? '+' : ''}${netWan}万`,
+      tags: [...tags].slice(0, 3),
+    });
+  }
+  return map;
+}
+
+function collectArchiveExtraContext(stockQuotes = new Map()) {
+  const liveSectors = [
+    ...(fupanSectorCache.data?.cls_concepts || []),
+    ...(fupanSectorCache.data?.cls_industries || []),
+    ...(fupanClsCache.cls?.fund_heat?.d1?.inflow || []),
+    ...(fupanClsCache.cls?.fund_heat?.d1?.outflow || []),
+  ];
   return {
     ladderStocks: fupanlaCache.data?.ladder_stocks || [],
     lhbItems: fupanExtraCache.lhb?.items || [],
     zbList: fupanExtraCache.pools?.zb || [],
     dtList: fupanExtraCache.pools?.dt || [],
     bellwethers: fupanSectorCache.data?.bellwethers || [],
+    liveSectors,
+    lhbByCode: buildLhbByCodeMap(),
+    stockQuotes,
   };
 }
 
@@ -1499,7 +1588,7 @@ app.get('/api/telegraph/archive', async (req, res) => {
     const q = String(req.query.q || '').trim();
     const limit = Number(req.query.limit) || 260;
 
-    if (!fupanClsCache.cls) {
+    if (!fupanClsCache.cls || !fupanExtraCache.lhb || !fupanlaCache.data) {
       await hydrateFupanFromFirestoreOnce();
     }
     await telegraphArchive.hydrateFromFirestoreOnce();
@@ -1517,11 +1606,26 @@ app.get('/api/telegraph/archive', async (req, res) => {
 
     const cls = fupanClsCache.cls || null;
     const queried = telegraphArchive.queryArchive({ date, cat, q, limit });
-    const analysis = telegraphArchive.getAnalysis({
+
+    // 先跑一次轻量分析拿到需要补行情的核心股代码，再批量查 1 次腾讯实时行情
+    const baseCtx = collectArchiveExtraContext();
+    const prelim = telegraphArchive.getAnalysis({
       usQuotes: cls?.us_quotes || [],
       fundHeat: cls?.fund_heat || null,
-      extraContext: collectArchiveExtraContext(),
+      extraContext: baseCtx,
     });
+    const coreCodes = (prelim.core_stocks || []).map((s) => s.code).filter(Boolean);
+    const quoteMap = await fetchBatchStockQuotes(coreCodes);
+    const analysis = quoteMap.size
+      ? {
+          ...prelim,
+          core_stocks: (prelim.core_stocks || []).map((s) => {
+            const cleanCode = String(s.code || '').replace(/\D/g, '').slice(-6);
+            return { ...s, quote: cleanCode ? quoteMap.get(cleanCode) || null : null };
+          }),
+        }
+      : prelim;
+
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
     return res.json({
       ok: true,
@@ -2417,4 +2521,7 @@ const port = Number(process.env.PORT || 8080);
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 app.listen(port, host, () => {
   console.log(`量化云终端已启动: http://localhost:${port}`);
+  // 启动后立即异步预热云端与 GitHub Pages 最新快照，避免冷启动 /api/health 显示旧 seed 日期
+  loadFullSnapshot().catch(() => {});
+  hydrateFupanFromFirestoreOnce().catch(() => {});
 });
