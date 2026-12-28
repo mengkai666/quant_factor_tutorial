@@ -2634,10 +2634,16 @@ async function loadAndRenderLhbTline(code, days = 1) {
     state.lhbModal.data.up_reason = tl.up_reason;
   }
   latestDom.innerHTML = '';
-  const pal = getChartPalette();
+  const pal = {
+    surface: getCssVar('--surface') || '#18181b',
+    border: getCssVar('--border') || '#27272a',
+    text: getCssVar('--text') || '#f4f4f5',
+    muted: getCssVar('--text-muted') || '#a1a1aa',
+    split: getCssVar('--border-subtle') || 'rgba(255,255,255,0.06)',
+  };
   disposeChart('lhbKline');
   const chart = window.echarts.init(latestDom);
-  charts.lhbKline = chart;
+  state.charts.lhbKline = chart;
 
   const times = tl.points.map((p) => p.time);
   const prices = tl.points.map((p) => p.price);
