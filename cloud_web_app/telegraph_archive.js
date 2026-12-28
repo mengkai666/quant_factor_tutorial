@@ -308,8 +308,8 @@ function parseDailyMetrics(dateStr, items) {
   const posHits = (combinedTxt.match(/回暖|普涨|强攻|放量|一致|领涨|修复|突破/g) || []).length;
   score += Math.max(-8, Math.min(8, (posHits - negHits) * 1.1));
 
-  metrics.sentiment_score = Math.round(Math.max(5, Math.min(95, score)));
-  if (metrics.sentiment_score < 28) metrics.phase = '冰点退潮';
+  metrics.sentiment_score = Math.round(Math.max(8, Math.min(95, score)));
+  if (metrics.sentiment_score < 26) metrics.phase = '冰点退潮';
   else if (metrics.sentiment_score < 42) metrics.phase = '缩量分歧';
   else if (metrics.sentiment_score < 58) metrics.phase = '混沌轮动';
   else if (metrics.sentiment_score < 74) metrics.phase = '修复回暖';
@@ -318,14 +318,24 @@ function parseDailyMetrics(dateStr, items) {
   return metrics;
 }
 
+const EXCLUDED_INDEX_OR_GENERIC = new Set([
+  '上证指数', '深证成指', '创业板指', '科创50', '科创综指', '沪深300', '中证500', '中证1000',
+  '北证50', '上证50', '机器人', '人工智能', '半导体', '新能源', '光通信', '工业母机',
+  '网络安全', '量子科技', '贵金属', '房地产', '可控核聚变', '固态电池', '电子城', '中国石油',
+]);
+
+function isIndexCode(c) {
+  return /^(399|000001|000300|000688|000905|000852|000016|899050)/.test(String(c || ''));
+}
+
 function buildStockCodeLookup(archiveItems, extraContext = {}) {
   const map = new Map();
   const add = (name, code) => {
     const n = String(name || '').trim().replace(/\s+/g, '');
     const c = String(code || '').replace(/\D/g, '').slice(-6);
-    if (n.length >= 2 && n.length <= 6 && /^\d{6}$/.test(c)) {
-      map.set(n, c);
-    }
+    if (n.length < 2 || n.length > 6 || !/^\d{6}$/.test(c)) return;
+    if (EXCLUDED_INDEX_OR_GENERIC.has(n) || isIndexCode(c)) return;
+    map.set(n, c);
   };
   for (const it of archiveItems) {
     for (const s of it.stocks || []) {
@@ -359,7 +369,7 @@ function cleanCandidateStockName(raw) {
     return '';
   }
   if (s.length < 3 || s.length > 5) return '';
-  if (STOCK_STOPWORDS.has(s)) return '';
+  if (STOCK_STOPWORDS.has(s) || EXCLUDED_INDEX_OR_GENERIC.has(s)) return '';
   if (/概念|板块|指数|市场|分析|点评|连板|涨停|跌停|预期|情绪|资金|主力|成交|回暖|退潮|分化|震荡|领涨|走弱|修复|反弹/.test(s)) return '';
   return s;
 }
@@ -689,21 +699,29 @@ function buildTomorrowForecast({ dailyReviews, allItems, usQuotes, fundHeat, cor
       }
     }
 
-    // 3. 近 36h 财联社加红新闻正负面识别
+    // 3. 近 36h 财联社加红新闻正负面识别（按分句精准匹配，防止长汇总标题串台）
     let newsCount = 0;
     for (const n of recentNews) {
-      const txt = `${n.title || ''} ${n.brief || ''}`;
-      if (!th.keys.some((k) => txt.includes(k))) continue;
-      if (/美股|盘前/.test(txt) && /跌超|走低|下挫|领跌|重挫/.test(txt)) {
+      const ttl = String(n.title || '');
+      const rawTxt = `${ttl}；${n.brief || ''}`;
+      if (!th.keys.some((k) => rawTxt.includes(k))) continue;
+      const clauses = rawTxt.split(/[；;。\n]+/).filter((cl) => th.keys.some((k) => cl.includes(k)));
+      const hitCl = clauses[0] || '';
+      if (!hitCl) continue;
+      const snippet = hitCl.trim().slice(0, 44);
+      if (/美股|盘前/.test(rawTxt.slice(0, 20) + hitCl) && /跌超|走低|下挫|领跌|重挫|跌近/.test(hitCl)) {
         score -= 16;
         negHits += 1;
-        reasons.push(`外盘承压：${n.title.slice(0, 40)}`);
-      } else if (/涨价|突破|新产品|印发|激增|走高|大涨|利好|获批/.test(txt)) {
+        reasons.push(`外盘承压：${snippet}`);
+      } else if (/涨价|突破|新产品|印发|激增|走高|大涨|利好|获批|上线/.test(hitCl)) {
         score += 14;
-        reasons.push(`新增催化：${n.title.slice(0, 40)}`);
-      } else if (/跌停|核查|退潮|利空|减持/.test(txt)) {
+        reasons.push(`新增催化：${snippet}`);
+      } else if (/跌停|核查|退潮|利空|减持|重挫|大跌/.test(hitCl)) {
         score -= 12;
         negHits += 1;
+        reasons.push(`风险提示：${snippet}`);
+      } else {
+        continue;
       }
       newsCount += 1;
       if (newsCount >= 2) break;
