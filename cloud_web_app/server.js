@@ -18,6 +18,7 @@ import {
 } from './cls_service.js';
 import { fetchSectorRadar, fetchClsPlateUpStocks } from './sector_engine.js';
 import { createTelegraphArchiveManager } from './telegraph_archive.js';
+import { createVisionOcrManager } from './vision_ocr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -445,6 +446,8 @@ app.get('/api/health', async (_req, res) => {
     updatedAt: cur.updated_at || '',
     upstreamBaseUrl: UPSTREAM_BASE_URL,
     syncConfigured: Boolean(process.env.BUNDLE_SYNC_KEY),
+    ocrConfigured: visionOcr.isConfigured(),
+    ocrModel: visionOcr.getModel(),
     timestamp: new Date().toISOString(),
   });
 });
@@ -1329,6 +1332,10 @@ const telegraphArchive = createTelegraphArchiveManager({
   adminDb,
   collectionName: 'market_snapshots',
 });
+const visionOcr = createVisionOcrManager({
+  adminDb,
+  collectionName: 'market_snapshots',
+});
 
 async function refreshFupanCls() {
   if (inFlightFupanCls) return inFlightFupanCls;
@@ -1632,10 +1639,13 @@ app.get('/api/telegraph/archive', async (req, res) => {
         }
       : prelim;
 
+    const ocrCacheMap = await visionOcr.getCachedKeys();
     res.setHeader('Cache-Control', 'no-cache');
     return res.json({
       ok: true,
       meta: telegraphArchive.getMeta(),
+      ocr_configured: visionOcr.isConfigured(),
+      ocr_cache_map: ocrCacheMap,
       total: queried.total,
       items: queried.items,
       analysis,
@@ -1643,6 +1653,65 @@ app.get('/api/telegraph/archive', async (req, res) => {
   } catch (err) {
     console.warn('获取七日电报归档失败:', err?.message || err);
     return res.status(500).json({ error: '七日电报归档读取失败' });
+  }
+});
+
+// 财联社看盘配图（涨停分析长图 / 连板天梯图）AI 视觉识图与永久缓存
+let lastOcrCallAt = 0;
+
+app.get('/api/telegraph/ocr', async (req, res) => {
+  const url = String(req.query.url || '').trim();
+  if (!url) return res.status(400).json({ error: '缺少图片 url 参数' });
+  try {
+    const cached = await visionOcr.getCached(url);
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.json({
+      ok: Boolean(cached),
+      configured: visionOcr.isConfigured(),
+      model: visionOcr.getModel(),
+      cached: Boolean(cached),
+      result: cached,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: '读取识图缓存失败' });
+  }
+});
+
+app.post('/api/telegraph/ocr', async (req, res) => {
+  const url = String(req.body?.url || '').trim();
+  const title = String(req.body?.title || '').trim();
+  const force = Boolean(req.body?.force);
+  if (!url) return res.status(400).json({ error: '缺少图片 url 参数' });
+
+  try {
+    const cached = !force ? await visionOcr.getCached(url) : null;
+    if (cached) {
+      return res.json({ ok: true, configured: visionOcr.isConfigured(), cached: true, result: cached });
+    }
+    if (!visionOcr.isConfigured()) {
+      return res.json({
+        ok: false,
+        configured: false,
+        reason: 'NOT_CONFIGURED',
+        message: '云端暂未配置 GEMINI_API_KEY，配置后即可自动识别涨停分析长图与连板天梯图并永久缓存。',
+      });
+    }
+    const now = Date.now();
+    if (now - lastOcrCallAt < 2500) {
+      return res.status(429).json({ error: '识图请求过于频繁，请稍候 3 秒再试' });
+    }
+    lastOcrCallAt = now;
+    const out = await visionOcr.analyzeImage(url, title, { force });
+    return res.json({ ok: true, configured: true, cached: out.cached, result: out.result });
+  } catch (err) {
+    if (err?.code === 'INVALID_URL') {
+      return res.status(400).json({ error: err.message });
+    }
+    if (err?.code === 'NOT_CONFIGURED') {
+      return res.json({ ok: false, configured: false, reason: 'NOT_CONFIGURED', message: err.message });
+    }
+    console.warn('视觉识图失败:', err?.message || err);
+    return res.status(502).json({ error: err?.message || '视觉识图调用失败' });
   }
 });
 

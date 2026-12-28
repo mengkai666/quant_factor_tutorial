@@ -2631,6 +2631,72 @@ async function copyPlainText(text, okMsg = '已复制摘要') {
   }
 }
 
+function renderOcrResultHTML(res) {
+  if (!res) return '';
+  const stocks = Array.isArray(res.stocks) ? res.stocks : [];
+  const themes = Array.isArray(res.themes) ? res.themes : [];
+  const cats = Array.isArray(res.catalysts) ? res.catalysts : [];
+  return `
+    <div class="cls-summary-card synthesized" style="margin-top:6px">
+      <div class="cls-summary-hdr">
+        <div class="cls-summary-title">
+          <span>AI 识图结构化提取</span>
+          <span class="badge badge-up" style="font-size:9.5px">${esc(res.image_type || '配图')}</span>
+        </div>
+        <button type="button" class="btn btn-sm" id="ocr-copy-btn">复制结果</button>
+      </div>
+      ${res.summary ? `<div style="font-size:12px;line-height:1.5">${esc(res.summary)}</div>` : ''}
+      ${res.market_facts ? `<div class="cls-summary-limit">${esc(res.market_facts)}</div>` : ''}
+      ${
+        themes.length
+          ? `<div style="display:flex;gap:5px;flex-wrap:wrap">
+              ${themes.map((t) => `<span class="badge badge-accent" style="font-size:10px">${esc(t.name)}${t.count !== null ? ` · ${t.count}只` : ''}</span>`).join('')}
+            </div>`
+          : ''
+      }
+      ${
+        stocks.length
+          ? `<div class="table-wrap" style="max-height:220px;overflow:auto">
+              <table class="data-table">
+                <thead><tr><th>个股</th><th>板数</th><th>时间</th><th>原因</th></tr></thead>
+                <tbody>
+                  ${stocks
+                    .map(
+                      (s) => `
+                    <tr>
+                      <td><strong style="font-size:12px">${esc(s.name)}</strong>${s.is_leader ? ' <span class="badge badge-up" style="font-size:9px">前排</span>' : ''}</td>
+                      <td class="mono up">${esc(s.board || '--')}</td>
+                      <td class="mono dim">${esc(s.time || '--')}</td>
+                      <td style="font-size:11.5px">${esc(s.reason || '--')}</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>`
+          : ''
+      }
+      ${
+        cats.length
+          ? `<ul class="tg-fc-reasons">${cats.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`
+          : ''
+      }
+      <div class="dim mono" style="font-size:10px">模型：${esc(res.model || 'gemini-2.5-flash')} · 结果已永久缓存</div>
+    </div>`;
+}
+
+function buildOcrCopyText(res) {
+  const lines = [`【AI 识图 · ${res.image_type || '配图'}】${res.title || ''}`];
+  if (res.summary) lines.push(res.summary);
+  if (res.market_facts) lines.push(`关键数字：${res.market_facts}`);
+  if (res.themes?.length) lines.push(`板块分布：${res.themes.map((t) => `${t.name}${t.count !== null ? `(${t.count})` : ''}`).join('、')}`);
+  if (res.stocks?.length) {
+    lines.push('个股明细：');
+    res.stocks.slice(0, 35).forEach((s) => lines.push(`- ${s.name} | ${s.board || '--'} | ${s.time || '--'} | ${s.reason || '--'}`));
+  }
+  return lines.join('\n');
+}
+
 function openImageLightboxModal(url, title = '财联社看盘原图') {
   const cleanUrl = String(url || '').trim();
   if (!cleanUrl) return;
@@ -2645,14 +2711,80 @@ function openImageLightboxModal(url, title = '财联社看盘原图') {
     subEl.textContent = '高清原图（长图可上下滚动）';
   }
   body.innerHTML = `
-    <div class="tg-lightbox-wrap">
+    <div class="tg-lightbox-wrap" style="max-height:54vh">
       <img src="${esc(cleanUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" />
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="dim" style="font-size:11px">提示：当前已提取高清原图供浏览，云端暂未接入付费 OCR 视觉识别。</span>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary btn-sm" id="ocr-run-btn">AI 识图提取</button>
+        <span class="dim" id="ocr-status-txt" style="font-size:11px">正在检查识图缓存...</span>
+      </div>
       <a href="${esc(cleanUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">新标签打开原图 ↗</a>
-    </div>`;
+    </div>
+    <div id="ocr-result-box"></div>`;
   modal.classList.remove('hidden');
+
+  const statusEl = document.getElementById('ocr-status-txt');
+  const runBtn = document.getElementById('ocr-run-btn');
+  const resultBox = document.getElementById('ocr-result-box');
+
+  const paintOcr = (ocrRes, cachedFlag) => {
+    if (!resultBox) return;
+    resultBox.innerHTML = renderOcrResultHTML(ocrRes);
+    if (statusEl) statusEl.textContent = cachedFlag ? '已命中云端识图缓存' : '识别完成并已永久缓存';
+    if (runBtn) runBtn.textContent = '重新识别';
+    if (state.tgArchive) {
+      state.tgArchive.ocr_cache_map = {
+        ...(state.tgArchive.ocr_cache_map || {}),
+        [cleanUrl]: { analyzed_at: ocrRes.analyzed_at, image_type: ocrRes.image_type, stock_count: (ocrRes.stocks || []).length },
+      };
+    }
+    document.getElementById('ocr-copy-btn')?.addEventListener('click', () => {
+      copyPlainText(buildOcrCopyText(ocrRes), '已复制识图结果');
+    });
+  };
+
+  fetch(`/api/telegraph/ocr?url=${encodeURIComponent(cleanUrl)}`, { cache: 'no-cache' })
+    .then((r) => r.json())
+    .then((d) => {
+      if (d?.cached && d.result) {
+        paintOcr(d.result, true);
+      } else if (d && !d.configured) {
+        if (statusEl) statusEl.textContent = '待配置 GEMINI_API_KEY 后启用自动识图';
+      } else if (statusEl) {
+        statusEl.textContent = `就绪（${d?.model || 'gemini-2.5-flash'} · 每图仅调 1 次）`;
+      }
+    })
+    .catch(() => {
+      if (statusEl) statusEl.textContent = '点击「AI 识图提取」开始识别';
+    });
+
+  runBtn?.addEventListener('click', async () => {
+    runBtn.disabled = true;
+    if (statusEl) statusEl.textContent = 'AI 正在识别图片文字与涨停梯队...';
+    try {
+      const r = await fetch('/api/telegraph/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: cleanUrl, title, force: Boolean(resultBox?.innerHTML) }),
+      });
+      const d = await r.json();
+      if (d?.ok && d.result) {
+        paintOcr(d.result, Boolean(d.cached));
+      } else if (d?.reason === 'NOT_CONFIGURED') {
+        if (statusEl) statusEl.textContent = '云端尚未配置 GEMINI_API_KEY';
+        if (resultBox) {
+          resultBox.innerHTML = `<div class="fp-empty-card" style="margin-top:6px"><strong>待配置视觉模型密钥</strong><p class="dim" style="margin-top:4px">${esc(d.message || '请在 Cloud Run 环境变量中添加 GEMINI_API_KEY 后刷新重试。')}</p></div>`;
+        }
+      } else {
+        throw new Error(d?.error || '识图失败');
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `识别失败：${err?.message || '请稍后重试'}`;
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
 }
 
 async function openDailyBriefingModal(mode = 'auto') {
@@ -3408,23 +3540,31 @@ function renderNewsReviewHTML() {
     <!-- 6. 看盘原图图集（涨停长图 / 连板天梯 / 人气点评） -->
     ${
       gallery.length
-        ? `<div class="panel">
+        ? (() => {
+            const ocrMap = state.tgArchive?.ocr_cache_map || {};
+            const ocrReady = Boolean(state.tgArchive?.ocr_configured);
+            return `<div class="panel">
             <div class="panel-header" style="flex-wrap:wrap">
               <div class="panel-title">近 7 日看盘高清配图库（${gallery.length} 张）</div>
-              <span class="panel-sub">${esc(an.image_ocr_note || '')}</span>
+              <span class="panel-sub">${ocrReady ? '点击原图即可 AI 识图提取（永久缓存，每图仅调 1 次）' : '点击查看高清原图 · 配置 GEMINI_API_KEY 后启用 AI 识图提取'}</span>
             </div>
             <div class="tg-gallery-grid">
               ${gallery
                 .map(
-                  (g) => `
-                <button type="button" class="tg-gallery-card" data-zoom-img="${esc(g.url)}" data-zoom-title="${esc(`${g.date} ${g.time_label} ${g.title}`)}">
+                  (g) => {
+                    const hit = ocrMap[g.url];
+                    return `
+                <button type="button" class="tg-gallery-card" style="position:relative" data-zoom-img="${esc(g.url)}" data-zoom-title="${esc(`${g.date} ${g.time_label} ${g.title}`)}">
                   <img src="${esc(g.url)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" />
+                  ${hit ? `<span class="badge badge-up" style="position:absolute;top:5px;right:5px;font-size:9px;padding:1px 5px">已识图${hit.stock_count ? `·${hit.stock_count}股` : ''}</span>` : ''}
                   <div class="tg-gallery-cap"><span class="mono dim">${esc(g.date.slice(5))}</span> ${esc(g.title)}</div>
-                </button>`
+                </button>`;
+                  }
                 )
                 .join('')}
             </div>
-          </div>`
+          </div>`;
+          })()
         : ''
     }
 
