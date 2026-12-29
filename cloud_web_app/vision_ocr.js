@@ -253,4 +253,87 @@ function createVisionOcrManager({ adminDb, collectionName = 'market_snapshots' }
   };
 }
 
-export { createVisionOcrManager, isAllowedImageUrl, isOcrConfigured };
+function buildFreeStructuredDigest({ imageUrl, title = '', fupanla = null, cls = null }) {
+  const ladder = Array.isArray(fupanla?.ladder_stocks) ? fupanla.ladder_stocks : [];
+  const em = cls?.emotion || null;
+  const perf = cls?.limit_perf || null;
+  const ml = cls?.mainline || {};
+  const isBoardChart = /连板|涨停|人气板块|舆情|盘面|午评|收评/.test(String(title || ''));
+  const fpDate = String(fupanla?.date || '').trim();
+  const urlDateMatch = String(imageUrl || '').match(/\/images\/(\d{4})(\d{2})(\d{2})\//);
+  const imgDate = urlDateMatch ? `${urlDateMatch[1]}-${urlDateMatch[2]}-${urlDateMatch[3]}` : '';
+  const dateHint = fpDate && imgDate && fpDate !== imgDate ? `（注：当前直连源为 ${fpDate}，图片日期为 ${imgDate}）` : '';
+
+  // 按板块统计涨停家数
+  const plateCounts = new Map();
+  for (const s of ladder) {
+    const pn = String(s.theme_name || s.plate_name || '').trim();
+    if (!pn) continue;
+    plateCounts.set(pn, (plateCounts.get(pn) || 0) + 1);
+  }
+  const themes = [...plateCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([name, count]) => ({ name, count, note: '' }));
+
+  // 补齐财联社主线/风口逻辑
+  const catalysts = [];
+  for (const c of ml.chances || []) {
+    if (c?.title) catalysts.push(`主线「${c.title}」：${String(c.desc || '').slice(0, 90)}`);
+  }
+  for (const w of (ml.winds || []).slice(0, 4)) {
+    if (w?.title) catalysts.push(`风口「${w.title}」：${String(w.interpret || '').slice(0, 90)}`);
+  }
+
+  // 按连板高度倒序、涨停时间升序排列
+  const sortedStocks = [...ladder]
+    .sort((a, b) => (Number(b.height) || 1) - (Number(a.height) || 1) || String(a.time_label || '99:99').localeCompare(String(b.time_label || '99:99')))
+    .slice(0, 35)
+    .map((s) => {
+      const h = Number(s.height) || 1;
+      const reason = String(s.reason || s.theme_name || s.plate_name || '').trim().slice(0, 80);
+      return {
+        name: String(s.name || s.Name || '').trim(),
+        board: h >= 2 ? `${h}连板${s.is_one_word ? '·一字' : ''}` : `首板${s.is_one_word ? '·一字' : ''}`,
+        time: String(s.time_label || '--'),
+        reason,
+        is_leader: h >= 2,
+      };
+    })
+    .filter((x) => x.name);
+
+  const factsParts = [];
+  if (em?.limit_up_count || ladder.length) factsParts.push(`涨停 ${em?.limit_up_count || ladder.length} 家`);
+  if (em?.limit_down_count) factsParts.push(`跌停 ${em.limit_down_count} 家`);
+  if (em?.up_ratio_str) factsParts.push(`封板率 ${em.up_ratio_str}`);
+  if (perf?.continuous_limit_rate) factsParts.push(`连板晋级率 ${perf.continuous_limit_rate}`);
+  if (em?.turnover_str) factsParts.push(`两市成交 ${em.turnover_str}`);
+
+  const imageType = /连板/.test(title)
+    ? '连板天梯对照'
+    : /人气板块/.test(title)
+      ? '人气板块对照'
+      : /涨停分析/.test(title)
+        ? '涨停梯队对照'
+        : '免Key数据对照';
+
+  const summary = isBoardChart
+    ? `已通过免费直连数据源（开盘啦涨停天梯 + 财联社主线/原因）生成同日结构化对照表${dateHint}；无需配置 API Key，永久 $0，精准无 OCR 错字。`
+    : `该配图可能为纯图文/汇总海报，以下提供最新涨停梯队与主线对照${dateHint}；如需直读图中独有文字，可另行配置免费档 GEMINI_API_KEY。`;
+
+  return {
+    url: imageUrl,
+    title: String(title || '').trim().slice(0, 80),
+    image_type: imageType,
+    mode: 'data-mirror',
+    summary,
+    market_facts: factsParts.join(' · '),
+    themes,
+    stocks: sortedStocks,
+    catalysts: catalysts.slice(0, 6),
+    model: '免Key数据直连（免费版）',
+    analyzed_at: new Date().toISOString(),
+  };
+}
+
+export { createVisionOcrManager, isAllowedImageUrl, isOcrConfigured, buildFreeStructuredDigest };

@@ -2633,6 +2633,7 @@ async function copyPlainText(text, okMsg = '已复制摘要') {
 
 function renderOcrResultHTML(res) {
   if (!res) return '';
+  const isMirror = res.mode === 'data-mirror';
   const stocks = Array.isArray(res.stocks) ? res.stocks : [];
   const themes = Array.isArray(res.themes) ? res.themes : [];
   const cats = Array.isArray(res.catalysts) ? res.catalysts : [];
@@ -2640,7 +2641,7 @@ function renderOcrResultHTML(res) {
     <div class="cls-summary-card synthesized" style="margin-top:6px">
       <div class="cls-summary-hdr">
         <div class="cls-summary-title">
-          <span>AI 识图结构化提取</span>
+          <span>${isMirror ? '数据直连对照（免Key · 免费版）' : 'AI 识图结构化提取'}</span>
           <span class="badge badge-up" style="font-size:9.5px">${esc(res.image_type || '配图')}</span>
         </div>
         <button type="button" class="btn btn-sm" id="ocr-copy-btn">复制结果</button>
@@ -2681,12 +2682,13 @@ function renderOcrResultHTML(res) {
           ? `<ul class="tg-fc-reasons">${cats.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`
           : ''
       }
-      <div class="dim mono" style="font-size:10px">模型：${esc(res.model || 'gemini-2.5-flash')} · 结果已永久缓存</div>
+      <div class="dim mono" style="font-size:10px">模型：${esc(res.model || 'gemini-2.5-flash')}${isMirror ? ' · 实时直连开盘啦与财联社，永久 $0' : ' · 结果已永久缓存'}</div>
     </div>`;
 }
 
 function buildOcrCopyText(res) {
-  const lines = [`【AI 识图 · ${res.image_type || '配图'}】${res.title || ''}`];
+  const prefix = res.mode === 'data-mirror' ? '免Key数据对照' : 'AI 识图';
+  const lines = [`【${prefix} · ${res.image_type || '配图'}】${res.title || ''}`];
   if (res.summary) lines.push(res.summary);
   if (res.market_facts) lines.push(`关键数字：${res.market_facts}`);
   if (res.themes?.length) lines.push(`板块分布：${res.themes.map((t) => `${t.name}${t.count !== null ? `(${t.count})` : ''}`).join('、')}`);
@@ -2716,8 +2718,8 @@ function openImageLightboxModal(url, title = '财联社看盘原图') {
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary btn-sm" id="ocr-run-btn">AI 识图提取</button>
-        <span class="dim" id="ocr-status-txt" style="font-size:11px">正在检查识图缓存...</span>
+        <button type="button" class="btn btn-primary btn-sm" id="ocr-run-btn">提取结构化数据（免费）</button>
+        <span class="dim" id="ocr-status-txt" style="font-size:11px">正在检查识图状态...</span>
       </div>
       <a href="${esc(cleanUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">新标签打开原图 ↗</a>
     </div>
@@ -2727,41 +2729,56 @@ function openImageLightboxModal(url, title = '财联社看盘原图') {
   const statusEl = document.getElementById('ocr-status-txt');
   const runBtn = document.getElementById('ocr-run-btn');
   const resultBox = document.getElementById('ocr-result-box');
+  let aiConfigured = false;
 
   const paintOcr = (ocrRes, cachedFlag) => {
     if (!resultBox) return;
+    const isMirror = ocrRes.mode === 'data-mirror';
     resultBox.innerHTML = renderOcrResultHTML(ocrRes);
-    if (statusEl) statusEl.textContent = cachedFlag ? '已命中云端识图缓存' : '识别完成并已永久缓存';
-    if (runBtn) runBtn.textContent = '重新识别';
-    if (state.tgArchive) {
+    if (statusEl) {
+      statusEl.textContent = isMirror
+        ? '已通过免Key数据源直连生成（永久 $0）'
+        : cachedFlag
+          ? '已命中云端识图缓存'
+          : '识别完成并已永久缓存';
+    }
+    if (runBtn) runBtn.textContent = isMirror ? '刷新对照表' : '重新识别';
+    if (!isMirror && state.tgArchive) {
       state.tgArchive.ocr_cache_map = {
         ...(state.tgArchive.ocr_cache_map || {}),
         [cleanUrl]: { analyzed_at: ocrRes.analyzed_at, image_type: ocrRes.image_type, stock_count: (ocrRes.stocks || []).length },
       };
     }
     document.getElementById('ocr-copy-btn')?.addEventListener('click', () => {
-      copyPlainText(buildOcrCopyText(ocrRes), '已复制识图结果');
+      copyPlainText(buildOcrCopyText(ocrRes), isMirror ? '已复制对照表' : '已复制识图结果');
     });
   };
 
   fetch(`/api/telegraph/ocr?url=${encodeURIComponent(cleanUrl)}`, { cache: 'no-cache' })
     .then((r) => r.json())
     .then((d) => {
+      aiConfigured = Boolean(d?.configured);
       if (d?.cached && d.result) {
         paintOcr(d.result, true);
       } else if (d && !d.configured) {
-        if (statusEl) statusEl.textContent = '待配置 GEMINI_API_KEY 后启用自动识图';
-      } else if (statusEl) {
-        statusEl.textContent = `就绪（${d?.model || 'gemini-2.5-flash'} · 每图仅调 1 次）`;
+        if (runBtn) runBtn.textContent = '提取结构化数据（免费）';
+        if (statusEl) statusEl.textContent = '免Key免费直连就绪（配置 GEMINI_API_KEY 可升级 AI 直读原图）';
+      } else {
+        if (runBtn) runBtn.textContent = 'AI 识图提取';
+        if (statusEl) statusEl.textContent = `就绪（${d?.model || 'gemini-2.5-flash'} · 每图仅调 1 次）`;
       }
     })
     .catch(() => {
-      if (statusEl) statusEl.textContent = '点击「AI 识图提取」开始识别';
+      if (statusEl) statusEl.textContent = '点击按钮提取结构化涨停/主线对照表';
     });
 
   runBtn?.addEventListener('click', async () => {
     runBtn.disabled = true;
-    if (statusEl) statusEl.textContent = 'AI 正在识别图片文字与涨停梯队...';
+    if (statusEl) {
+      statusEl.textContent = aiConfigured
+        ? 'AI 正在识别图片文字与涨停梯队...'
+        : '正在直连开盘啦与财联社提取结构化数据...';
+    }
     try {
       const r = await fetch('/api/telegraph/ocr', {
         method: 'POST',
@@ -2777,10 +2794,10 @@ function openImageLightboxModal(url, title = '财联社看盘原图') {
           resultBox.innerHTML = `<div class="fp-empty-card" style="margin-top:6px"><strong>待配置视觉模型密钥</strong><p class="dim" style="margin-top:4px">${esc(d.message || '请在 Cloud Run 环境变量中添加 GEMINI_API_KEY 后刷新重试。')}</p></div>`;
         }
       } else {
-        throw new Error(d?.error || '识图失败');
+        throw new Error(d?.error || '提取失败');
       }
     } catch (err) {
-      if (statusEl) statusEl.textContent = `识别失败：${err?.message || '请稍后重试'}`;
+      if (statusEl) statusEl.textContent = `提取失败：${err?.message || '请稍后重试'}`;
     } finally {
       runBtn.disabled = false;
     }
@@ -3546,7 +3563,7 @@ function renderNewsReviewHTML() {
             return `<div class="panel">
             <div class="panel-header" style="flex-wrap:wrap">
               <div class="panel-title">近 7 日看盘高清配图库（${gallery.length} 张）</div>
-              <span class="panel-sub">${ocrReady ? '点击原图即可 AI 识图提取（永久缓存，每图仅调 1 次）' : '点击查看高清原图 · 配置 GEMINI_API_KEY 后启用 AI 识图提取'}</span>
+              <span class="panel-sub">${ocrReady ? '点击原图即可 AI 识图提取（永久缓存，每图仅调 1 次）' : '点击查看高清原图，支持免Key免费提取同日涨停/主线对照表（配 GEMINI_API_KEY 可升级 AI 读图）'}</span>
             </div>
             <div class="tg-gallery-grid">
               ${gallery

@@ -985,7 +985,13 @@ function buildForecastBacktest(forecastsObj, dailyReviews, liveSectorList = []) 
   for (const bDate of baseDates) {
     const snap = safeForecasts[bDate];
     if (!snap || (!snap.watch_long?.length && !snap.watch_avoid?.length)) continue;
-    const verifyReview = reviewAsc.find((r) => r.date > bDate) || null;
+    const verifyReview =
+      reviewAsc.find((r) => {
+        if (r.date <= bDate) return false;
+        const hasThemes = (r.themes_hot?.length || 0) + (r.themes_weak?.length || 0) > 0;
+        const hasCloseData = r.turnover_wan_yi !== null || r.zt_count !== null;
+        return hasThemes || hasCloseData;
+      }) || null;
     if (!verifyReview) {
       if (!pendingDate || bDate > pendingDate) pendingDate = bDate;
       records.push({

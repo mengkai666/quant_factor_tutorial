@@ -18,7 +18,7 @@ import {
 } from './cls_service.js';
 import { fetchSectorRadar, fetchClsPlateUpStocks } from './sector_engine.js';
 import { createTelegraphArchiveManager } from './telegraph_archive.js';
-import { createVisionOcrManager } from './vision_ocr.js';
+import { createVisionOcrManager, buildFreeStructuredDigest, isAllowedImageUrl } from './vision_ocr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1656,7 +1656,7 @@ app.get('/api/telegraph/archive', async (req, res) => {
   }
 });
 
-// 财联社看盘配图（涨停分析长图 / 连板天梯图）AI 视觉识图与永久缓存
+// 财联社看盘配图（涨停分析长图 / 连板天梯图）AI 视觉识图与免Key免费直连双模接口
 let lastOcrCallAt = 0;
 
 app.get('/api/telegraph/ocr', async (req, res) => {
@@ -1668,6 +1668,7 @@ app.get('/api/telegraph/ocr', async (req, res) => {
     return res.json({
       ok: Boolean(cached),
       configured: visionOcr.isConfigured(),
+      free_ready: true,
       model: visionOcr.getModel(),
       cached: Boolean(cached),
       result: cached,
@@ -1682,18 +1683,47 @@ app.post('/api/telegraph/ocr', async (req, res) => {
   const title = String(req.body?.title || '').trim();
   const force = Boolean(req.body?.force);
   if (!url) return res.status(400).json({ error: '缺少图片 url 参数' });
+  if (!isAllowedImageUrl(url)) {
+    return res.status(400).json({ error: '仅支持财联社官方配图域名' });
+  }
 
   try {
     const cached = !force ? await visionOcr.getCached(url) : null;
     if (cached) {
-      return res.json({ ok: true, configured: visionOcr.isConfigured(), cached: true, result: cached });
+      return res.json({
+        ok: true,
+        configured: visionOcr.isConfigured(),
+        free_ready: true,
+        mode: cached.mode || 'ai-vision',
+        cached: true,
+        result: cached,
+      });
     }
     if (!visionOcr.isConfigured()) {
+      // 未配置 GEMINI_API_KEY 时自动走免费零Key直连数据源（开盘啦涨停天梯 + 财联社主线/情绪）
+      if (!fupanlaCache.data || !fupanClsCache.cls) {
+        await hydrateFupanFromFirestoreOnce();
+      }
+      if (!fupanlaCache.data || !fupanClsCache.cls) {
+        await Promise.all([
+          !fupanlaCache.data ? refreshFupanCore(null).catch(() => null) : Promise.resolve(null),
+          !fupanClsCache.cls ? refreshFupanCls().catch(() => null) : Promise.resolve(null),
+        ]);
+      }
+      const result = buildFreeStructuredDigest({
+        imageUrl: url,
+        title,
+        fupanla: fupanlaCache.data,
+        cls: fupanClsCache.cls,
+      });
+      res.setHeader('Cache-Control', 'no-cache');
       return res.json({
-        ok: false,
+        ok: true,
         configured: false,
-        reason: 'NOT_CONFIGURED',
-        message: '云端暂未配置 GEMINI_API_KEY，配置后即可自动识别涨停分析长图与连板天梯图并永久缓存。',
+        free_ready: true,
+        mode: 'data-mirror',
+        cached: false,
+        result,
       });
     }
     const now = Date.now();
@@ -1702,13 +1732,20 @@ app.post('/api/telegraph/ocr', async (req, res) => {
     }
     lastOcrCallAt = now;
     const out = await visionOcr.analyzeImage(url, title, { force });
-    return res.json({ ok: true, configured: true, cached: out.cached, result: out.result });
+    return res.json({
+      ok: true,
+      configured: true,
+      free_ready: true,
+      mode: 'ai-vision',
+      cached: out.cached,
+      result: out.result,
+    });
   } catch (err) {
     if (err?.code === 'INVALID_URL') {
       return res.status(400).json({ error: err.message });
     }
     if (err?.code === 'NOT_CONFIGURED') {
-      return res.json({ ok: false, configured: false, reason: 'NOT_CONFIGURED', message: err.message });
+      return res.json({ ok: false, configured: false, free_ready: true, reason: 'NOT_CONFIGURED', message: err.message });
     }
     console.warn('视觉识图失败:', err?.message || err);
     return res.status(502).json({ error: err?.message || '视觉识图调用失败' });
