@@ -1811,9 +1811,9 @@ function renderFupanMarketHTML(fp) {
               <button type="button" class="chip ${fpCMode === 'tline1' ? 'active' : ''}" data-fp-cmode="tline1">当日分时</button>
               <button type="button" class="chip ${fpCMode === 'tline5' ? 'active' : ''}" data-fp-cmode="tline5">5日分时</button>
             </div>
-            <span class="dim mono" id="fp-chart-hint" style="font-size:10.5px">${fpCMode === 'kline' ? '前复权 · MA5/10/20 · 红「榜」可点' : fpCMode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时'}</span>
+            <span class="dim mono" id="fp-chart-hint" style="font-size:10.5px">${fpCMode === 'kline' ? '前复权 · MA5/10/20 · 量能VOL5/10 · 红「榜」可点' : fpCMode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时'}</span>
           </div>
-          <div id="chart-fp-stock-kline" style="width:100%;height:230px"></div>
+          <div id="chart-fp-stock-kline" style="width:100%;height:280px"></div>
         </div>
         <div class="drawer-actions">
           <button type="button" class="btn btn-primary btn-sm" id="fp-add-wl">+ 加入观察池</button>
@@ -4516,7 +4516,7 @@ function renderFupanla() {
       const hint = document.getElementById('fp-chart-hint');
       if (hint) {
         hint.textContent =
-          mode === 'kline' ? '前复权 · MA5/10/20 · 红「榜」可点' : mode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时';
+          mode === 'kline' ? '前复权 · MA5/10/20 · 量能VOL5/10 · 红「榜」可点' : mode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时';
       }
       if (state.selectedFupanStock) {
         loadAndRenderFpStockChart(state.selectedFupanStock);
@@ -4624,6 +4624,22 @@ function calcMA(klines, n) {
   });
 }
 
+function fmtVolHand(v) {
+  const n = Number(v) || 0;
+  if (n >= 1e8) return `${(n / 1e8).toFixed(2)}亿手`;
+  if (n >= 1e4) return `${(n / 1e4).toFixed(1)}万手`;
+  return `${Math.round(n)}手`;
+}
+
+function calcVolMA(klines, n) {
+  return klines.map((_, idx) => {
+    if (idx < n - 1) return null;
+    let sum = 0;
+    for (let i = idx - n + 1; i <= idx; i += 1) sum += Number(klines[i].vol) || 0;
+    return Number((sum / n).toFixed(0));
+  });
+}
+
 function renderStockKlineIntoDom(dom, chartKey, data) {
   if (!window.echarts || !dom) return;
   const klines = Array.isArray(data?.klines) ? data.klines : [];
@@ -4645,8 +4661,20 @@ function renderStockKlineIntoDom(dom, chartKey, data) {
   const accentColor = getCssVar('--accent');
 
   const dates = klines.map((k) => k.date);
+  const shortDates = dates.map((d) => d.slice(5));
   const dateIdx = new Map(dates.map((d, i) => [d, i]));
   const ohlc = klines.map((k) => [k.open, k.close, k.low, k.high]);
+  const vols = klines.map((k) => {
+    const isUp = Number(k.close) >= Number(k.open);
+    return {
+      value: Number(k.vol) || 0,
+      itemStyle: {
+        color: isUp ? 'rgba(244, 63, 94, 0.72)' : 'rgba(16, 185, 129, 0.72)',
+      },
+    };
+  });
+  const volMa5 = calcVolMA(klines, 5);
+  const volMa10 = calcVolMA(klines, 10);
 
   // 给所有历史龙虎榜日期打上红底「榜」字 pin（当前选中日期放大高亮）
   const activeDate = data.date || '';
@@ -4677,27 +4705,86 @@ function renderStockKlineIntoDom(dom, chartKey, data) {
       };
     });
 
+  const activeMarkArea =
+    activeDate && dateIdx.has(activeDate)
+      ? {
+          silent: true,
+          itemStyle: { color: 'rgba(244, 63, 94, 0.12)' },
+          data: [[{ xAxis: dateIdx.get(activeDate) }, { xAxis: dateIdx.get(activeDate) }]],
+        }
+      : undefined;
+
   chart.setOption({
     animation: false,
-    grid: { left: 44, right: 12, top: 30, bottom: 26 },
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    grid: [
+      { left: 48, right: 12, top: 26, height: '55%' },
+      { left: 48, right: 12, top: '70%', bottom: 22 },
+    ],
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
       backgroundColor: getCssVar('--surface-3'),
       borderColor: lineColor,
       textStyle: { color: getCssVar('--text'), fontSize: 11 },
+      formatter: (params) => {
+        const idx = params?.[0]?.dataIndex;
+        if (idx === undefined || !klines[idx]) return '';
+        const k = klines[idx];
+        const prevClose = idx > 0 ? Number(klines[idx - 1].close) : Number(k.open);
+        const chgPct = prevClose > 0 ? (((Number(k.close) - prevClose) / prevClose) * 100).toFixed(2) : '0.00';
+        const chgCls = Number(chgPct) >= 0 ? upColor : downColor;
+        const ma5v = volMa5[idx];
+        return `
+          <div style="font-family:monospace;line-height:1.5">
+            <div style="font-weight:700;margin-bottom:2px">${esc(k.date)}</div>
+            <div>开 ${Number(k.open).toFixed(2)} · 收 <b style="color:${chgCls}">${Number(k.close).toFixed(2)} (${Number(chgPct) >= 0 ? '+' : ''}${chgPct}%)</b></div>
+            <div>高 ${Number(k.high).toFixed(2)} · 低 ${Number(k.low).toFixed(2)}</div>
+            <div>量能 <b>${fmtVolHand(k.vol)}</b>${ma5v !== null ? ` <span style="opacity:.75">(5日均 ${fmtVolHand(ma5v)})</span>` : ''}</div>
+          </div>`;
+      },
     },
-    xAxis: {
-      type: 'category',
-      data: dates.map((d) => d.slice(5)),
-      axisLabel: { color: textColor, fontSize: 9 },
-      axisLine: { lineStyle: { color: lineColor } },
-    },
-    yAxis: {
-      scale: true,
-      axisLabel: { color: textColor, fontSize: 9 },
-      splitLine: { lineStyle: { color: lineColor, type: 'dashed', opacity: 0.4 } },
-    },
+    xAxis: [
+      {
+        type: 'category',
+        data: shortDates,
+        axisLine: { lineStyle: { color: lineColor } },
+        axisLabel: { show: false },
+        axisTick: { show: false },
+      },
+      {
+        type: 'category',
+        gridIndex: 1,
+        data: shortDates,
+        axisLine: { lineStyle: { color: lineColor } },
+        axisLabel: { color: textColor, fontSize: 9 },
+        axisTick: { show: false },
+      },
+    ],
+    yAxis: [
+      {
+        scale: true,
+        axisLabel: { color: textColor, fontSize: 9 },
+        splitLine: { lineStyle: { color: lineColor, type: 'dashed', opacity: 0.4 } },
+      },
+      {
+        gridIndex: 1,
+        splitNumber: 2,
+        axisLabel: {
+          color: textColor,
+          fontSize: 9,
+          formatter: (v) => {
+            const n = Number(v) || 0;
+            if (n === 0) return '0';
+            if (n >= 1e8) return `${(n / 1e8).toFixed(1)}亿`;
+            if (n >= 1e4) return `${(n / 1e4).toFixed(0)}万`;
+            return String(Math.round(n));
+          },
+        },
+        axisLine: { show: false },
+        splitLine: { lineStyle: { color: lineColor, type: 'dashed', opacity: 0.25 } },
+      },
+    ],
     series: [
       {
         name: '日K',
@@ -4705,17 +4792,22 @@ function renderStockKlineIntoDom(dom, chartKey, data) {
         data: ohlc,
         itemStyle: { color: upColor, color0: downColor, borderColor: upColor, borderColor0: downColor },
         markPoint: { data: markPoints },
-        markArea: activeDate && dateIdx.has(activeDate)
-          ? {
-              silent: true,
-              itemStyle: { color: 'rgba(244, 63, 94, 0.12)' },
-              data: [[{ xAxis: dateIdx.get(activeDate) }, { xAxis: dateIdx.get(activeDate) }]],
-            }
-          : undefined,
+        markArea: activeMarkArea,
       },
       { name: 'MA5', type: 'line', data: calcMA(klines, 5), smooth: true, showSymbol: false, lineStyle: { width: 1, color: warnColor } },
       { name: 'MA10', type: 'line', data: calcMA(klines, 10), smooth: true, showSymbol: false, lineStyle: { width: 1, color: accentColor } },
       { name: 'MA20', type: 'line', data: calcMA(klines, 20), smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#a78bfa' } },
+      {
+        name: '成交量',
+        type: 'bar',
+        xAxisIndex: 1,
+        yAxisIndex: 1,
+        data: vols,
+        barMaxWidth: 8,
+        markArea: activeMarkArea,
+      },
+      { name: 'VOL5', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: volMa5, smooth: true, showSymbol: false, lineStyle: { width: 1, color: warnColor, opacity: 0.85 } },
+      { name: 'VOL10', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: volMa10, smooth: true, showSymbol: false, lineStyle: { width: 1, color: accentColor, opacity: 0.8 } },
     ],
   });
 
@@ -4954,9 +5046,9 @@ function renderLhbModalBody() {
         <button type="button" class="chip ${cMode === 'tline1' ? 'active' : ''}" data-lhb-cmode="tline1">当日分时</button>
         <button type="button" class="chip ${cMode === 'tline5' ? 'active' : ''}" data-lhb-cmode="tline5">5日分时</button>
       </div>
-      <span class="dim mono" style="font-size:10.5px">${cMode === 'kline' ? '前复权 · 红「榜」可点' : cMode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时'}</span>
+      <span class="dim mono" style="font-size:10.5px">${cMode === 'kline' ? '前复权 · 量能VOL5/10 · 红「榜」可点' : cMode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时'}</span>
     </div>
-    <div id="chart-lhb-kline" style="width:100%;height:205px"></div>
+    <div id="chart-lhb-kline" style="width:100%;height:255px"></div>
 
     <div class="lhb-date-nav">
       <div style="display:flex;align-items:center;gap:8px;font-size:13px">
