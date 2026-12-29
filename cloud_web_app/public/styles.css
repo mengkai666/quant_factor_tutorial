@@ -1138,6 +1138,19 @@ table.data-table tr.clickable:hover td {
   opacity: 0.25;
 }
 
+.fp-amt {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.fp-amt.big {
+  color: var(--warn);
+  font-weight: 700;
+}
+
 .fp-time {
   position: absolute;
   top: 3px;

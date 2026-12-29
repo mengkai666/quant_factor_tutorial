@@ -1728,6 +1728,15 @@ function renderFupanMarketHTML(fp) {
     });
   });
 
+  const reasonAmountMap = new Map();
+  (fp.plate_reasons || []).forEach((g) => {
+    (g.stocks || []).forEach((rs) => {
+      if (rs.code && rs.amount_yi && rs.amount_yi !== '--') {
+        reasonAmountMap.set(rs.code, rs.amount_yi);
+      }
+    });
+  });
+
   const matrixHtml = heights.length
     ? `
       <div class="fp-matrix">
@@ -1745,8 +1754,11 @@ function renderFupanMarketHTML(fp) {
                       const matchTheme =
                         !activeFilter || s.theme_name === activeFilter || s.plate_name === activeFilter;
                       const colorCls = `tc-${Math.min(5, Math.max(0, Number(s.theme_idx ?? 5)))}`;
+                      const amtText = s.amount_yi || reasonAmountMap.get(s.code) || '';
+                      const isBigAmt = amtText.endsWith('亿') && parseFloat(amtText) >= 10;
                       return `
                         <button type="button" class="fp-cell ${isSel ? 'selected' : ''} ${matchTheme ? '' : 'dimmed'}" data-fp-stock="${esc(s.code)}">
+                          ${amtText ? `<span class="fp-amt mono ${isBigAmt ? 'big' : ''}">${esc(amtText)}</span>` : ''}
                           <span class="fp-time mono ${s.is_one_word ? 'oneword' : ''}">${esc(s.time_label || '--:--')}</span>
                           <span class="fp-sname">${esc(s.name)}</span>
                           <span class="fp-splate ${colorCls}">${esc(s.plate_name || s.theme_name || '')}</span>
@@ -1770,6 +1782,7 @@ function renderFupanMarketHTML(fp) {
     : null;
 
   const fpCMode = state.fpStockChartMode || 'kline';
+  const selectedAmt = selected ? selectedDetail?.amount_yi || selected.amount_yi || reasonAmountMap.get(selected.code) || '--' : '--';
   const drawerHtml = selected
     ? `
       <div id="fp-stock-drawer" class="panel" style="border-left:3px solid var(--up)">
@@ -1783,6 +1796,7 @@ function renderFupanMarketHTML(fp) {
           <button type="button" class="icon-btn" id="fp-close-drawer" aria-label="关闭详情">✕</button>
         </div>
         <div class="sub-facts">
+          <span class="sub-fact-pill mono">成交额：${esc(selectedAmt)}</span>
           <span class="sub-fact-pill mono">封板：${esc(selected.time_label || '--:--')}</span>
           <span class="sub-fact-pill mono">实际流通：${esc(selectedDetail?.float_yi || selected.float_yi || '--')}</span>
           <span class="sub-fact-pill mono">封单：${esc(selectedDetail?.order_yi || selected.order_yi || '--')}</span>
