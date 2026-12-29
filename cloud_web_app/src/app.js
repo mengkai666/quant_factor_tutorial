@@ -71,6 +71,8 @@ const state = {
   fupanThemeFilter: null,
   fupanReasonQuery: '',
   selectedFupanStock: null,
+  fpStockChartMode: 'kline', // 'kline' | 'tline1' | 'tline5'
+  fpStockKlineCache: {},
   activeHistoryDate: null,
   selectedLadderStock: null,
   selectedFocusCode: null,
@@ -1767,6 +1769,7 @@ function renderFupanMarketHTML(fp) {
       )
     : null;
 
+  const fpCMode = state.fpStockChartMode || 'kline';
   const drawerHtml = selected
     ? `
       <div id="fp-stock-drawer" class="panel" style="border-left:3px solid var(--up)">
@@ -1786,10 +1789,22 @@ function renderFupanMarketHTML(fp) {
           ${selectedDetail ? `<span class="sub-fact-pill">开板：${esc(selectedDetail.opened || '--')}</span>` : ''}
           ${selectedDetail?.turnover_pct ? `<span class="sub-fact-pill mono">换手：${selectedDetail.turnover_pct.toFixed(1)}%</span>` : ''}
         </div>
-        <div class="fp-reason-body">${esc(selectedDetail?.reason_text || selected.limit_reason || '暂无详细涨停逻辑说明，可切换至「涨停原因」或点击下方查看 K 线')}</div>
+        <div class="fp-reason-body">${esc(selectedDetail?.reason_text || selected.limit_reason || '暂无详细涨停逻辑说明，可切换至「涨停原因」查看')}</div>
+        <div style="margin-top:10px;padding:10px 10px 6px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border-subtle)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <button type="button" class="chip ${fpCMode === 'kline' ? 'active' : ''}" data-fp-cmode="kline">日K (65日)</button>
+              <button type="button" class="chip ${fpCMode === 'tline1' ? 'active' : ''}" data-fp-cmode="tline1">当日分时</button>
+              <button type="button" class="chip ${fpCMode === 'tline5' ? 'active' : ''}" data-fp-cmode="tline5">5日分时</button>
+            </div>
+            <span class="dim mono" id="fp-chart-hint" style="font-size:10.5px">${fpCMode === 'kline' ? '前复权 · MA5/10/20 · 红「榜」可点' : fpCMode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时'}</span>
+          </div>
+          <div id="chart-fp-stock-kline" style="width:100%;height:230px"></div>
+        </div>
         <div class="drawer-actions">
-          <button type="button" class="btn btn-sm" id="fp-open-kline">${selectedInFocus ? '看日 K 线 →' : '预填观察池 →'}</button>
           <button type="button" class="btn btn-primary btn-sm" id="fp-add-wl">+ 加入观察池</button>
+          <button type="button" class="btn btn-sm" id="fp-open-lhb-modal">龙虎榜席位</button>
+          <button type="button" class="btn btn-sm" id="fp-open-kline">${selectedInFocus ? '去完整推演 →' : '预填观察池 →'}</button>
         </div>
       </div>`
     : '';
@@ -4468,7 +4483,31 @@ function renderFupanla() {
 
   document.getElementById('fp-close-drawer')?.addEventListener('click', () => {
     state.selectedFupanStock = null;
+    disposeChart('fpStockChart');
     renderFupanla();
+  });
+
+  document.getElementById('fp-open-lhb-modal')?.addEventListener('click', () => {
+    const selected = (fp.ladder_stocks || []).find((s) => s.code === state.selectedFupanStock);
+    if (!selected) return;
+    openLhbStockModal(selected.code, '', state.fpStockChartMode || 'kline');
+  });
+
+  el.querySelectorAll('[data-fp-cmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-fp-cmode') || 'kline';
+      if (state.fpStockChartMode === mode) return;
+      state.fpStockChartMode = mode;
+      el.querySelectorAll('[data-fp-cmode]').forEach((b) => b.classList.toggle('active', b === btn));
+      const hint = document.getElementById('fp-chart-hint');
+      if (hint) {
+        hint.textContent =
+          mode === 'kline' ? '前复权 · MA5/10/20 · 红「榜」可点' : mode === 'tline1' ? '腾讯分钟 + 均价线' : '财联社 5 日分时';
+      }
+      if (state.selectedFupanStock) {
+        loadAndRenderFpStockChart(state.selectedFupanStock);
+      }
+    });
   });
 
   document.getElementById('fp-open-kline')?.addEventListener('click', () => {
@@ -4536,7 +4575,14 @@ function renderFupanla() {
 
   bindReasonDynamicEvents(el);
   if (state.tab === 'fupan' && state.fupanSub === 'tianti') {
-    setTimeout(() => renderMaxHeightChart('chart-height-fp', 'heightFp'), 20);
+    setTimeout(() => {
+      renderMaxHeightChart('chart-height-fp', 'heightFp');
+      if (state.selectedFupanStock) {
+        loadAndRenderFpStockChart(state.selectedFupanStock);
+      } else {
+        disposeChart('fpStockChart');
+      }
+    }, 20);
   }
 }
 
@@ -4564,16 +4610,18 @@ function calcMA(klines, n) {
   });
 }
 
-function renderLhbModalKline(data) {
-  if (!window.echarts) return;
-  const dom = document.getElementById('chart-lhb-kline');
-  if (!dom) return;
+function renderStockKlineIntoDom(dom, chartKey, data) {
+  if (!window.echarts || !dom) return;
   const klines = Array.isArray(data?.klines) ? data.klines : [];
-  if (!klines.length) return;
+  if (!klines.length) {
+    dom.innerHTML = `<div class="muted" style="padding:75px 0;text-align:center;font-size:12px">暂无日 K 线数据</div>`;
+    return;
+  }
 
-  disposeChart('lhbKline');
+  dom.innerHTML = '';
+  disposeChart(chartKey);
   const chart = window.echarts.init(dom);
-  state.charts.lhbKline = chart;
+  state.charts[chartKey] = chart;
 
   const textColor = getCssVar('--text-muted');
   const lineColor = getCssVar('--border');
@@ -4617,7 +4665,7 @@ function renderLhbModalKline(data) {
 
   chart.setOption({
     animation: false,
-    grid: { left: 42, right: 12, top: 30, bottom: 26 },
+    grid: { left: 44, right: 12, top: 30, bottom: 26 },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
@@ -4663,6 +4711,153 @@ function renderLhbModalKline(data) {
       openLhbStockModal(data.code, params.name);
     }
   });
+}
+
+function renderStockTlineIntoDom(dom, chartKey, tl) {
+  if (!window.echarts || !dom || !tl) return;
+  dom.innerHTML = '';
+  const pal = {
+    surface: getCssVar('--surface') || '#18181b',
+    border: getCssVar('--border') || '#27272a',
+    text: getCssVar('--text') || '#f4f4f5',
+    muted: getCssVar('--text-muted') || '#a1a1aa',
+    split: getCssVar('--border-subtle') || 'rgba(255,255,255,0.06)',
+  };
+  disposeChart(chartKey);
+  const chart = window.echarts.init(dom);
+  state.charts[chartKey] = chart;
+
+  const times = tl.points.map((p) => p.time);
+  const prices = tl.points.map((p) => p.price);
+  const avgs = tl.points.map((p) => p.av_px);
+  const vols = tl.points.map((p, i) => {
+    const prevPx = i > 0 ? tl.points[i - 1].price : tl.preclose || p.price;
+    return {
+      value: p.vol,
+      itemStyle: { color: p.price >= prevPx ? 'rgba(244,63,94,0.6)' : 'rgba(16,185,129,0.6)' },
+    };
+  });
+  const pre = Number(tl.preclose) || prices[0] || 0;
+  const lastPx = prices[prices.length - 1] ?? pre;
+  const lineCol = lastPx >= pre ? '#f43f5e' : '#10b981';
+
+  chart.setOption({
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+      backgroundColor: pal.surface,
+      borderColor: pal.border,
+      textStyle: { color: pal.text, fontSize: 11 },
+      formatter: (params) => {
+        const p = params?.[0];
+        if (!p) return '';
+        const pt = tl.points[p.dataIndex];
+        const chg = pre > 0 ? (((pt.price - pre) / pre) * 100).toFixed(2) : '0.00';
+        return `<div style="font-family:monospace"><div>${esc(pt.time)}</div><div>价格：<b>${pt.price.toFixed(2)}</b> (${Number(chg) >= 0 ? '+' : ''}${chg}%)</div><div>均价：${pt.av_px.toFixed(2)}</div></div>`;
+      },
+    },
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    grid: [
+      { left: 50, right: 14, top: 12, bottom: 68 },
+      { left: 50, right: 14, top: '71%', bottom: 22 },
+    ],
+    xAxis: [
+      { type: 'category', data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { show: false }, axisTick: { show: false } },
+      { type: 'category', gridIndex: 1, data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { color: pal.muted, fontSize: 9, interval: Math.max(0, Math.floor(times.length / 4)) }, axisTick: { show: false } },
+    ],
+    yAxis: [
+      {
+        scale: true,
+        axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => Number(v).toFixed(2) },
+        splitLine: { lineStyle: { color: pal.split } },
+      },
+      { gridIndex: 1, axisLabel: { show: false }, axisLine: { show: false }, splitLine: { show: false } },
+    ],
+    series: [
+      {
+        name: '分时',
+        type: 'line',
+        data: prices,
+        symbol: 'none',
+        lineStyle: { color: lineCol, width: 1.8 },
+        areaStyle: { color: lastPx >= pre ? 'rgba(244,63,94,0.12)' : 'rgba(16,185,129,0.12)' },
+        markLine: pre > 0 ? {
+          symbol: 'none',
+          silent: true,
+          label: { color: pal.muted, fontSize: 9, formatter: `昨收 ${pre.toFixed(2)}` },
+          lineStyle: { color: pal.muted, type: 'dashed', width: 1 },
+          data: [{ yAxis: pre }],
+        } : undefined,
+      },
+      { name: '均价', type: 'line', data: avgs, symbol: 'none', lineStyle: { color: '#f59e0b', width: 1.2, type: 'dashed' } },
+      { name: '量', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: vols, barMaxWidth: 4 },
+    ],
+  });
+}
+
+function renderLhbModalKline(data) {
+  const dom = document.getElementById('chart-lhb-kline');
+  if (!dom) return;
+  renderStockKlineIntoDom(dom, 'lhbKline', data);
+}
+
+async function loadAndRenderFpStockChart(code) {
+  const dom = document.getElementById('chart-fp-stock-kline');
+  if (!dom || !window.echarts) return;
+  const cleanCode = String(code || '').replace(/^(sh|sz|bj)/i, '').trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    dom.innerHTML = `<div class="muted" style="padding:75px 0;text-align:center;font-size:12px">无效股票代码</div>`;
+    return;
+  }
+  const mode = state.fpStockChartMode || 'kline';
+  if (mode === 'kline') {
+    let data = state.fpStockKlineCache[cleanCode];
+    if (!data) {
+      dom.innerHTML = `<div class="muted" style="padding:82px 0;text-align:center;font-size:12px">正在加载 65 日前复权 K 线...</div>`;
+      try {
+        const res = await fetch(`/api/lhb/stock/${encodeURIComponent(cleanCode)}`);
+        const json = await res.json();
+        if (res.ok && json?.klines?.length) {
+          data = json;
+          state.fpStockKlineCache[cleanCode] = data;
+        }
+      } catch {
+        data = null;
+      }
+    }
+    const latestDom = document.getElementById('chart-fp-stock-kline');
+    if (!latestDom || state.selectedFupanStock !== code || (state.fpStockChartMode || 'kline') !== 'kline') return;
+    if (!data || !Array.isArray(data.klines) || !data.klines.length) {
+      latestDom.innerHTML = `<div class="muted" style="padding:82px 0;text-align:center;font-size:12px">暂未获取到该股日 K 线数据</div>`;
+      return;
+    }
+    renderStockKlineIntoDom(latestDom, 'fpStockChart', data);
+    return;
+  }
+
+  const days = mode === 'tline5' ? 5 : 1;
+  const cacheKey = `${cleanCode}|${days}`;
+  let tl = state.lhbTlineCache[cacheKey];
+  if (!tl) {
+    dom.innerHTML = `<div class="muted" style="padding:82px 0;text-align:center;font-size:12px">正在加载${days === 5 ? ' 5 日' : '当日'}分时...</div>`;
+    try {
+      const res = await fetch(`/api/stock/tline?code=${encodeURIComponent(cleanCode)}&days=${days}`);
+      tl = await res.json();
+      if (res.ok && tl?.available) {
+        state.lhbTlineCache[cacheKey] = tl;
+      }
+    } catch {
+      tl = null;
+    }
+  }
+  const latestDom = document.getElementById('chart-fp-stock-kline');
+  if (!latestDom || state.selectedFupanStock !== code || state.fpStockChartMode !== mode) return;
+  if (!tl || !tl.available || !Array.isArray(tl.points) || !tl.points.length) {
+    latestDom.innerHTML = `<div class="muted" style="padding:82px 0;text-align:center;font-size:12px">暂无${days === 5 ? ' 5 日' : '当日'}分时数据</div>`;
+    return;
+  }
+  renderStockTlineIntoDom(latestDom, 'fpStockChart', tl);
 }
 
 function renderLhbModalBody() {
@@ -4883,99 +5078,7 @@ async function loadAndRenderLhbTline(code, days = 1) {
   if (tl.up_reason && state.lhbModal.data && !state.lhbModal.data.up_reason && state.lhbModal.code === code) {
     state.lhbModal.data.up_reason = tl.up_reason;
   }
-  latestDom.innerHTML = '';
-  const pal = {
-    surface: getCssVar('--surface') || '#18181b',
-    border: getCssVar('--border') || '#27272a',
-    text: getCssVar('--text') || '#f4f4f5',
-    muted: getCssVar('--text-muted') || '#a1a1aa',
-    split: getCssVar('--border-subtle') || 'rgba(255,255,255,0.06)',
-  };
-  disposeChart('lhbKline');
-  const chart = window.echarts.init(latestDom);
-  state.charts.lhbKline = chart;
-
-  const times = tl.points.map((p) => p.time);
-  const prices = tl.points.map((p) => p.price);
-  const avgs = tl.points.map((p) => p.av_px);
-  const vols = tl.points.map((p, i) => {
-    const prevPx = i > 0 ? tl.points[i - 1].price : tl.preclose || p.price;
-    return {
-      value: p.vol,
-      itemStyle: { color: p.price >= prevPx ? 'rgba(244,63,94,0.6)' : 'rgba(16,185,129,0.6)' },
-    };
-  });
-  const pre = Number(tl.preclose) || prices[0] || 0;
-  const lastPx = prices[prices.length - 1] ?? pre;
-  const lineCol = lastPx >= pre ? '#f43f5e' : '#10b981';
-
-  chart.setOption({
-    animation: false,
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'cross' },
-      backgroundColor: pal.surface,
-      borderColor: pal.border,
-      textStyle: { color: pal.text, fontSize: 11 },
-      formatter: (params) => {
-        const p = params?.[0];
-        if (!p) return '';
-        const idx = p.dataIndex;
-        const pt = tl.points[idx];
-        const chg = pre > 0 ? (((pt.price - pre) / pre) * 100).toFixed(2) : '0.00';
-        return `<div style="font-family:monospace"><div>${esc(pt.time)}</div><div>价格：<b>${pt.price.toFixed(2)}</b> (${Number(chg) >= 0 ? '+' : ''}${chg}%)</div><div>均价：${pt.av_px.toFixed(2)}</div></div>`;
-      },
-    },
-    axisPointer: { link: [{ xAxisIndex: 'all' }] },
-    grid: [
-      { left: 50, right: 14, top: 12, bottom: 68 },
-      { left: 50, right: 14, top: '71%', bottom: 22 },
-    ],
-    xAxis: [
-      { type: 'category', data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { show: false }, axisTick: { show: false } },
-      { type: 'category', gridIndex: 1, data: times, boundaryGap: false, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { color: pal.muted, fontSize: 9, interval: Math.max(0, Math.floor(times.length / 4)) }, axisTick: { show: false } },
-    ],
-    yAxis: [
-      {
-        scale: true,
-        axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => Number(v).toFixed(2) },
-        splitLine: { lineStyle: { color: pal.split } },
-      },
-      { gridIndex: 1, axisLabel: { show: false }, axisLine: { show: false }, splitLine: { show: false } },
-    ],
-    series: [
-      {
-        name: '分时',
-        type: 'line',
-        data: prices,
-        symbol: 'none',
-        lineStyle: { color: lineCol, width: 1.8 },
-        areaStyle: { color: lastPx >= pre ? 'rgba(244,63,94,0.12)' : 'rgba(16,185,129,0.12)' },
-        markLine: pre > 0 ? {
-          symbol: 'none',
-          silent: true,
-          label: { color: pal.muted, fontSize: 9, formatter: `昨收 ${pre.toFixed(2)}` },
-          lineStyle: { color: pal.muted, type: 'dashed', width: 1 },
-          data: [{ yAxis: pre }],
-        } : undefined,
-      },
-      {
-        name: '均价',
-        type: 'line',
-        data: avgs,
-        symbol: 'none',
-        lineStyle: { color: '#f59e0b', width: 1.2, type: 'dashed' },
-      },
-      {
-        name: '量',
-        type: 'bar',
-        xAxisIndex: 1,
-        yAxisIndex: 1,
-        data: vols,
-        barMaxWidth: 4,
-      },
-    ],
-  });
+  renderStockTlineIntoDom(latestDom, 'lhbKline', tl);
 }
 
 async function openLhbStockModal(code, date = '', preferredChart = 'kline') {
