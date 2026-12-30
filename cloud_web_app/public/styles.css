@@ -979,6 +979,38 @@ table.data-table tr.clickable:hover td {
   margin-left: 3px;
 }
 
+.fp-source-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 0;
+}
+
+.fp-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.fp-date-pill.fresh {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--accent);
+}
+
+.fp-date-pill.lagging {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--warn);
+}
+
 .fp-subtabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

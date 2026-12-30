@@ -485,34 +485,57 @@ let inFlightFupanCore = null;
 let inFlightFupanExtra = null;
 let inFlightFupanCls = null;
 
-function isCnTradingSession() {
+function getCnClockParts() {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Shanghai',
     weekday: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   }).formatToParts(new Date());
   const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-  if (map.weekday === 'Sat' || map.weekday === 'Sun') return false;
+  const isWeekday = map.weekday !== 'Sat' && map.weekday !== 'Sun';
   const hhmm = Number(map.hour) * 100 + Number(map.minute);
-  return hhmm >= 915 && hhmm <= 1530;
+  const dateStr = `${map.year}-${map.month}-${map.day}`;
+  return { isWeekday, hhmm, dateStr };
+}
+
+function isCnTradingSession() {
+  const { isWeekday, hhmm } = getCnClockParts();
+  return isWeekday && hhmm >= 915 && hhmm <= 1530;
+}
+
+// 盘后黄金更新窗口（15:30-18:30）：开盘啦复盘与东财龙虎榜在此期间陆续出数
+function isCnPostCloseWindow() {
+  const { isWeekday, hhmm } = getCnClockParts();
+  return isWeekday && hhmm > 1530 && hhmm <= 1830;
 }
 
 function getFupanlaCoreTtlMs() {
-  return isCnTradingSession() ? 2 * 60 * 1000 : 60 * 60 * 1000;
+  if (isCnTradingSession()) return 2 * 60 * 1000;
+  if (isCnPostCloseWindow()) return 5 * 60 * 1000;
+  return 30 * 60 * 1000;
 }
 
 function getFupanExtraTtlMs() {
-  return isCnTradingSession() ? 3 * 60 * 1000 : 60 * 60 * 1000;
+  if (isCnTradingSession()) return 3 * 60 * 1000;
+  if (isCnPostCloseWindow()) return 5 * 60 * 1000;
+  return 30 * 60 * 1000;
 }
 
 function getFupanClsTtlMs() {
-  return isCnTradingSession() ? 2 * 60 * 1000 : 30 * 60 * 1000;
+  if (isCnTradingSession()) return 2 * 60 * 1000;
+  if (isCnPostCloseWindow()) return 5 * 60 * 1000;
+  return 30 * 60 * 1000;
 }
 
 function getLhbStockTtlMs() {
-  return isCnTradingSession() ? 5 * 60 * 1000 : 30 * 60 * 1000;
+  if (isCnTradingSession()) return 5 * 60 * 1000;
+  if (isCnPostCloseWindow()) return 10 * 60 * 1000;
+  return 30 * 60 * 1000;
 }
 
 async function persistFupanDoc(docId, payload, tradeDate = '') {
@@ -1271,9 +1294,15 @@ async function fetchZbDtPools(tradeDate) {
     };
   });
 
+  const rawQdate = String(zbRes?.data?.qdate || dtRes?.data?.qdate || '').replace(/\D/g, '');
+  const actualDate =
+    rawQdate.length === 8
+      ? `${rawQdate.slice(0, 4)}-${rawQdate.slice(4, 6)}-${rawQdate.slice(6, 8)}`
+      : tradeDate;
+
   return {
     available: zb.length > 0 || dt.length > 0,
-    date: tradeDate,
+    date: actualDate,
     zb_count: Number(zbRes?.data?.tc) || zb.length,
     dt_count: Number(dtRes?.data?.tc) || dt.length,
     zb,
@@ -1300,15 +1329,33 @@ async function refreshFupanCore(snapData) {
   return inFlightFupanCore;
 }
 
-async function refreshFupanExtra(todayDate, prevDate, key) {
+async function refreshFupanExtra(todayDate, prevDate, key, liveDateOverride = '') {
   if (inFlightFupanExtra) return inFlightFupanExtra;
   inFlightFupanExtra = (async () => {
     try {
-      const [drawdown, lhb, pools] = await Promise.all([
+      const tryLive = Boolean(liveDateOverride && liveDateOverride !== todayDate);
+      const targetExtraDate = tryLive ? liveDateOverride : todayDate;
+
+      const [drawdown, lhbPrimary, poolsPrimary] = await Promise.all([
         fetchDrawdownList(todayDate, prevDate).catch(() => null),
-        fetchLhbList(todayDate).catch(() => null),
-        fetchZbDtPools(todayDate).catch(() => null),
+        fetchLhbList(targetExtraDate).catch(() => null),
+        fetchZbDtPools(targetExtraDate).catch(() => null),
       ]);
+
+      // 当日尚无龙虎榜/池子数据时自动回退开盘啦最近交易日
+      const [lhb, pools] = await Promise.all([
+        lhbPrimary?.available
+          ? Promise.resolve(lhbPrimary)
+          : tryLive
+            ? fetchLhbList(todayDate).catch(() => null)
+            : Promise.resolve(lhbPrimary),
+        poolsPrimary?.available
+          ? Promise.resolve(poolsPrimary)
+          : tryLive
+            ? fetchZbDtPools(todayDate).catch(() => null)
+            : Promise.resolve(poolsPrimary),
+      ]);
+
       const finalDrawdown = drawdown?.available ? drawdown : (fupanExtraCache.drawdown || { available: false, items: [], pool_count: 0 });
       const finalLhb = lhb?.available ? lhb : (fupanExtraCache.lhb || { available: false, items: [], seat_matrix: [], dept_ranking: [], stock_seats: {} });
       const finalPools = pools?.available ? pools : (fupanExtraCache.pools || { available: false, date: todayDate, zb: [], dt: [], zb_count: 0, dt_count: 0 });
@@ -1317,7 +1364,7 @@ async function refreshFupanExtra(todayDate, prevDate, key) {
         persistFupanDoc(
           FUPANLA_EXTRA_DOC,
           { key, drawdown: finalDrawdown, lhb: finalLhb, pools: finalPools },
-          todayDate
+          finalPools.date || finalLhb.date || todayDate
         );
       }
       return { drawdown: finalDrawdown, lhb: finalLhb, pools: finalPools };
@@ -2119,7 +2166,9 @@ app.get('/api/fupanla', async (req, res) => {
 
   const todayDate = coreData.date || snapRes.data?.meta?.report_date || '';
   const prevDate = pickPrevTradeDate(historyArr, todayDate);
-  const key = `${todayDate}|${prevDate}`;
+  const cnClock = getCnClockParts();
+  const liveDateOverride = cnClock.isWeekday && cnClock.hhmm >= 930 ? cnClock.dateStr : '';
+  const key = `${todayDate}|${liveDateOverride || todayDate}|${prevDate}`;
   const missingNewFields =
     !fupanExtraCache.pools?.available ||
     (fupanExtraCache.lhb?.items?.length > 0 && typeof fupanExtraCache.lhb.items[0].total_cap === 'undefined');
@@ -2130,24 +2179,34 @@ app.get('/api/fupanla', async (req, res) => {
     now - fupanExtraCache.loadedAt >= extraTtl;
 
   let extra;
-  if (force || !fupanExtraCache.lhb || missingNewFields) {
-    extra = await refreshFupanExtra(todayDate, prevDate, key);
+  if (force || !fupanExtraCache.lhb || missingNewFields || fupanExtraCache.key !== key) {
+    extra = await refreshFupanExtra(todayDate, prevDate, key, liveDateOverride);
   } else {
     extra = {
       drawdown: fupanExtraCache.drawdown || { available: false, items: [], pool_count: 0 },
       lhb: fupanExtraCache.lhb || { available: false, items: [], seat_matrix: [], dept_ranking: [], stock_seats: {} },
       pools: fupanExtraCache.pools || { available: false, date: todayDate, zb: [], dt: [], zb_count: 0, dt_count: 0 },
     };
-    if (extraStale) refreshFupanExtra(todayDate, prevDate, key).catch(() => {});
+    if (extraStale) refreshFupanExtra(todayDate, prevDate, key, liveDateOverride).catch(() => {});
   }
+
+  const clsWatchTop = clsPack?.cls?.watch_telegraph?.[0];
+  const clsDate = String(clsWatchTop?.date_label || '').trim() || '';
+  const dataDates = {
+    kpl_date: coreData.date || '',
+    cls_date: clsDate,
+    pool_date: extra.pools?.date || '',
+    lhb_date: extra.lhb?.date || '',
+    cn_today: cnClock.dateStr,
+  };
 
   const etag = `"fp-${crypto
     .createHash('sha1')
-    .update(`${todayDate}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v7`)
+    .update(`${todayDate}|${clsDate}|${extra.pools?.date || ''}|${extra.lhb?.date || ''}|${fupanlaCache.loadedAt}|${fupanExtraCache.loadedAt}|${fupanClsCache.loadedAt}|${abnormal?.date || ''}|v8`)
     .digest('hex')
     .slice(0, 14)}"`;
   res.setHeader('ETag', etag);
-  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
   if (!force && req.get('if-none-match') === etag) {
     return res.status(304).end();
   }
@@ -2156,6 +2215,8 @@ app.get('/api/fupanla', async (req, res) => {
     ...coreData,
     cache_mode: coreStale || extraStale || clsStale ? 'swr-refreshing' : 'fresh',
     trading_session: isCnTradingSession(),
+    post_close_window: isCnPostCloseWindow(),
+    data_dates: dataDates,
     abnormal,
     dist_bins: distBins,
     drawdown: extra.drawdown,

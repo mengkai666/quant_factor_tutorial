@@ -4221,10 +4221,32 @@ function renderFupanla() {
     bodyHtml = renderFupanMoodHTML();
   }
 
+  const dDates = !state.activeHistoryDate ? fp.data_dates || {} : {};
+  const newestDate = [dDates.cls_date, dDates.pool_date, dDates.lhb_date, dDates.kpl_date]
+    .filter(Boolean)
+    .sort()
+    .slice(-1)[0] || '';
+  const fmtMmDd = (s) => (s && s.length >= 10 ? s.slice(5) : s || '--');
+  const buildDatePill = (label, dt, waitNote) => {
+    if (!dt) return '';
+    const lagging = Boolean(newestDate && dt < newestDate);
+    return `<span class="fp-date-pill ${lagging ? 'lagging' : 'fresh'}">${esc(label)} <b class="mono">${esc(fmtMmDd(dt))}</b>${lagging ? ` · ${esc(waitNote)}` : ''}</span>`;
+  };
+  const sourceDatesHtml =
+    !state.activeHistoryDate && newestDate
+      ? `<div class="fp-source-dates" aria-label="各数据源实际日期">
+          ${buildDatePill('财联社情绪', dDates.cls_date, '更新中')}
+          ${buildDatePill('炸板/跌停池', dDates.pool_date, '更新中')}
+          ${buildDatePill('开盘啦天梯/原因', dDates.kpl_date, '上游更新中')}
+          ${buildDatePill('龙虎榜', dDates.lhb_date, '待公布')}
+          ${dDates.kpl_date && newestDate > dDates.kpl_date ? `<span class="dim" style="font-size:10.5px">（盘后每 5 分钟自动重拉）</span>` : ''}
+        </div>`
+      : '';
+
   el.innerHTML = `
     <div class="fp-stats-bar">
       <div class="fp-kpi-inline">
-        <span class="badge ${srcBadge.cls}">${srcBadge.text}</span>
+        <span class="badge ${srcBadge.cls}">${srcBadge.text}${dDates.kpl_date ? ` · ${esc(fmtMmDd(dDates.kpl_date))}` : ''}</span>
         <span>涨停<b class="up mono">${esc(ms.zt_count ?? 0)}</b></span>
         <span class="dim">/</span>
         <span>跌停<b class="down mono">${esc(ms.dt_count ?? 0)}</b></span>
@@ -4252,6 +4274,8 @@ function renderFupanla() {
         <button type="button" class="btn btn-sm" id="fp-refresh-btn" title="刷新复盘数据">↻</button>
       </div>
     </div>
+
+    ${sourceDatesHtml}
 
     <div class="fp-subtabs fp-subtabs-scroll" role="tablist" aria-label="复盘子视图">
       <button type="button" class="fp-subtab ${sub === 'tianti' ? 'active' : ''}" data-fp-sub="tianti">涨停天梯</button>
