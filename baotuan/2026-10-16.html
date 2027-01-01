@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-report-theme="mainline" data-report-theme-revision="94c764d064dc8ed3">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>抱团周期演进与新周期试错全景分析 | 量化主线追踪</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0b0f19;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    a { color: #6366f1; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 24px;
+    }
+    .header-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.5px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #334155;
+      transition: all 0.2s ease;
+    }
+    .back-btn:hover {
+      background: #334155;
+      color: #fff;
+      text-decoration: none;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #131b2e 0%, #1e1b4b 100%);
+      border: 1px solid #3730a3;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 30px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+    }
+    .timeline-bar {
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      padding: 16px 0;
+      margin: 20px 0;
+      border-top: 1px dashed #334155;
+      border-bottom: 1px dashed #334155;
+      gap: 12px;
+    }
+    .time-node {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 170px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .time-node.active {
+      border-color: #f59e0b;
+      background: rgba(245,158,11,0.15);
+      box-shadow: 0 0 12px rgba(245,158,11,0.3);
+    }
+    .time-node .t-date { font-size: 11px; color: #94a3b8; margin-bottom: 2px; }
+    .time-node .t-name { font-size: 13px; font-weight: 700; color: #f8fafc; }
+    .time-arrow { color: #64748b; font-size: 16px; flex-shrink: 0; }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 24px;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover, .tab-btn.active {
+      background: #4f46e5;
+      color: #fff;
+      border-color: #4f46e5;
+      text-decoration: none;
+    }
+    .quote-box {
+      background: rgba(245,158,11,0.08);
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+      font-size: 14px;
+      color: #fde68a;
+      line-height: 1.6;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+  </style>
+<!-- mainline-report-theme:start --><style id="mainline-report-theme">/* ==========================================================================
+   主线强度追踪终端 · OpenBB Borderless Zinc Design System
+   默认：深炭锌灰终端 (Dark Zinc-950) · 顶部一键切换：高对比纸感浅色 (Light Zinc)
+   核心克制：去重边框与霓虹光晕，以微表面阶梯层级 + 等宽右对齐数值 + 语义克制替代装饰
+   ========================================================================== */
+
+html[data-report-theme="mainline"] {
+  color-scheme: dark;
+  --rt-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rt-font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Dark Palette: OpenBB Zinc */
+  --rt-bg: #09090b;
+  --rt-surface: #111114;
+  --rt-card: #16161a;
+  --rt-well: #0d0d10;
+  --rt-soft: #1d1d22;
+  --rt-hover: #27272e;
+  --rt-border: rgba(255, 255, 255, 0.08);
+  --rt-border-strong: rgba(255, 255, 255, 0.14);
+  --rt-divider: rgba(255, 255, 255, 0.055);
+
+  --rt-text: #f4f4f5;
+  --rt-text-sec: #d4d4d8;
+  --rt-muted: #a1a1aa;
+  --rt-dim: #71717a;
+
+  /* Semantic & Terminal Accents (严格克制，保留A股红涨绿跌) */
+  --rt-link: #38bdf8;
+  --rt-link-soft: rgba(56, 189, 248, 0.12);
+  --rt-link-border: rgba(56, 189, 248, 0.30);
+
+  --rt-up: #f43f5e;
+  --rt-up-soft: rgba(244, 63, 94, 0.12);
+  --rt-red: #f43f5e;
+  --rt-down: #10b981;
+  --rt-down-soft: rgba(16, 185, 129, 0.12);
+  --rt-warn: #f59e0b;
+  --rt-warn-soft: rgba(245, 158, 11, 0.12);
+
+  /* Preserve dark stage for pastel SVG wordclouds */
+  --rt-wc-bg: #121216;
+  --rt-wc-border: rgba(255, 255, 255, 0.09);
+
+  /* Bridge legacy inline variables across all report modules */
+  --bg: var(--rt-bg);
+  --bg-color: var(--rt-bg);
+  --bg-primary: var(--rt-bg);
+  --bg-main: var(--rt-bg);
+  --surface: var(--rt-surface);
+  --card: var(--rt-surface);
+  --card-bg: var(--rt-surface);
+  --bg-card: var(--rt-surface);
+  --bg-card-sub: var(--rt-well);
+  --bg-card-hover: var(--rt-hover);
+  --soft: var(--rt-soft);
+  --line: var(--rt-border);
+  --border-color: var(--rt-border);
+  --text: var(--rt-text);
+  --text-primary: var(--rt-text);
+  --text-main: var(--rt-text);
+  --text-bright: var(--rt-text);
+  --text-white: var(--rt-text);
+  --text-secondary: var(--rt-muted);
+  --text-sub: var(--rt-muted);
+  --bg-secondary: var(--rt-well);
+  --border-subtle: var(--rt-border);
+  --muted: var(--rt-muted);
+  --accent-blue: var(--rt-link);
+  --accent-red: var(--rt-up);
+  --accent-red-deep: var(--rt-text);
+  --accent-green: var(--rt-down);
+  --accent-gold: var(--rt-warn);
+  --red: var(--rt-up);
+  --green: var(--rt-down);
+  --amber: var(--rt-warn);
+  --up: var(--rt-up);
+  --down: var(--rt-down);
+  --glass-blur: blur(10px);
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] {
+  color-scheme: light;
+  --rt-bg: #f8fafc;
+  --rt-surface: #ffffff;
+  --rt-card: #ffffff;
+  --rt-well: #f1f5f9;
+  --rt-soft: #eef2f6;
+  --rt-hover: #e2e8f0;
+  --rt-border: rgba(15, 23, 42, 0.09);
+  --rt-border-strong: rgba(15, 23, 42, 0.17);
+  --rt-divider: rgba(15, 23, 42, 0.06);
+
+  --rt-text: #09090b;
+  --rt-text-sec: #27272a;
+  --rt-muted: #52525b;
+  --rt-dim: #71717a;
+
+  --rt-link: #0284c7;
+  --rt-link-soft: rgba(2, 132, 199, 0.10);
+  --rt-link-border: rgba(2, 132, 199, 0.30);
+
+  --rt-up: #dc2626;
+  --rt-up-soft: rgba(220, 38, 38, 0.08);
+  --rt-red: #dc2626;
+  --rt-down: #059669;
+  --rt-down-soft: rgba(5, 150, 105, 0.09);
+  --rt-warn: #b45309;
+  --rt-warn-soft: rgba(180, 83, 9, 0.10);
+
+  /* Wordcloud SVGs contain bright pastel ink calibrated for #161b22 */
+  --rt-wc-bg: #141418;
+  --rt-wc-border: rgba(15, 23, 42, 0.14);
+}
+
+/* Global reset & typographic precision */
+html[data-report-theme="mainline"],
+html[data-report-theme="mainline"] body {
+  background: var(--rt-bg) !important;
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-sans) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.62;
+  letter-spacing: -0.005em;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-report-theme="mainline"] *,
+html[data-report-theme="mainline"] *::before,
+html[data-report-theme="mainline"] *::after {
+  box-sizing: border-box;
+}
+
+html[data-report-theme="mainline"] ::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: var(--rt-text);
+}
+
+html[data-report-theme="mainline"] :focus-visible {
+  outline: 2px solid var(--rt-link) !important;
+  outline-offset: 2px;
+}
+
+/* Subtle terminal scrollbars */
+html[data-report-theme="mainline"] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-track {
+  background: var(--rt-bg);
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.28);
+  border-radius: 999px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.48);
+}
+
+/* Container width rhythm */
+html[data-report-theme="mainline"] .container,
+html[data-report-theme="mainline"] .wrap,
+html[data-report-theme="mainline"] main {
+  max-width: 1420px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Headings: Neutral crisp ink, zero heavy left border stripe or red-flooded headers */
+html[data-report-theme="mainline"] h1,
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] h3,
+html[data-report-theme="mainline"] h4 {
+  font-family: var(--rt-font-sans);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+html[data-report-theme="mainline"] h1 {
+  color: var(--rt-text) !important;
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 700;
+  line-height: 1.24;
+  text-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] .section-title {
+  color: var(--rt-text) !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.38 !important;
+  margin: 34px 0 14px !important;
+  padding: 0 0 10px 0 !important;
+  border: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid var(--rt-border) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-report-theme="mainline"] h3 {
+  color: var(--rt-text) !important;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-report-theme="mainline"] a {
+  color: var(--rt-link);
+}
+
+/* Scroll targets under sticky nav */
+html[data-report-theme="mainline"] section[id],
+html[data-report-theme="mainline"] [id^="sec-"],
+html[data-report-theme="mainline"] h2[id] {
+  scroll-margin-top: 76px;
+}
+
+/* Top Navigation Dock (Unified Glass Zinc Utility Bar - higher specificity to beat body styles) */
+html[data-report-theme="mainline"]:root body .top-nav,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .topbar,
+html[data-report-theme="mainline"] .nav-bar,
+html[data-report-theme="mainline"] header.nav,
+html[data-report-theme="mainline"] body > nav {
+  background: color-mix(in srgb, var(--rt-surface) 92%, transparent) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(12px);
+  box-shadow: none !important;
+  margin: 0 auto 14px !important;
+  padding: 8px 14px !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav {
+  max-width: 1420px;
+}
+
+html[data-report-theme="mainline"] .top-nav-pills,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a,
+html[data-report-theme="mainline"] .report-nav a,
+html[data-report-theme="mainline"] .top-nav .nav-item,
+html[data-report-theme="mainline"] body > nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--rt-border) !important;
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a:hover,
+html[data-report-theme="mainline"] .report-nav a:hover,
+html[data-report-theme="mainline"] body > nav a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a.active,
+html[data-report-theme="mainline"] .top-nav .nav-item.active,
+html[data-report-theme="mainline"] .top-nav span[style*="rgba(88,166,255"],
+html[data-report-theme="mainline"] .report-nav a.active {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+  font-weight: 650 !important;
+}
+
+html[data-report-theme="mainline"] .top-nav .nav-title,
+html[data-report-theme="mainline"] .top-nav-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Segmented Dark / Light Theme Switcher */
+html[data-report-theme="mainline"] .qt-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--rt-well);
+  border: 1px solid var(--rt-border);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+html[data-report-theme="mainline"] .qt-theme-switch.qt-theme-floating {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 9999;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rt-muted);
+  font-family: var(--rt-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn:hover {
+  color: var(--rt-text);
+  background: var(--rt-soft);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn[aria-pressed="true"] {
+  background: var(--rt-surface);
+  color: var(--rt-text);
+  border-color: var(--rt-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+/* Masthead / Dashboard Header */
+html[data-report-theme="mainline"] .dashboard-header {
+  max-width: 1420px;
+  margin: 0 auto 18px !important;
+  padding: 16px 20px !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header h1 {
+  margin: 0 !important;
+  font-size: 22px !important;
+  color: var(--rt-text) !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links,
+html[data-report-theme="mainline"] .dashboard-header .meta-row {
+  justify-content: flex-start !important;
+  color: var(--rt-muted) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 12px !important;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links a,
+html[data-report-theme="mainline"] .dashboard-header .nav-links span {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  font-family: var(--rt-font-sans);
+  font-size: 12px !important;
+}
+
+/* In-Page Quick Directory (.report-toc) */
+html[data-report-theme="mainline"] .report-toc {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  margin: 12px 0 18px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .report-toc strong {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .report-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px !important;
+  border-radius: 6px !important;
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .report-toc a:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* OpenBB Borderless Surface Panels & Cards (No Glowing Halos, No Thick Side Bars) */
+html[data-report-theme="mainline"] .card,
+html[data-report-theme="mainline"] .panel,
+html[data-report-theme="mainline"] .summary-card,
+html[data-report-theme="mainline"] .conclusion-card,
+html[data-report-theme="mainline"] .chart-container,
+html[data-report-theme="mainline"] .sub-tracks-drawer,
+html[data-report-theme="mainline"] .section-card,
+html[data-report-theme="mainline"] .box {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .summary-card:hover {
+  transform: none !important;
+  border-color: var(--rt-border-strong) !important;
+  background: var(--rt-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .label {
+  color: var(--rt-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .value {
+  font-family: var(--rt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Enforce <=1px borders on cards/callouts to satisfy Craft Floor */
+html[data-report-theme="mainline"] [style*="border-left:4px"],
+html[data-report-theme="mainline"] [style*="border-left: 4px"],
+html[data-report-theme="mainline"] [style*="border-left:5px"],
+html[data-report-theme="mainline"] [style*="border-left: 5px"],
+html[data-report-theme="mainline"] [style*="border-left:3px"],
+html[data-report-theme="mainline"] [style*="border-left: 3px"],
+html[data-report-theme="mainline"] .r-body,
+html[data-report-theme="mainline"] .fp-block-title,
+html[data-report-theme="mainline"] .dbd-card h4,
+html[data-report-theme="mainline"] .dbd-pb-title,
+html[data-report-theme="mainline"] .dbd-pb-cmd,
+html[data-report-theme="mainline"] .phase {
+  border-left-width: 1px !important;
+}
+
+html[data-report-theme="mainline"] [style*="box-shadow: 0 0"],
+html[data-report-theme="mainline"] [style*="box-shadow:0 0"] {
+  box-shadow: none !important;
+}
+
+/* Decision Dashboard (.dbd-*) OpenBB Terminal Polish */
+html[data-report-theme="mainline"] .dbd-wrap {
+  margin: 18px 0 28px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+  border-radius: 10px !important;
+  padding: 18px 22px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left h2 {
+  border-bottom: none !important;
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  color: var(--rt-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left .dbd-sub,
+html[data-report-theme="mainline"] .dbd-desc {
+  color: var(--rt-text-sec) !important;
+  border-top-color: var(--rt-divider) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-right {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-radius: 8px !important;
+  padding: 10px 16px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-value {
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 20px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-win {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox,
+html[data-report-theme="mainline"] .dbd-card,
+html[data-report-theme="mainline"] .dbd-playbook,
+html[data-report-theme="mainline"] details.dbd-evidence {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox-primary {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbig {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hsub,
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 7px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-card h4 {
+  border-left: none !important;
+  padding-left: 0 !important;
+  color: var(--rt-muted) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi {
+  font-family: var(--rt-font-mono);
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi.dbd-red {
+  color: var(--rt-up) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-green {
+  color: var(--rt-down) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-yellow {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"]:root body .dbd-pb-title {
+  border-left: none !important;
+  border-left-width: 0 !important;
+  padding-left: 0 !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-scen.dbd-base {
+  box-shadow: none !important;
+  border: 1px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+/* Wordclouds: Always maintain calibrated dark stage for pastel inks */
+html[data-report-theme="mainline"] [data-wc-stage],
+html[data-report-theme="mainline"] .wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  border-radius: 10px !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"] [data-wc-stage] h3,
+html[data-report-theme="mainline"] [data-wc-stage] h4,
+html[data-report-theme="mainline"] [data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Tables: Crisp borderless horizontal hairlines + dense scannability */
+html[data-report-theme="mainline"] .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+html[data-report-theme="mainline"] table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--rt-surface) !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+html[data-report-theme="mainline"] thead th,
+html[data-report-theme="mainline"] th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+  border-bottom: 1px solid var(--rt-border-strong) !important;
+  font-weight: 600 !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 9px 10px !important;
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] td {
+  border-bottom: 1px solid var(--rt-divider) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12.5px;
+  padding: 8px 10px !important;
+  vertical-align: middle;
+}
+
+html[data-report-theme="mainline"] tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+
+/* Override global legacy tr:nth-child(2n) { background:#1b2128 } in both Dark & Light modes */
+html[data-report-theme="mainline"]:root body table tr,
+html[data-report-theme="mainline"]:root body table tr:nth-child(2n),
+html[data-report-theme="mainline"]:root body table tr:nth-child(even),
+html[data-report-theme="mainline"]:root body table tr:nth-child(odd) {
+  background: transparent !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--rt-soft) 50%, transparent) !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+html[data-report-theme="mainline"]:root body table th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] td.report-num,
+html[data-report-theme="mainline"] th.report-num {
+  text-align: right;
+  font-family: var(--rt-font-mono);
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] .echelon-table .height-cell {
+  background: var(--rt-soft) !important;
+  color: var(--rt-link) !important;
+  font-family: var(--rt-font-mono);
+}
+
+html[data-report-theme="mainline"] .matrix-table .sub-th {
+  background: var(--rt-well) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] .r-body {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Status Chips & Trend Tags */
+html[data-report-theme="mainline"] .rating-bar {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+}
+html[data-report-theme="mainline"] .rating-tag,
+html[data-report-theme="mainline"] .lb-item,
+html[data-report-theme="mainline"] .lb-tab {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"] .lb-tab.active {
+  background: var(--rt-up) !important;
+  border-color: var(--rt-up) !important;
+  color: #ffffff !important;
+}
+
+/* Specialized Subpage Hub Cards (Screenshot 5 Upgrade) */
+html[data-report-theme="mainline"] .bottom-subpage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 22px;
+}
+
+html[data-report-theme="mainline"] .hub-card {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 16px 18px !important;
+  box-shadow: none !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"] .hub-card::before {
+  height: 2px !important;
+  opacity: 0.85;
+}
+
+html[data-report-theme="mainline"] .hub-card h3 {
+  color: var(--rt-text) !important;
+  font-size: 15px !important;
+  margin: 0 0 6px !important;
+}
+
+html[data-report-theme="mainline"] .hub-card p {
+  color: var(--rt-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 12px !important;
+  border-radius: 7px !important;
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* Subpage Conclusions & Legacy Inline Surface Bridges (Dark & Light Parity) */
+html[data-report-theme="mainline"] [style*="background:#0d1117"],
+html[data-report-theme="mainline"] [style*="background: #0d1117"],
+html[data-report-theme="mainline"] [style*="background:#0b0f19"],
+html[data-report-theme="mainline"] [style*="background:#0f141c"],
+html[data-report-theme="mainline"] [style*="background:#010409"],
+html[data-report-theme="mainline"] [style*="background:#090e15"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#161b22"],
+html[data-report-theme="mainline"] [style*="background: #161b22"],
+html[data-report-theme="mainline"] [style*="background:#111620"],
+html[data-report-theme="mainline"] [style*="background:rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22, 27, 34"],
+html[data-report-theme="mainline"] [style*="background:rgba(0,0,0,0.5)"],
+html[data-report-theme="mainline"] [style*="background: rgba(0,0,0,0.5)"] {
+  background: var(--rt-surface) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#1c2128"],
+html[data-report-theme="mainline"] [style*="background: #1c2128"],
+html[data-report-theme="mainline"] [style*="background:#21262d"],
+html[data-report-theme="mainline"] [style*="background: #21262d"],
+html[data-report-theme="mainline"] [style*="background:#182637"],
+html[data-report-theme="mainline"] [style*="background:#192a40"] {
+  background: var(--rt-soft) !important;
+}
+
+html[data-report-theme="mainline"] [style*="border:1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border-color:#30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #527a9c"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #54718f"] {
+  border-color: var(--rt-border) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#dbe7f3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e0e0e0"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8eef5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="background:#0d1117"] b[style*="color:#fff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [data-wc-preserve-skip] {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#b1bac4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#9aa7b4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #9aa7b4"] {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79b8ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79c0ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#00cccc"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-plate {
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#bc8cff"] {
+  color: #7c3aed !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffcc00"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffd700"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e3b341"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#d29922"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0883e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8b66a"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-name {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff8888"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff7b72"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f85149"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-stop {
+  color: var(--rt-up) !important;
+}
+
+/* Hot Theme Section (.hot-theme-section) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hot-theme-section {
+  --ht-bg: var(--rt-surface) !important;
+  --ht-card: var(--rt-well) !important;
+  --ht-line: var(--rt-border) !important;
+  --ht-text: var(--rt-text-sec) !important;
+  --ht-accent: var(--rt-link) !important;
+  --ht-muted: var(--rt-muted) !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section h2,
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card h3,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-verdict {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-focus-item,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-thesis {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-follow {
+  color: var(--rt-muted) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .learned-theme-card header span,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-metric,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-cooling b {
+  color: var(--rt-warn) !important;
+}
+
+/* Portal Page (.wrap / publish_site.py) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hero,
+html[data-report-theme="mainline"]:root body .verdict,
+html[data-report-theme="mainline"]:root body .dashboard-entry,
+html[data-report-theme="mainline"]:root body .dragon-entry,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"],
+html[data-report-theme="mainline"]:root body div[style*="linear-gradient"]:not(.dbd-gauge-track):not([data-wc-stage]),
+html[data-report-theme="mainline"]:root body section[style*="linear-gradient"] {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+  box-shadow: none !important;
+}
+html[data-report-theme="mainline"]:root body .dashboard-entry:hover,
+html[data-report-theme="mainline"]:root body .dragon-entry:hover,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"]:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+html[data-report-theme="mainline"]:root body .day {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .day:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+}
+html[data-report-theme="mainline"]:root body .de-title,
+html[data-report-theme="mainline"]:root body .verdict-head,
+html[data-report-theme="mainline"]:root body .verdict-play,
+html[data-report-theme="mainline"]:root body .verdict-reads b,
+html[data-report-theme="mainline"]:root body .hero-info .date {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .de-label,
+html[data-report-theme="mainline"]:root body .de-right {
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .de-sub,
+html[data-report-theme="mainline"]:root body .tagline,
+html[data-report-theme="mainline"]:root body .hero-info .sub {
+  color: var(--rt-muted) !important;
+}
+
+/* Re-apply subtle borderless spacing & clean conclusion cards */
+html[data-report-theme="mainline"] .qt-concl-card {
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+html[data-report-theme="mainline"] .qt-concl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+html[data-report-theme="mainline"] .qt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--rt-soft);
+  border: 1px solid var(--rt-border);
+  color: var(--rt-text-sec);
+}
+
+/* Keep crowding opportunity links readable */
+html[data-report-theme="mainline"] #sec-crowding-opportunity > a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Daily Fupan Section + Recap + Next-Day Plan + Zhao Subpage Parity */
+html[data-report-theme="mainline"]:root body .daily-fupan-section,
+html[data-report-theme="mainline"]:root body .trend-regime,
+html[data-report-theme="mainline"]:root body .phase-resonance-block,
+html[data-report-theme="mainline"]:root body .law-card,
+html[data-report-theme="mainline"]:root body .summary-item,
+html[data-report-theme="mainline"]:root body .top-part-navigator {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"]:root body .part-banner {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--rt-link) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .hero-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .sec-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .part-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .law-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .chart-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .stock-name,
+html[data-report-theme="mainline"][data-color-mode="light"] .card .v,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-val,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-action-box {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .part-subtitle,
+html[data-report-theme="mainline"][data-color-mode="light"] .top-part-navigator {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"]:root body .nav-cur {
+  background: var(--rt-link-soft) !important;
+  border: 1px solid var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.red {
+  color: var(--rt-up) !important;
+  background: var(--rt-up-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.blue {
+  color: var(--rt-link) !important;
+  background: var(--rt-link-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.amber {
+  color: var(--rt-warn) !important;
+  background: var(--rt-warn-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.green {
+  color: var(--rt-down) !important;
+  background: var(--rt-down-soft) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *),
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *) {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#30363d"],
+html[data-report-theme="mainline"] [style*="background: #30363d"],
+html[data-report-theme="mainline"] [style*="background:rgba(48,54,61"],
+html[data-report-theme="mainline"] [style*="background: rgba(48, 54, 61"],
+html[data-report-theme="mainline"] [style*="background:rgba(13,17,23"],
+html[data-report-theme="mainline"] [style*="background: rgba(13, 17, 23"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Highest specificity guard for dark wordcloud stages & inner concept strip */
+html[data-report-theme="mainline"]:root body div[data-wc-stage],
+html[data-report-theme="mainline"]:root body section[data-wc-stage],
+html[data-report-theme="mainline"]:root body div.wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] h3,
+html[data-report-theme="mainline"]:root body div[data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] {
+  background: #18181f !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] h4 {
+  color: #38bdf8 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span {
+  background: #0d0d10 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span b {
+  color: #f4f4f5 !important;
+}
+
+/* Mobile Responsive Layout */
+@media (max-width: 760px) {
+  html[data-report-theme="mainline"] body {
+    padding: 10px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header {
+    padding: 14px 14px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header h1 {
+    font-size: 19px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav a,
+  html[data-report-theme="mainline"] .report-nav a {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+  html[data-report-theme="mainline"] .qt-theme-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  html[data-report-theme="mainline"] h2,
+  html[data-report-theme="mainline"] .section-title {
+    font-size: 15.5px !important;
+    margin: 24px 0 12px !important;
+  }
+  html[data-report-theme="mainline"] .bottom-subpage-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-report-theme="mainline"] .summary-grid,
+  html[data-report-theme="mainline"] .dbd-grid,
+  html[data-report-theme="mainline"] .dbd-headline {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Print Paper Styles */
+@media print {
+  html[data-report-theme="mainline"],
+  html[data-report-theme="mainline"] body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  html[data-report-theme="mainline"] .top-nav,
+  html[data-report-theme="mainline"] .report-nav,
+  html[data-report-theme="mainline"] .qt-theme-switch,
+  html[data-report-theme="mainline"] .report-toc {
+    display: none !important;
+  }
+  html[data-report-theme="mainline"] .card,
+  html[data-report-theme="mainline"] .summary-card,
+  html[data-report-theme="mainline"] .dbd-hero,
+  html[data-report-theme="mainline"] .dbd-card,
+  html[data-report-theme="mainline"] .hub-card {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  html[data-report-theme="mainline"] table {
+    break-inside: auto;
+  }
+  html[data-report-theme="mainline"] tr {
+    break-inside: avoid;
+  }
+}
+</style><script id="mainline-theme-controller">(function(){
+  var KEY='qt_theme_mode';
+  function getMode(){
+    try{
+      var saved=localStorage.getItem(KEY);
+      if(saved==='light'||saved==='dark') return saved;
+    }catch(e){}
+    return 'dark';
+  }
+  function setRootMode(mode){
+    var m=(mode==='light')?'light':'dark';
+    document.documentElement.setAttribute('data-color-mode',m);
+    document.documentElement.style.colorScheme=m;
+    return m;
+  }
+  function styleECharts(mode){
+    if(typeof echarts==='undefined'||typeof echarts.getInstanceByDom!=='function') return;
+    var isLight=(mode==='light');
+    var bg=isLight?'#ffffff':'#111114';
+    var txt=isLight?'#09090b':'#f4f4f5';
+    var muted=isLight?'#52525b':'#a1a1aa';
+    var axisLine=isLight?'rgba(15,23,42,0.16)':'rgba(255,255,255,0.12)';
+    var splitLine=isLight?'rgba(15,23,42,0.08)':'rgba(255,255,255,0.06)';
+    var tipBg=isLight?'rgba(255,255,255,0.97)':'rgba(17,17,20,0.96)';
+    var zoomBg=isLight?'#f1f5f9':'#0d0d10';
+    var nodes=document.querySelectorAll('[_echarts_instance_]');
+    for(var i=0;i<nodes.length;i++){
+      try{
+        var inst=echarts.getInstanceByDom(nodes[i]);
+        if(!inst||typeof inst.getOption!=='function') continue;
+        var opt=inst.getOption()||{};
+        var patch={backgroundColor:bg};
+        if(opt.tooltip){
+          patch.tooltip={backgroundColor:tipBg,borderColor:axisLine,textStyle:{color:txt}};
+        }
+        if(Array.isArray(opt.title)&&opt.title.length){
+          patch.title=opt.title.map(function(){return {textStyle:{color:txt},subtextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.legend)&&opt.legend.length){
+          patch.legend=opt.legend.map(function(){return {textStyle:{color:muted},pageTextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.xAxis)&&opt.xAxis.length){
+          patch.xAxis=opt.xAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.yAxis)&&opt.yAxis.length){
+          patch.yAxis=opt.yAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.dataZoom)&&opt.dataZoom.length){
+          patch.dataZoom=opt.dataZoom.map(function(dz){
+            return (dz&&dz.type==='slider')?{backgroundColor:zoomBg,borderColor:axisLine,textStyle:{color:muted}}:{};
+          });
+        }
+        inst.setOption(patch);
+      }catch(err){}
+    }
+  }
+  function updateButtons(mode){
+    var btns=document.querySelectorAll('.qt-theme-btn[data-mode]');
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-mode')===mode?'true':'false');
+    }
+  }
+  function applyMode(mode,persist){
+    var m=setRootMode(mode);
+    if(persist){try{localStorage.setItem(KEY,m);}catch(e){}}
+    updateButtons(m);
+    styleECharts(m);
+  }
+  function mountToggle(){
+    if(document.querySelector('.qt-theme-switch')) return;
+    var dock=document.querySelector('.top-nav')
+      ||document.querySelector('.top-back')
+      ||document.querySelector('.topbar')
+      ||document.querySelector('.report-nav')
+      ||document.querySelector('body > nav')
+      ||document.querySelector('.dashboard-header')
+      ||document.body;
+    if(!dock) return;
+    var sw=document.createElement('div');
+    sw.className='qt-theme-switch'+(dock===document.body?' qt-theme-floating':'');
+    sw.setAttribute('role','group');
+    sw.setAttribute('aria-label','界面主题切换');
+    sw.innerHTML='<button type="button" class="qt-theme-btn" data-mode="dark" aria-pressed="false">深色</button>'
+      +'<button type="button" class="qt-theme-btn" data-mode="light" aria-pressed="false">浅色</button>';
+    sw.addEventListener('click',function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest('.qt-theme-btn[data-mode]'):null;
+      if(!b) return;
+      applyMode(b.getAttribute('data-mode'),true);
+    });
+    dock.appendChild(sw);
+    updateButtons(getMode());
+  }
+  var initMode=setRootMode(getMode());
+  function initUI(){
+    mountToggle();
+    applyMode(getMode(),false);
+    setTimeout(function(){styleECharts(getMode());},140);
+    setTimeout(function(){styleECharts(getMode());},520);
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',initUI);
+  }else{
+    initUI();
+  }
+  window.addEventListener('load',function(){styleECharts(getMode());});
+  document.addEventListener('toggle',function(){
+    setTimeout(function(){styleECharts(getMode());},40);
+  },true);
+})();</script><!-- mainline-report-theme:end --></head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-title">
+        <span>🔄</span>
+        <span>抱团周期全景演进 · 瓦解出清与新周期试错分析</span>
+      </div>
+      <div>
+        <a class="back-btn" href="../index.html">← 返回主复盘报告</a>
+      </div>
+    </div>
+
+    <!-- 顶层态势全景 Hero Card -->
+    <div class="hero-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:20px;">🛡️</span>
+          <span style="font-size:18px;font-weight:700;color:#f8fafc;">最新盘面抱团状态诊断 (截至 2026-10-16)</span>
+          <span style="background:#f59e0b;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;">抱团极致分化 (去伪存真)</span>
+        </div>
+        <div style="font-size:12px;color:#94a3b8;">
+          涨停家数: <strong style="color:#ef4444;">61</strong> 家 &nbsp;|&nbsp;
+          跌停家数: <strong style="color:#10b981;">0</strong> 家 &nbsp;|&nbsp;
+          空间高度: <strong style="color:#f59e0b;">11板</strong>
+        </div>
+      </div>
+
+      <div class="quote-box">
+        <strong>📜 核心战法心法 (实战复盘精髓):</strong><br>
+        “9.28日老抱团出清时，就可以开始试错新周期了。但目前环境太差，什么能走出来依旧看不清。准备等市场转暖，资金想好进攻什么再跟随也不迟！节后实盘检验表明：善水科技从9.28试错杀出成为20cm翻倍独立妖王；而近岸蛋白无梯队助攻彻底破位淘汰。至于科技，半个月前已经判死刑了，绝不碰假反弹！”
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:20px;">
+        <div style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px;">
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">当前所处周期</div>
+          <div style="font-size:16px;font-weight:700;color:#f1f5f9;">试错确立 ➔ 抱团极致分化与高位巨震期</div>
+        </div>
+        <div style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px;">
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">试错环境评分</div>
+          <div style="font-size:16px;font-weight:700;color:#f59e0b;">🌡️ 50分 · 冰火两重天 · 极度分化</div>
+        </div>
+        <div style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px;">
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">抱团分化与出清状态</div>
+          <div style="font-size:16px;font-weight:700;color:#10b981;">🧹 老周期出清完毕，新抱团分化确立</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 演化时间轴交互 Bar -->
+    <div style="margin-bottom:24px;">
+      <div style="font-size:15px;font-weight:700;color:#f8fafc;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
+        <span>⏳</span> <span>周期演进全景时间线 (从老出清到新试错再到成妖分化)</span>
+      </div>
+      <div class="timeline-bar">
+        <div class="time-node">
+          <div class="t-date">8.15 - 8.30</div>
+          <div class="t-name">老医药出清退潮</div>
+          <div style="font-size:10px;color:#94a3b8;">深中华断板/神奇跌停</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node">
+          <div class="t-date">8.31 - 9.04</div>
+          <div class="t-name">国芳集团 5板领跑</div>
+          <div style="font-size:10px;color:#38bdf8;">消费农业双抱团</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node">
+          <div class="t-date">9.04 断板</div>
+          <div class="t-name">国芳断板 ➔ 百大接力</div>
+          <div style="font-size:10px;color:#f59e0b;">龙二接力 (5板)</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node">
+          <div class="t-date">9.10 - 9.15</div>
+          <div class="t-name">百大断板 ➔ 桂林补涨</div>
+          <div style="font-size:10px;color:#e2e8f0;">低位补涨逐级递减</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node">
+          <div class="t-date">9.15 出清</div>
+          <div class="t-name">金健国芳彻底出清</div>
+          <div style="font-size:10px;color:#ef4444;">老消费周期闭环</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node">
+          <div class="t-date">9.16 大阳线</div>
+          <div class="t-name">闽东电力 6板引爆</div>
+          <div style="font-size:10px;color:#10b981;">放量共振 · 投机转趋势</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node">
+          <div class="t-date">9.28 试错</div>
+          <div class="t-name">老抱团出清 ➔ 混沌试水</div>
+          <div style="font-size:10px;color:#c084fc;">锂电/化工/医药多点试探</div>
+        </div>
+        <div class="time-arrow">➔</div>
+        <div class="time-node active">
+          <div class="t-date">10.08 - 至今</div>
+          <div class="t-name">去伪存真 ➔ 善水成妖</div>
+          <div style="font-size:10px;color:#f59e0b;">善水翻倍+136% | 近岸淘汰破位</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 导航切换 Tabs -->
+    <div class="nav-tabs">
+      <a class="tab-btn active" href="#cycle_october_bifurcation">🔥 最新: 节后去伪存真 · 善水科技成妖与极致分化</a>
+      <a class="tab-btn" href="#cycle_current_chaos_trial">🧪 9.28老抱团出清与混沌试错</a>
+      <a class="tab-btn" href="#cycle_power_subnew_trend">⚡ 9.16大阳线趋势共振周期</a>
+      <a class="tab-btn" href="#cycle_consumer_agri">🛒 消费农业国芳百大接力周期</a>
+      <a class="tab-btn" href="#cycle_medicine_collapse">💀 周期零: 医药老抱团瓦解出清</a>
+    </div>
+
+    <!-- 核心板块 0: 节后去伪存真实战复盘 (善水科技 vs 近岸蛋白) -->
+    <div id="baotuan_focus_duel" style="background:linear-gradient(135deg, #111827 0%, #171f30 100%);border:1px solid #3b82f6;border-radius:14px;padding:22px;margin-bottom:28px;box-shadow:0 12px 32px rgba(0,0,0,0.45);">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div style="font-size:18px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:10px;">
+          <span>⚔️</span> <span>9.28试错先锋实战追踪：善水科技 (翻倍成妖) vs 近岸蛋白 (淘汰破位) 深度量化对决</span>
+        </div>
+        <span style="background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">
+          抱团生命周期 · 真实盘面检验
+        </span>
+      </div>
+
+      <div style="font-size:13px;color:#94a3b8;line-height:1.6;margin-bottom:18px;">
+        在 9.28 日老抱团出清时，资金试水点火了三个主要方向（锂电、化工染料、医药）。经历国庆假期舆情发酵与节后（10.08～10.13）实盘检验，试错方向呈现极度冰火两重天的生死大分化：<strong>善水科技穿越分歧走出翻倍妖王行情，而近岸蛋白因缺乏梯队助攻彻底破位淘汰！</strong>
+      </div>
+
+      <!-- 对决卡片网格 -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(360px, 1fr));gap:18px;margin-bottom:20px;">
+        <!-- 善水科技卡片 -->
+        <div style="background:#0f172a;border:2px solid #10b981;border-radius:12px;padding:18px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;right:0;background:#10b981;color:#fff;font-size:11px;font-weight:700;padding:3px 12px;border-bottom-left-radius:8px;">
+            👑 独立抱团妖王 · 晋级成功
+          </div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px;">
+            <span style="font-size:20px;font-weight:800;color:#f8fafc;">善水科技</span>
+            <span style="font-size:13px;color:#94a3b8;">sz301190 · 创业板 20cm</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:16px;background:rgba(16,185,129,0.08);border-radius:8px;padding:10px 14px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:11px;color:#94a3b8;">现价 (10.13)</div>
+              <div style="font-size:20px;font-weight:800;color:#34d399;">49.20 元</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:#94a3b8;">9.28启动价</div>
+              <div style="font-size:16px;font-weight:700;color:#cbd5e1;">20.79 元</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:#94a3b8;">区间最大涨幅</div>
+              <div style="font-size:18px;font-weight:800;color:#ef4444;">+136.65% 🚀</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:12px;">
+            <div style="margin-bottom:4px;"><strong style="color:#6ee7b7;">演进路径:</strong> 9.28首板(24.95) ➔ 9.29-9.30三连板(35.93) ➔ 节后加速(48.45) ➔ 10.13冲高49.90元。</div>
+            <div style="margin-bottom:4px;"><strong style="color:#6ee7b7;">成妖密码:</strong> ① 染料及中间体(还原物/6-硝基)持续涨价催化；② 科技大票抽血重创时，游资退守小市值20cm抱团；③ 具备极佳辨识度，形成资金信仰。</div>
+            <div><strong style="color:#f59e0b;">当下特征与预案:</strong> 逼近50元大关，换手11.20%，分时振幅10.11%，多空高位激烈博弈。<strong>防守位设在45.50元(5日线)</strong>。底仓宜逢高分批兑现，切忌追高接盘！</div>
+          </div>
+        </div>
+
+        <!-- 近岸蛋白卡片 -->
+        <div style="background:#0f172a;border:2px solid #ef4444;border-radius:12px;padding:18px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;right:0;background:#ef4444;color:#fff;font-size:11px;font-weight:700;padding:3px 12px;border-bottom-left-radius:8px;">
+            ❌ 试错失败 · 破位出清
+          </div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px;">
+            <span style="font-size:20px;font-weight:800;color:#f8fafc;">近岸蛋白</span>
+            <span style="font-size:13px;color:#94a3b8;">sh688137 · 科创板 20cm</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:16px;background:rgba(239,68,68,0.08);border-radius:8px;padding:10px 14px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:11px;color:#94a3b8;">现价 (10.13)</div>
+              <div style="font-size:20px;font-weight:800;color:#f87171;">137.16 元</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:#94a3b8;">节前高点</div>
+              <div style="font-size:16px;font-weight:700;color:#cbd5e1;">160.39 元</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:#94a3b8;">节后高位回撤</div>
+              <div style="font-size:18px;font-weight:800;color:#ef4444;">-14.48% 📉</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:12px;">
+            <div style="margin-bottom:4px;"><strong style="color:#fca5a5;">演进路径:</strong> 9.28超跌试探(128.08) ➔ 9.30冲高(160.39未封板) ➔ 节后单边跌破5日/10日线 ➔ 10.13跌-6.67%创节后新低。</div>
+            <div style="margin-bottom:4px;"><strong style="color:#fca5a5;">淘汰死因:</strong> ① 医药整体退潮(易明医药、津药药业跌停)，无板块梯队共振；② 科创板门槛高缺乏游资流动性接力；③ 资金去弱留强，冲高未板即遭无情弃用。</div>
+            <div><strong style="color:#f87171;">技术定性与预案:</strong> 处于典型破位阴跌通道，下方考验9.28起涨支撑128元。<strong>操盘铁律：试错失败坚决离场，破位绝不抄底！</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 盘面全景抱团格局快照 -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px;">
+        <div style="font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:8px;">🌐 同期全市场抱团生态横向对比快照 (截至 10.13 收盘)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;font-size:12px;">
+          <div style="background:#1e293b;padding:8px 12px;border-radius:6px;border-left:3px solid #ef4444;">
+            <div style="color:#94a3b8;">空间总龙 (10连板)</div>
+            <div style="font-weight:700;color:#f8fafc;">新华传媒 (600825)</div>
+            <div style="color:#ef4444;margin-top:2px;">并购重组+文化，顶格打开全市场高度</div>
+          </div>
+          <div style="background:#1e293b;padding:8px 12px;border-radius:6px;border-left:3px solid #f59e0b;">
+            <div style="color:#94a3b8;">换手高标 (6连板巨震)</div>
+            <div style="font-weight:700;color:#f8fafc;">时代万恒 (600241)</div>
+            <div style="color:#f59e0b;margin-top:2px;">锂电探路转主升，换手33.94%高位剧震</div>
+          </div>
+          <div style="background:#1e293b;padding:8px 12px;border-radius:6px;border-left:3px solid #3b82f6;">
+            <div style="color:#94a3b8;">消费接力 (6连板放量)</div>
+            <div style="font-weight:700;color:#f8fafc;">九阳股份 (002242)</div>
+            <div style="color:#93c5fd;margin-top:2px;">承接分歧流动性，10.13放量冲高+6.19%</div>
+          </div>
+          <div style="background:#1e293b;padding:8px 12px;border-radius:6px;border-left:3px solid #dc2626;">
+            <div style="color:#94a3b8;">核按钮警示 (极度风险)</div>
+            <div style="font-weight:700;color:#fca5a5;">襄阳轴承 / 园林股份</div>
+            <div style="color:#f87171;margin-top:2px;">跌停核按钮，中位跟风股惨烈通杀出清</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心板块 1: 9.28 瓦解后新周期试错雷达 -->
+    <div style="background:#111827;border:1px solid #1f2937;border-radius:12px;padding:20px;margin-bottom:28px;">
+      <div style="font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+        <span>🧪</span> <span>9.28 瓦解出清后的新周期试错方向全景矩阵</span>
+      </div>
+      <div style="font-size:13px;color:#94a3b8;margin-bottom:16px;line-height:1.5;">
+        当老抱团彻底出清时，资金流动性释放，最敏感的一批资金会在当日发动首板试探。以下为 9.28 日真实盘面多点试水的核心探路标的：
+      </div>
+
+      <div class="card-grid">
+        <div style="background:#1f2937;border:1px solid #374151;border-radius:10px;padding:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:700;color:#38bdf8;">🔋 锂电储能分支</span>
+            <span style="background:rgba(56,189,248,0.2);color:#38bdf8;font-size:11px;padding:2px 8px;border-radius:4px;">首板探路</span>
+          </div>
+          <div style="font-size:13px;color:#f1f5f9;margin-bottom:6px;"><strong>探路先锋:</strong> 时代万恒 (600241)、尚水智能 (301513)</div>
+          <div style="font-size:12px;color:#94a3b8;line-height:1.5;">
+            特征: 时代万恒打出首板，尚水智能盘中脉冲。尝试以超跌新能源赛道发起试错，后续晋级为6连板高标。
+          </div>
+        </div>
+
+        <div style="background:#1f2937;border:1px solid #374151;border-radius:10px;padding:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:700;color:#a855f7;">🧪 化工 (染料) 分支</span>
+            <span style="background:rgba(168,85,247,0.2);color:#c084fc;font-size:11px;padding:2px 8px;border-radius:4px;">独立试错</span>
+          </div>
+          <div style="font-size:13px;color:#f1f5f9;margin-bottom:6px;"><strong>探路先锋:</strong> 善水科技 (301190)</div>
+          <div style="font-size:12px;color:#94a3b8;line-height:1.5;">
+            特征: 染料及精细化工原料题材，创业板 20cm 试水涨停。后续穿越大盘分歧，一路飙升翻倍成为创业板第一妖王！
+          </div>
+        </div>
+
+        <div style="background:#1f2937;border:1px solid #374151;border-radius:10px;padding:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:700;color:#10b981;">💊 生物医药分支</span>
+            <span style="background:rgba(16,185,129,0.2);color:#34d399;font-size:11px;padding:2px 8px;border-radius:4px;">底部试水</span>
+          </div>
+          <div style="font-size:13px;color:#f1f5f9;margin-bottom:6px;"><strong>探路先锋:</strong> 近岸蛋白 (688137)</div>
+          <div style="font-size:12px;color:#94a3b8;line-height:1.5;">
+            特征: 科创板超跌创新药原料试探，属于超跌资金的防御性试水。节后缺乏梯队共振，最终试错失败破位出清。
+          </div>
+        </div>
+      </div>
+
+      <!-- 试错环境判断总结 -->
+      <div style="background:rgba(239,68,68,0.08);border:1px dashed #ef4444;border-radius:8px;padding:14px;display:flex;align-items:flex-start;gap:12px;">
+        <span style="font-size:24px;">⚠️</span>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#fca5a5;margin-bottom:4px;">为什么当前不可重仓参与试错？</div>
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6;">
+            “目前环境太差，什么能走出来依旧看不清。准备等市场转暖，资金想好进攻什么再跟随也不迟。”<br>
+            量化逻辑证明：在试错混沌期，首板晋级率不足 15%，资金处于彼此互道珍重的试水摸奖状态。只有当某一个方向<strong>打破连板高度压制</strong>或<strong>伴随大盘大阳线共振</strong>时，才是右侧胜率最高的确定性跟随节点！
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心板块 2: 淘汰板块判死刑专题 (避坑雷达) -->
+    <div style="background:#111827;border:1px solid #7f1d1d;border-radius:12px;padding:20px;margin-bottom:28px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div style="font-size:16px;font-weight:700;color:#f87171;display:flex;align-items:center;gap:8px;">
+          <span>❌</span> <span>淘汰与判死刑板块复盘：科技类为何画大红叉？</span>
+        </div>
+        <span style="background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:4px;">
+          死刑黑名单 · 严防诱多
+        </span>
+      </div>
+
+      <div style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:14px;">
+        在 8.31～9.12 的周期演进中，资金在科技类（AI应用、算力液冷、PCB、CPO芯片）频频尝试反抽，但手稿中明确画出了<strong>大红叉</strong>并批注：<br>
+        <span style="color:#f87171;font-weight:700;font-size:14px;">“至于科技，半个月前已经判死刑了。。。”</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;font-size:12px;">
+        <div style="background:rgba(0,0,0,0.3);border:1px solid #374151;border-radius:8px;padding:12px;">
+          <div style="color:#ef4444;font-weight:700;margin-bottom:4px;">8.31 AI应用分支 (淘汰)</div>
+          <div style="color:#cbd5e1;">代表票: 龙版传媒、芒果超媒</div>
+          <div style="color:#94a3b8;margin-top:4px;">脉冲一日游，缺乏资金合力，高位套牢盘沉重。</div>
+        </div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid #374151;border-radius:8px;padding:12px;">
+          <div style="color:#ef4444;font-weight:700;margin-bottom:4px;">8.31 算力液冷分支 (淘汰)</div>
+          <div style="color:#cbd5e1;">代表票: 海鸥股份 ➔ 集泰股份，康盛股份 ➔ 远东股份</div>
+          <div style="color:#94a3b8;margin-top:4px;">中军破位，个股冲高均遭遇核按钮压制。</div>
+        </div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid #374151;border-radius:8px;padding:12px;">
+          <div style="color:#ef4444;font-weight:700;margin-bottom:4px;">9.7-9.12 PCB与芯片 (淘汰)</div>
+          <div style="color:#cbd5e1;">代表票: 超声电子、崇达技术、风华高科</div>
+          <div style="color:#94a3b8;margin-top:4px;">属于大周期下行中的超跌反抽，反弹即卖点，伸手必套。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 历史各周期详细分析档案 -->
+    <div style="margin-bottom:20px;">
+      <div style="font-size:18px;font-weight:800;color:#f8fafc;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+        <span>📚</span> <span>各抱团周期深度解构档案 (点击对应锚点查阅)</span>
+      </div>
+      
+        <div id="cycle_medicine_collapse" style="background:#0f172a;border:1px solid #1e293b;border-left:4px solid #ef4444;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <span style="font-size:18px;font-weight:700;color:#f8fafc;">周期零：老医药高标抱团退潮与风险出清</span>
+              <span style="font-size:13px;color:#64748b;margin-left:8px;">(2026.08.15 - 2026.08.30)</span>
+            </div>
+            <div>
+              <span style="background:#ef4444;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">出清终结</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;background:#1e293b;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+            <div><span style="color:#64748b;">抱团主线:</span> <strong style="color:#38bdf8;">医药/微盘老抱团</strong></div>
+            <div><span style="color:#64748b;">风格特征:</span> <strong style="color:#e2e8f0;">纯游资高标连板情绪投机 ➔ 见顶核按钮退潮</strong></div>
+            <div style="grid-column:1/-1;"><span style="color:#64748b;">核心锚点事件:</span> <strong style="color:#f59e0b;">深中华断板，神奇跌停，医药全线出清</strong></div>
+          </div>
+
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;">
+            上一轮高位投机抱团彻底瓦解，老龙头神话破灭，核按钮频现，市场进入流动性出清尾声，为新周期孕育腾出资金空间。
+          </div>
+
+          
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 医药老高标
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">深中华</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">空间锚点</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">高标见顶断板，开启全市场退潮</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">神奇制药</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">退潮中军</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">连续跌停，标志老抱团逻辑破灭</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">百花医药</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">后排跟风</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">补跌出清，筹码彻底踩踏</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+          
+          
+
+          <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:10px 14px;margin-top:14px;">
+            <div style="font-size:12px;color:#a5b4fc;line-height:1.5;">
+              <strong style="color:#6366f1;">💡 周期规律总结:</strong> 老抱团不彻底出清，资金绝不敢发动新周期。深中华与神奇制药的彻底跌停，是风险释放完毕的右侧信号。
+            </div>
+          </div>
+        </div>
+        
+        <div id="cycle_consumer_agri" style="background:#0f172a;border:1px solid #1e293b;border-left:4px solid #f59e0b;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <span style="font-size:18px;font-weight:700;color:#f8fafc;">周期一：消费与农业双主线抱团 · 梯队接力周期</span>
+              <span style="font-size:13px;color:#64748b;margin-left:8px;">(2026.08.31 - 2026.09.15)</span>
+            </div>
+            <div>
+              <span style="background:#f59e0b;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">接力与出清</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;background:#1e293b;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+            <div><span style="color:#64748b;">抱团主线:</span> <strong style="color:#38bdf8;">大消费（零售/旅游） + 农业种植</strong></div>
+            <div><span style="color:#64748b;">风格特征:</span> <strong style="color:#e2e8f0;">短线情绪投机连板，龙一断板后同题材梯队补涨接力</strong></div>
+            <div style="grid-column:1/-1;"><span style="color:#64748b;">核心锚点事件:</span> <strong style="color:#f59e0b;">8.31启动 ➔ 9.4国芳断板 ➔ 9.10百大断板 ➔ 9.15金健国芳出清</strong></div>
+          </div>
+
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;">
+            深中华与神奇出清后，资金在8.31发动消费与农业。国芳集团走出5板确立主线。9.4国芳断板后并未立刻退潮，资金火速接力龙二百大集团与桂林旅游；同时农业万向德农接力亚盛集团、金健米业。9.15金健国芳彻底出清，宣告本周期闭环。
+          </div>
+
+          
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 消费主线接力链
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">国芳集团</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">龙一领跑 (5板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">8.28-9.03 五连板奠定消费抱团基石，9.4 断板</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">百大集团</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">龙二接力 (5板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">9.04 国芳断板当天秒板接力，9.07-9.09 连板加速，9.10 断板</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">桂林旅游</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">低位补涨 (4板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">9.07-9.10 四连板承接百大分歧，9.11 见顶结束</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 农业主线接力链
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">万向德农</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">领跑高标 (6板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">农业空间龙头，8.25-9.01 连续向上拉升突破高度压制</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">亚盛集团</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">中位助攻 (4板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">9.03-9.08 承接万向分歧助攻涨停</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">金健米业</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">尾声出清</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">低位防御补涨，9.15 彻底破位出清</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 伴生防御与异动分支
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">楚天龙</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">数字经济</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">独立异动，缺乏板块助攻，未能形成主抱团</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">闽东电力</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">电力先锋 (9.10起)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">消费高标断板期间暗中蓄势，为9.16大周期埋下伏笔</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+          
+            <div style="margin-top:12px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">🧪 试错分支与演进结果</div>
+              <table style="width:100%;border-collapse:collapse;background:#0f172a;border-radius:6px;overflow:hidden;">
+                <thead>
+                  <tr style="background:#1e293b;color:#94a3b8;font-size:11px;text-align:left;">
+                    <th style="padding:8px;">试错板块</th>
+                    <th style="padding:8px;">探路先锋标的</th>
+                    <th style="padding:8px;">最终演进演化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">消费零售</td>
+                  <td style="padding:8px;color:#94a3b8;">国芳集团, 百大集团</td>
+                  <td style="padding:8px;color:#c7d2fe;">✅ 晋级为主抱团核心主线</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">农业种植</td>
+                  <td style="padding:8px;color:#94a3b8;">万向德农, 亚盛集团</td>
+                  <td style="padding:8px;color:#c7d2fe;">✅ 晋级为并列抱团副线</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">数字经济</td>
+                  <td style="padding:8px;color:#94a3b8;">楚天龙</td>
+                  <td style="padding:8px;color:#c7d2fe;">⚠️ 单兵突击，跟风不足，仅作阶段性轮动</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+            
+          
+            <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:12px 16px;margin-top:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:700;color:#fca5a5;">🛑 淘汰/死刑警示: 科技类 (AI应用 / 算力液冷 / PCB / 芯片)</span>
+                <span style="font-size:11px;background:#ef4444;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600;">❌ 彻底判死刑 (假反弹 / 抽血诱多)</span>
+              </div>
+              <ul style="margin:4px 0 8px 18px;font-size:12px;color:#cbd5e1;line-height:1.5;"><li>AI应用: 龙版传媒、芒果超媒</li><li>算力液冷: 海鸥股份 -&gt; 集泰股份，康盛股份 -&gt; 远东股份</li><li>PCB: 超声电子、崇达技术、风华高科</li><li>芯片/CPO: 阶段性冲高回落</li></ul>
+              <div style="font-size:12px;color:#f87171;line-height:1.4;background:rgba(0,0,0,0.2);padding:6px 10px;border-radius:4px;">
+                <strong>死刑逻辑:</strong> 科技处于前期大周期退潮的阴跌通道，高位堆积海量套牢盘。期间任何脉冲均为假反抽与诱多出逃，资金无法形成抱团合力，伸手必吃大面。
+              </div>
+            </div>
+            
+
+          <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:10px 14px;margin-top:14px;">
+            <div style="font-size:12px;color:#a5b4fc;line-height:1.5;">
+              <strong style="color:#6366f1;">💡 周期规律总结:</strong> 龙一断板绝不是行情的瞬间休克，只要老抱团未彻底出清，资金会在同板块内寻找龙二与低位补涨接力。直到所有补涨龙均断板出清（9.15金健国芳出清），该周期才真正结束。
+            </div>
+          </div>
+        </div>
+        
+        <div id="cycle_power_subnew_trend" style="background:#0f172a;border:1px solid #1e293b;border-left:4px solid #10b981;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <span style="font-size:18px;font-weight:700;color:#f8fafc;">周期二：9.16大阳线与电力次新趋势共振周期</span>
+              <span style="font-size:13px;color:#64748b;margin-left:8px;">(2026.09.16 - 2026.09.27)</span>
+            </div>
+            <div>
+              <span style="background:#10b981;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">趋势共振</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;background:#1e293b;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+            <div><span style="color:#64748b;">抱团主线:</span> <strong style="color:#38bdf8;">电力能源 + 次新成长 + 电子制造</strong></div>
+            <div><span style="color:#64748b;">风格特征:</span> <strong style="color:#e2e8f0;">风格深刻切换: 纯投机连板 ➔ 投机与趋势共振、大阳线放量扩散</strong></div>
+            <div style="grid-column:1/-1;"><span style="color:#64748b;">核心锚点事件:</span> <strong style="color:#f59e0b;">9.16放量大阳线 (93家涨停)，闽东电力6板突破高度压制，沈鼓集团次新共振</strong></div>
+          </div>
+
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;">
+            金健国芳出清后，9.16全市场迎来放量大阳线共振。风格从单纯超短投机扩展到趋势成长。闽东电力以6连板引爆电力绿电；次新沈鼓集团引领高端装备；澳弘电子、华瓷股份接力主升。市场赚钱效应扩散，形成健康抱团格局。
+          </div>
+
+          
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 电力新能源
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">闽东电力</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">空间总龙 (6板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">9.10试错启动，9.16 顶着大阳线晋级6板确立新周期</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">金辰股份</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">新能源中军</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">趋势向上推升，助攻核心资产</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 次新与高端装备
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">沈鼓集团</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">9.17次新先锋</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">承接大阳线情绪，次新属性吸纳增量资金</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">澳弘电子</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">硬件趋势 (5板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">电子制造补强，穿越分歧</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+          
+            <div style="margin-top:12px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">🧪 试错分支与演进结果</div>
+              <table style="width:100%;border-collapse:collapse;background:#0f172a;border-radius:6px;overflow:hidden;">
+                <thead>
+                  <tr style="background:#1e293b;color:#94a3b8;font-size:11px;text-align:left;">
+                    <th style="padding:8px;">试错板块</th>
+                    <th style="padding:8px;">探路先锋标的</th>
+                    <th style="padding:8px;">最终演进演化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">电力绿电</td>
+                  <td style="padding:8px;color:#94a3b8;">闽东电力</td>
+                  <td style="padding:8px;color:#c7d2fe;">✅ 大阳线共振总龙头</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">次新制造</td>
+                  <td style="padding:8px;color:#94a3b8;">沈鼓集团, 华瓷股份</td>
+                  <td style="padding:8px;color:#c7d2fe;">✅ 风格切换后的重要增量载体</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+            
+          
+            <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:12px 16px;margin-top:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:700;color:#fca5a5;">🛑 淘汰/死刑警示: 科技老套牢盘</span>
+                <span style="font-size:11px;background:#ef4444;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600;">❌ 依然处于死刑期</span>
+              </div>
+              <ul style="margin:4px 0 8px 18px;font-size:12px;color:#cbd5e1;line-height:1.5;"><li>前期超跌科技小票</li></ul>
+              <div style="font-size:12px;color:#f87171;line-height:1.4;background:rgba(0,0,0,0.2);padding:6px 10px;border-radius:4px;">
+                <strong>死刑逻辑:</strong> 大阳线增量优先流入与大盘共振的新能源、次新与电力，老科技反抽无持续性。
+              </div>
+            </div>
+            
+
+          <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:10px 14px;margin-top:14px;">
+            <div style="font-size:12px;color:#a5b4fc;line-height:1.5;">
+              <strong style="color:#6366f1;">💡 周期规律总结:</strong> 当老抱团彻底出清后，一旦出现指数大阳线共振，新周期将迅速从试错期跃升至主升期，此时应果断放弃老方向，重拳出击共振新主线！
+            </div>
+          </div>
+        </div>
+        
+        <div id="cycle_current_chaos_trial" style="background:#0f172a;border:1px solid #1e293b;border-left:4px solid #8b5cf6;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <span style="font-size:18px;font-weight:700;color:#f8fafc;">周期三：9.28老抱团出清 · 新周期混沌多点试错期</span>
+              <span style="font-size:13px;color:#64748b;margin-left:8px;">(2026.09.28 - 2026.09.30)</span>
+            </div>
+            <div>
+              <span style="background:#8b5cf6;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">混沌试错 (等待转暖)</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;background:#1e293b;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+            <div><span style="color:#64748b;">抱团主线:</span> <strong style="color:#38bdf8;">锂电储能 / 化工染料 / 生物医药 / 混沌多点试错</strong></div>
+            <div><span style="color:#64748b;">风格特征:</span> <strong style="color:#e2e8f0;">老抱团出清完成，资金多点点火试水，环境低迷看不清，观察等待市场转暖</strong></div>
+            <div style="grid-column:1/-1;"><span style="color:#64748b;">核心锚点事件:</span> <strong style="color:#f59e0b;">9.28老抱团出清时，就可以开始试错新周期了。但目前环境太差，什么能走出来依旧看不清。</strong></div>
+          </div>
+
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;">
+            9.28日前期老抱团出清完毕，敏锐资金立即启动新周期试错。锂电(时代万恒、尚水智能)、化工染料(善水科技)、医药(近岸蛋白)等多点点火。然而由于当前大盘量能萎缩、环境太差，主线尚未凝聚共识。战术上保持防守观察，等市场转暖、资金想好进攻什么再跟随也不迟！
+          </div>
+
+          
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 9.28 新周期试错先锋池
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">时代万恒</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">锂电探路</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">首板涨停，试探新能源超跌反弹与储能抱团可能</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">尚水智能</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">锂电设备</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">日内助攻，观察是否形成板块梯队</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">善水科技</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">化工(染料)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">首板试错，化工原料周期品异动</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">近岸蛋白</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">生物医药</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">底部探路，医药方向多点试水</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+          
+            <div style="margin-top:12px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">🧪 试错分支与演进结果</div>
+              <table style="width:100%;border-collapse:collapse;background:#0f172a;border-radius:6px;overflow:hidden;">
+                <thead>
+                  <tr style="background:#1e293b;color:#94a3b8;font-size:11px;text-align:left;">
+                    <th style="padding:8px;">试错板块</th>
+                    <th style="padding:8px;">探路先锋标的</th>
+                    <th style="padding:8px;">最终演进演化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">锂电储能</td>
+                  <td style="padding:8px;color:#94a3b8;">时代万恒, 尚水智能</td>
+                  <td style="padding:8px;color:#c7d2fe;">🔍 混沌试错中 (等待板块梯队是否建立)</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">化工 (染料)</td>
+                  <td style="padding:8px;color:#94a3b8;">善水科技</td>
+                  <td style="padding:8px;color:#c7d2fe;">🔍 混沌试错中 (独立首板，观察持续性)</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">生物医药</td>
+                  <td style="padding:8px;color:#94a3b8;">近岸蛋白</td>
+                  <td style="padding:8px;color:#c7d2fe;">🔍 混沌试错中 (超跌探路，等待行业政策催化)</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+            
+          
+            <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:12px 16px;margin-top:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:700;color:#fca5a5;">🛑 淘汰/死刑警示: 科技类 (AI/芯片/CPO/PCB)</span>
+                <span style="font-size:11px;background:#ef4444;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600;">❌ 半个月前已被判死刑</span>
+              </div>
+              <ul style="margin:4px 0 8px 18px;font-size:12px;color:#cbd5e1;line-height:1.5;"><li>科技全分支</li></ul>
+              <div style="font-size:12px;color:#f87171;line-height:1.4;background:rgba(0,0,0,0.2);padding:6px 10px;border-radius:4px;">
+                <strong>死刑逻辑:</strong> 半个月前早已明确判死刑！套牢盘极为沉重，在当前存量缩量甚至环境极差的背景下，绝对没有能力支撑科技发动新抱团，切勿接力！
+              </div>
+            </div>
+            
+
+          <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:10px 14px;margin-top:14px;">
+            <div style="font-size:12px;color:#a5b4fc;line-height:1.5;">
+              <strong style="color:#6366f1;">💡 周期规律总结:</strong> 9.28日老抱团出清时，就可以开始试错新周期了，但目前环境太差，什么能走出来依旧看不清。准备等市场转暖，资金想好进攻什么再跟随也不迟！
+            </div>
+          </div>
+        </div>
+        
+        <div id="cycle_october_bifurcation" style="background:#0f172a;border:1px solid #1e293b;border-left:4px solid #f59e0b;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <span style="font-size:18px;font-weight:700;color:#f8fafc;">周期四：节后去伪存真 · 善水科技20cm成妖与抱团极致分化 (最新)</span>
+              <span style="font-size:13px;color:#64748b;margin-left:8px;">(2026.10.08 - 至今)</span>
+            </div>
+            <div>
+              <span style="background:#f59e0b;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;">抱团极致分化 (去伪存真)</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;background:#1e293b;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+            <div><span style="color:#64748b;">抱团主线:</span> <strong style="color:#38bdf8;">精细化工染料(善水科技) / 重组传媒(新华传媒) / 锂电(时代万恒) / 独立妖股抱团</strong></div>
+            <div><span style="color:#64748b;">风格特征:</span> <strong style="color:#e2e8f0;">去伪存真与极度分化: 善水科技20cm翻倍成妖(+136%)，新华传媒10板空间总龙，近岸蛋白试错失败破位(-15%)，中位核按钮与科技权重抽血</strong></div>
+            <div style="grid-column:1/-1;"><span style="color:#64748b;">核心锚点事件:</span> <strong style="color:#f59e0b;">善水科技狂飙翻倍逼近50元大关，新华传媒10连板顶格压制，时代万恒6板放量34%，近岸蛋白跌破支撑淘汰出清</strong></div>
+          </div>
+
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;">
+            9.28试错先锋在节后经历生死大考：善水科技凭借精细化工染料中间体涨价与独立资金抱团，走出3连板20cm及节后趋势逼空，从20.79元狂飙至49.20元，涨幅+136.6%成为创业板第一妖王；新华传媒晋级10板空间总龙；时代万恒走出6板后在10.13遭遇33.9%天量换手分歧。与之形成鲜明对比的是，医药先锋近岸蛋白由于板块无梯队助攻且行业整体回调，节后连续下挫破位（160.39元跌至137.16元，-14.5%），试错宣告失败。盘面呈现&#x27;冰火两重天、赢家通吃、弃弱抱强&#x27;的极致结构特征。
+          </div>
+
+          
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 创业板20cm独立妖王抱团链
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">善水科技 (301190)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">9.28试错首板 (24.95)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">化工染料中间体涨价驱动，资金多点点火试探</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">善水科技 (301190)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">9.29-9.30 三连板 (35.93)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">节前资金锁仓加速，晋级创业板20cm高度龙头</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">善水科技 (301190)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">10.08-10.12 趋势主升 (48.45)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">节后无视大盘科技下杀，连阳逼空穿越分歧</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">善水科技 (301190)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">10.13 高位放量震荡 (49.20)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">冲高49.90元逼近50大关，换手11.2%，多空进入高位大分歧</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 主板连板空间与分歧接力链
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">新华传媒 (600825)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">空间总龙 (10连板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">重组+文化传媒，一字加速打出全市场高度天花板</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">时代万恒 (600241)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">锂电高标 (6连板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">9.28探路起步走出6板，10.13在13.85遭遇天量换手分歧(换手34%)</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">九阳股份 (002242)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">消费接力 (6连板)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">承接高位分歧流动性，10.13盘中放量冲高+6.19%</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+            <div style="margin-bottom:14px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                <span style="color:#6366f1;">🔗</span> 试错失败与淘汰出清链 (反面警示)
+              </div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">近岸蛋白 (688137)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">9.28超跌试错</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">生物医药底部试水，9.30最高冲至160.39元</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">近岸蛋白 (688137)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">节后破位淘汰</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">医药板块全线回调(易明医药、津药药业大跌)，缺乏梯队，单边跌破支撑</div>
+                </div>
+                <div style="color:#6366f1;font-size:18px;margin:0 8px;">➔</div>
+                
+                <div style="flex:1;min-width:180px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-weight:700;color:#f8fafc;font-size:14px;">近岸蛋白 (688137)</span>
+                    <span style="font-size:11px;color:#cbd5e1;background:rgba(99,102,241,0.2);padding:1px 6px;border-radius:4px;">10.13加速下探 (137.16)</span>
+                  </div>
+                  <div style="font-size:12px;color:#94a3b8;line-height:1.4;">跌-6.67%创节后新低，试错彻底宣告失败，落入淘汰出清通道</div>
+                </div>
+                
+                
+              </div>
+            </div>
+            
+          
+            <div style="margin-top:12px;">
+              <div style="font-size:13px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">🧪 试错分支与演进结果</div>
+              <table style="width:100%;border-collapse:collapse;background:#0f172a;border-radius:6px;overflow:hidden;">
+                <thead>
+                  <tr style="background:#1e293b;color:#94a3b8;font-size:11px;text-align:left;">
+                    <th style="padding:8px;">试错板块</th>
+                    <th style="padding:8px;">探路先锋标的</th>
+                    <th style="padding:8px;">最终演进演化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">化工 (染料/中间体)</td>
+                  <td style="padding:8px;color:#94a3b8;">善水科技 (301190)</td>
+                  <td style="padding:8px;color:#c7d2fe;">🏆 晋级成功！从9.28首板飙升至49.20(+136%)，创业板独立抱团第一妖王</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">并购重组 / 传媒</td>
+                  <td style="padding:8px;color:#94a3b8;">新华传媒 (600825)</td>
+                  <td style="padding:8px;color:#c7d2fe;">👑 空间总龙！10连板压制全场，打开投机高度天花板</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">锂电储能</td>
+                  <td style="padding:8px;color:#94a3b8;">时代万恒 (600241)</td>
+                  <td style="padding:8px;color:#c7d2fe;">⚠️ 6板见顶大分歧，换手33.94%，注意高位震荡与接力风险</td>
+                </tr>
+                
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;">
+                  <td style="padding:8px;color:#f1f5f9;font-weight:600;">生物医药</td>
+                  <td style="padding:8px;color:#94a3b8;">近岸蛋白 (688137)</td>
+                  <td style="padding:8px;color:#c7d2fe;">❌ 试错失败！无梯队助攻，节后连续单边破位退潮(-15%)</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+            
+          
+            <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:12px 16px;margin-top:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:700;color:#fca5a5;">🛑 淘汰/死刑警示: 大容量科技成长 (CPO / 算力液冷 / 半导体)</span>
+                <span style="font-size:11px;background:#ef4444;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600;">❌ 坚决判死刑 (大盘最大抽血重灾区)</span>
+              </div>
+              <ul style="margin:4px 0 8px 18px;font-size:12px;color:#cbd5e1;line-height:1.5;"><li>CPO光模块: 中际旭创、新易盛、天孚通信</li><li>算力硬件: 工业富联、浪潮信息</li><li>半导体芯片: 阶段性冲高反杀</li></ul>
+              <div style="font-size:12px;color:#f87171;line-height:1.4;background:rgba(0,0,0,0.2);padding:6px 10px;border-radius:4px;">
+                <strong>死刑逻辑:</strong> 10.12-10.13中际旭创、工业富联等科技权重单日净流出超300亿，拖累创业板指单日大跌-2.32%。科技老套牢盘泰山压顶，机构持续减仓兑现，绝不可伸手接飞刀！
+              </div>
+            </div>
+            
+            <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:12px 16px;margin-top:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:700;color:#fca5a5;">🛑 淘汰/死刑警示: 弱势试错医药假反弹</span>
+                <span style="font-size:11px;background:#ef4444;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600;">❌ 试错淘汰出清 (严防补跌)</span>
+              </div>
+              <ul style="margin:4px 0 8px 18px;font-size:12px;color:#cbd5e1;line-height:1.5;"><li>科创板原料: 近岸蛋白 (688137)</li><li>中位医药: 易明医药 (-4.69%)、津药药业 (跌停)</li></ul>
+              <div style="font-size:12px;color:#f87171;line-height:1.4;background:rgba(0,0,0,0.2);padding:6px 10px;border-radius:4px;">
+                <strong>死刑逻辑:</strong> 医药无持续性政策刺激与大资金板块性介入，个股超跌脉冲仅为跟风试水，一旦大盘走弱资金迅速弃弱留强，导致近岸蛋白等破位杀跌。
+              </div>
+            </div>
+            
+
+          <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:10px 14px;margin-top:14px;">
+            <div style="font-size:12px;color:#a5b4fc;line-height:1.5;">
+              <strong style="color:#6366f1;">💡 周期规律总结:</strong> 试错期结束后的关键法则：‘去伪存真、弃弱抱强’！善水科技之所以能走出+136%大妖行情，是因为其在首板后迅速以20cm连板凝聚了全市场投机合力；而近岸蛋白缺乏板块助攻，冲高后迅速沦为弃子。面对妖股（善水科技、时代万恒）高位巨震应以防守锁利为主，对破位弱股（近岸蛋白）绝不抱有幻想抢反弹！
+            </div>
+          </div>
+        </div>
+        
+    </div>
+
+    <!-- 底部版权与免责声明 -->
+    <div style="text-align:center;padding:30px 0;border-top:1px solid #1e293b;font-size:12px;color:#64748b;">
+      量化主线追踪系统 · 抱团周期与新周期试错分析专项研究 · 基于真实量化盘面与游资战法实证
+    </div>
+  </div>
+</body>
+</html>

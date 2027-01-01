@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-report-theme="mainline" data-report-theme-revision="94c764d064dc8ed3">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="report-date" content="2026-12-09">
+<title>2026-12-09 数据问题与决策审计</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117; color: #e6edf3;
+      font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+      padding: 24px; line-height: 1.6; min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .audit-header { margin: 12px 0 24px; padding-bottom: 18px; border-bottom: 1px solid #30363d; }
+    .audit-header h1 { font-size: 26px; font-weight: 800; color: #f0f6fc; margin-bottom: 6px; }
+    .audit-header p { color: #8b949e; font-size: 13px; }
+    .audit-section { margin-top: 26px; }
+    .audit-section-title {
+      font-size: 16px; font-weight: 700; color: #f0f6fc;
+      margin-bottom: 12px; padding-left: 10px; border-left: 3px solid #58a6ff;
+    }
+    .quality-card {
+      margin: 10px 0 14px; padding: 12px 16px; border: 1px solid #30363d;
+      border-radius: 8px; background: #161b22;
+    }
+    .quality-summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .quality-summary-status { color: #d29922; font-size: 12px; }
+    .quality-note, .quality-hint { color: #8b949e; font-size: 12px; margin-top: 6px; }
+    .quality-metrics {
+      margin: 12px 0; padding: 14px 16px; border: 1px solid #30363d;
+      border-radius: 8px; background: #161b22; font-size: 12px;
+    }
+    .metric-title { font-size: 13px; font-weight: 700; color: #f0f6fc; margin-bottom: 8px; }
+    .metric-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; color: #c9d1d9; }
+    .metric-note { color: #8b949e; margin-top: 8px; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #21262d; text-align: left; }
+    th { color: #8b949e; background: #1c232d; font-weight: 600; }
+    footer {
+      margin-top: 40px; padding-top: 18px; text-align: center;
+      color: #6e7681; font-size: 12px; border-top: 1px solid #30363d;
+    }
+    </style>
+<!-- mainline-report-theme:start --><style id="mainline-report-theme">/* ==========================================================================
+   主线强度追踪终端 · OpenBB Borderless Zinc Design System
+   默认：深炭锌灰终端 (Dark Zinc-950) · 顶部一键切换：高对比纸感浅色 (Light Zinc)
+   核心克制：去重边框与霓虹光晕，以微表面阶梯层级 + 等宽右对齐数值 + 语义克制替代装饰
+   ========================================================================== */
+
+html[data-report-theme="mainline"] {
+  color-scheme: dark;
+  --rt-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rt-font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Dark Palette: OpenBB Zinc */
+  --rt-bg: #09090b;
+  --rt-surface: #111114;
+  --rt-card: #16161a;
+  --rt-well: #0d0d10;
+  --rt-soft: #1d1d22;
+  --rt-hover: #27272e;
+  --rt-border: rgba(255, 255, 255, 0.08);
+  --rt-border-strong: rgba(255, 255, 255, 0.14);
+  --rt-divider: rgba(255, 255, 255, 0.055);
+
+  --rt-text: #f4f4f5;
+  --rt-text-sec: #d4d4d8;
+  --rt-muted: #a1a1aa;
+  --rt-dim: #71717a;
+
+  /* Semantic & Terminal Accents (严格克制，保留A股红涨绿跌) */
+  --rt-link: #38bdf8;
+  --rt-link-soft: rgba(56, 189, 248, 0.12);
+  --rt-link-border: rgba(56, 189, 248, 0.30);
+
+  --rt-up: #f43f5e;
+  --rt-up-soft: rgba(244, 63, 94, 0.12);
+  --rt-red: #f43f5e;
+  --rt-down: #10b981;
+  --rt-down-soft: rgba(16, 185, 129, 0.12);
+  --rt-warn: #f59e0b;
+  --rt-warn-soft: rgba(245, 158, 11, 0.12);
+
+  /* Preserve dark stage for pastel SVG wordclouds */
+  --rt-wc-bg: #121216;
+  --rt-wc-border: rgba(255, 255, 255, 0.09);
+
+  /* Bridge legacy inline variables across all report modules */
+  --bg: var(--rt-bg);
+  --bg-color: var(--rt-bg);
+  --bg-primary: var(--rt-bg);
+  --bg-main: var(--rt-bg);
+  --surface: var(--rt-surface);
+  --card: var(--rt-surface);
+  --card-bg: var(--rt-surface);
+  --bg-card: var(--rt-surface);
+  --bg-card-sub: var(--rt-well);
+  --bg-card-hover: var(--rt-hover);
+  --soft: var(--rt-soft);
+  --line: var(--rt-border);
+  --border-color: var(--rt-border);
+  --text: var(--rt-text);
+  --text-primary: var(--rt-text);
+  --text-main: var(--rt-text);
+  --text-bright: var(--rt-text);
+  --text-white: var(--rt-text);
+  --text-secondary: var(--rt-muted);
+  --text-sub: var(--rt-muted);
+  --bg-secondary: var(--rt-well);
+  --border-subtle: var(--rt-border);
+  --muted: var(--rt-muted);
+  --accent-blue: var(--rt-link);
+  --accent-red: var(--rt-up);
+  --accent-red-deep: var(--rt-text);
+  --accent-green: var(--rt-down);
+  --accent-gold: var(--rt-warn);
+  --red: var(--rt-up);
+  --green: var(--rt-down);
+  --amber: var(--rt-warn);
+  --up: var(--rt-up);
+  --down: var(--rt-down);
+  --glass-blur: blur(10px);
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] {
+  color-scheme: light;
+  --rt-bg: #f8fafc;
+  --rt-surface: #ffffff;
+  --rt-card: #ffffff;
+  --rt-well: #f1f5f9;
+  --rt-soft: #eef2f6;
+  --rt-hover: #e2e8f0;
+  --rt-border: rgba(15, 23, 42, 0.09);
+  --rt-border-strong: rgba(15, 23, 42, 0.17);
+  --rt-divider: rgba(15, 23, 42, 0.06);
+
+  --rt-text: #09090b;
+  --rt-text-sec: #27272a;
+  --rt-muted: #52525b;
+  --rt-dim: #71717a;
+
+  --rt-link: #0284c7;
+  --rt-link-soft: rgba(2, 132, 199, 0.10);
+  --rt-link-border: rgba(2, 132, 199, 0.30);
+
+  --rt-up: #dc2626;
+  --rt-up-soft: rgba(220, 38, 38, 0.08);
+  --rt-red: #dc2626;
+  --rt-down: #059669;
+  --rt-down-soft: rgba(5, 150, 105, 0.09);
+  --rt-warn: #b45309;
+  --rt-warn-soft: rgba(180, 83, 9, 0.10);
+
+  /* Wordcloud SVGs contain bright pastel ink calibrated for #161b22 */
+  --rt-wc-bg: #141418;
+  --rt-wc-border: rgba(15, 23, 42, 0.14);
+}
+
+/* Global reset & typographic precision */
+html[data-report-theme="mainline"],
+html[data-report-theme="mainline"] body {
+  background: var(--rt-bg) !important;
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-sans) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.62;
+  letter-spacing: -0.005em;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-report-theme="mainline"] *,
+html[data-report-theme="mainline"] *::before,
+html[data-report-theme="mainline"] *::after {
+  box-sizing: border-box;
+}
+
+html[data-report-theme="mainline"] ::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: var(--rt-text);
+}
+
+html[data-report-theme="mainline"] :focus-visible {
+  outline: 2px solid var(--rt-link) !important;
+  outline-offset: 2px;
+}
+
+/* Subtle terminal scrollbars */
+html[data-report-theme="mainline"] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-track {
+  background: var(--rt-bg);
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.28);
+  border-radius: 999px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.48);
+}
+
+/* Container width rhythm */
+html[data-report-theme="mainline"] .container,
+html[data-report-theme="mainline"] .wrap,
+html[data-report-theme="mainline"] main {
+  max-width: 1420px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Headings: Neutral crisp ink, zero heavy left border stripe or red-flooded headers */
+html[data-report-theme="mainline"] h1,
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] h3,
+html[data-report-theme="mainline"] h4 {
+  font-family: var(--rt-font-sans);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+html[data-report-theme="mainline"] h1 {
+  color: var(--rt-text) !important;
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 700;
+  line-height: 1.24;
+  text-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] .section-title {
+  color: var(--rt-text) !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.38 !important;
+  margin: 34px 0 14px !important;
+  padding: 0 0 10px 0 !important;
+  border: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid var(--rt-border) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-report-theme="mainline"] h3 {
+  color: var(--rt-text) !important;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-report-theme="mainline"] a {
+  color: var(--rt-link);
+}
+
+/* Scroll targets under sticky nav */
+html[data-report-theme="mainline"] section[id],
+html[data-report-theme="mainline"] [id^="sec-"],
+html[data-report-theme="mainline"] h2[id] {
+  scroll-margin-top: 76px;
+}
+
+/* Top Navigation Dock (Unified Glass Zinc Utility Bar - higher specificity to beat body styles) */
+html[data-report-theme="mainline"]:root body .top-nav,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .topbar,
+html[data-report-theme="mainline"] .nav-bar,
+html[data-report-theme="mainline"] header.nav,
+html[data-report-theme="mainline"] body > nav {
+  background: color-mix(in srgb, var(--rt-surface) 92%, transparent) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(12px);
+  box-shadow: none !important;
+  margin: 0 auto 14px !important;
+  padding: 8px 14px !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav {
+  max-width: 1420px;
+}
+
+html[data-report-theme="mainline"] .top-nav-pills,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a,
+html[data-report-theme="mainline"] .report-nav a,
+html[data-report-theme="mainline"] .top-nav .nav-item,
+html[data-report-theme="mainline"] body > nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--rt-border) !important;
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a:hover,
+html[data-report-theme="mainline"] .report-nav a:hover,
+html[data-report-theme="mainline"] body > nav a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a.active,
+html[data-report-theme="mainline"] .top-nav .nav-item.active,
+html[data-report-theme="mainline"] .top-nav span[style*="rgba(88,166,255"],
+html[data-report-theme="mainline"] .report-nav a.active {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+  font-weight: 650 !important;
+}
+
+html[data-report-theme="mainline"] .top-nav .nav-title,
+html[data-report-theme="mainline"] .top-nav-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Segmented Dark / Light Theme Switcher */
+html[data-report-theme="mainline"] .qt-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--rt-well);
+  border: 1px solid var(--rt-border);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+html[data-report-theme="mainline"] .qt-theme-switch.qt-theme-floating {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 9999;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rt-muted);
+  font-family: var(--rt-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn:hover {
+  color: var(--rt-text);
+  background: var(--rt-soft);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn[aria-pressed="true"] {
+  background: var(--rt-surface);
+  color: var(--rt-text);
+  border-color: var(--rt-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+/* Masthead / Dashboard Header */
+html[data-report-theme="mainline"] .dashboard-header {
+  max-width: 1420px;
+  margin: 0 auto 18px !important;
+  padding: 16px 20px !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header h1 {
+  margin: 0 !important;
+  font-size: 22px !important;
+  color: var(--rt-text) !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links,
+html[data-report-theme="mainline"] .dashboard-header .meta-row {
+  justify-content: flex-start !important;
+  color: var(--rt-muted) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 12px !important;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links a,
+html[data-report-theme="mainline"] .dashboard-header .nav-links span {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  font-family: var(--rt-font-sans);
+  font-size: 12px !important;
+}
+
+/* In-Page Quick Directory (.report-toc) */
+html[data-report-theme="mainline"] .report-toc {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  margin: 12px 0 18px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .report-toc strong {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .report-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px !important;
+  border-radius: 6px !important;
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .report-toc a:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* OpenBB Borderless Surface Panels & Cards (No Glowing Halos, No Thick Side Bars) */
+html[data-report-theme="mainline"] .card,
+html[data-report-theme="mainline"] .panel,
+html[data-report-theme="mainline"] .summary-card,
+html[data-report-theme="mainline"] .conclusion-card,
+html[data-report-theme="mainline"] .chart-container,
+html[data-report-theme="mainline"] .sub-tracks-drawer,
+html[data-report-theme="mainline"] .section-card,
+html[data-report-theme="mainline"] .box {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .summary-card:hover {
+  transform: none !important;
+  border-color: var(--rt-border-strong) !important;
+  background: var(--rt-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .label {
+  color: var(--rt-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .value {
+  font-family: var(--rt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Enforce <=1px borders on cards/callouts to satisfy Craft Floor */
+html[data-report-theme="mainline"] [style*="border-left:4px"],
+html[data-report-theme="mainline"] [style*="border-left: 4px"],
+html[data-report-theme="mainline"] [style*="border-left:5px"],
+html[data-report-theme="mainline"] [style*="border-left: 5px"],
+html[data-report-theme="mainline"] [style*="border-left:3px"],
+html[data-report-theme="mainline"] [style*="border-left: 3px"],
+html[data-report-theme="mainline"] .r-body,
+html[data-report-theme="mainline"] .fp-block-title,
+html[data-report-theme="mainline"] .dbd-card h4,
+html[data-report-theme="mainline"] .dbd-pb-title,
+html[data-report-theme="mainline"] .dbd-pb-cmd,
+html[data-report-theme="mainline"] .phase {
+  border-left-width: 1px !important;
+}
+
+html[data-report-theme="mainline"] [style*="box-shadow: 0 0"],
+html[data-report-theme="mainline"] [style*="box-shadow:0 0"] {
+  box-shadow: none !important;
+}
+
+/* Decision Dashboard (.dbd-*) OpenBB Terminal Polish */
+html[data-report-theme="mainline"] .dbd-wrap {
+  margin: 18px 0 28px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+  border-radius: 10px !important;
+  padding: 18px 22px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left h2 {
+  border-bottom: none !important;
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  color: var(--rt-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left .dbd-sub,
+html[data-report-theme="mainline"] .dbd-desc {
+  color: var(--rt-text-sec) !important;
+  border-top-color: var(--rt-divider) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-right {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-radius: 8px !important;
+  padding: 10px 16px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-value {
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 20px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-win {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox,
+html[data-report-theme="mainline"] .dbd-card,
+html[data-report-theme="mainline"] .dbd-playbook,
+html[data-report-theme="mainline"] details.dbd-evidence {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox-primary {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbig {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hsub,
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 7px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-card h4 {
+  border-left: none !important;
+  padding-left: 0 !important;
+  color: var(--rt-muted) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi {
+  font-family: var(--rt-font-mono);
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi.dbd-red {
+  color: var(--rt-up) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-green {
+  color: var(--rt-down) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-yellow {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"]:root body .dbd-pb-title {
+  border-left: none !important;
+  border-left-width: 0 !important;
+  padding-left: 0 !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-scen.dbd-base {
+  box-shadow: none !important;
+  border: 1px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+/* Wordclouds: Always maintain calibrated dark stage for pastel inks */
+html[data-report-theme="mainline"] [data-wc-stage],
+html[data-report-theme="mainline"] .wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  border-radius: 10px !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"] [data-wc-stage] h3,
+html[data-report-theme="mainline"] [data-wc-stage] h4,
+html[data-report-theme="mainline"] [data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Tables: Crisp borderless horizontal hairlines + dense scannability */
+html[data-report-theme="mainline"] .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+html[data-report-theme="mainline"] table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--rt-surface) !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+html[data-report-theme="mainline"] thead th,
+html[data-report-theme="mainline"] th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+  border-bottom: 1px solid var(--rt-border-strong) !important;
+  font-weight: 600 !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 9px 10px !important;
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] td {
+  border-bottom: 1px solid var(--rt-divider) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12.5px;
+  padding: 8px 10px !important;
+  vertical-align: middle;
+}
+
+html[data-report-theme="mainline"] tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+
+/* Override global legacy tr:nth-child(2n) { background:#1b2128 } in both Dark & Light modes */
+html[data-report-theme="mainline"]:root body table tr,
+html[data-report-theme="mainline"]:root body table tr:nth-child(2n),
+html[data-report-theme="mainline"]:root body table tr:nth-child(even),
+html[data-report-theme="mainline"]:root body table tr:nth-child(odd) {
+  background: transparent !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--rt-soft) 50%, transparent) !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+html[data-report-theme="mainline"]:root body table th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] td.report-num,
+html[data-report-theme="mainline"] th.report-num {
+  text-align: right;
+  font-family: var(--rt-font-mono);
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] .echelon-table .height-cell {
+  background: var(--rt-soft) !important;
+  color: var(--rt-link) !important;
+  font-family: var(--rt-font-mono);
+}
+
+html[data-report-theme="mainline"] .matrix-table .sub-th {
+  background: var(--rt-well) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] .r-body {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Status Chips & Trend Tags */
+html[data-report-theme="mainline"] .rating-bar {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+}
+html[data-report-theme="mainline"] .rating-tag,
+html[data-report-theme="mainline"] .lb-item,
+html[data-report-theme="mainline"] .lb-tab {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"] .lb-tab.active {
+  background: var(--rt-up) !important;
+  border-color: var(--rt-up) !important;
+  color: #ffffff !important;
+}
+
+/* Specialized Subpage Hub Cards (Screenshot 5 Upgrade) */
+html[data-report-theme="mainline"] .bottom-subpage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 22px;
+}
+
+html[data-report-theme="mainline"] .hub-card {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 16px 18px !important;
+  box-shadow: none !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"] .hub-card::before {
+  height: 2px !important;
+  opacity: 0.85;
+}
+
+html[data-report-theme="mainline"] .hub-card h3 {
+  color: var(--rt-text) !important;
+  font-size: 15px !important;
+  margin: 0 0 6px !important;
+}
+
+html[data-report-theme="mainline"] .hub-card p {
+  color: var(--rt-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 12px !important;
+  border-radius: 7px !important;
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* Subpage Conclusions & Legacy Inline Surface Bridges (Dark & Light Parity) */
+html[data-report-theme="mainline"] [style*="background:#0d1117"],
+html[data-report-theme="mainline"] [style*="background: #0d1117"],
+html[data-report-theme="mainline"] [style*="background:#0b0f19"],
+html[data-report-theme="mainline"] [style*="background:#0f141c"],
+html[data-report-theme="mainline"] [style*="background:#010409"],
+html[data-report-theme="mainline"] [style*="background:#090e15"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#161b22"],
+html[data-report-theme="mainline"] [style*="background: #161b22"],
+html[data-report-theme="mainline"] [style*="background:#111620"],
+html[data-report-theme="mainline"] [style*="background:rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22, 27, 34"],
+html[data-report-theme="mainline"] [style*="background:rgba(0,0,0,0.5)"],
+html[data-report-theme="mainline"] [style*="background: rgba(0,0,0,0.5)"] {
+  background: var(--rt-surface) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#1c2128"],
+html[data-report-theme="mainline"] [style*="background: #1c2128"],
+html[data-report-theme="mainline"] [style*="background:#21262d"],
+html[data-report-theme="mainline"] [style*="background: #21262d"],
+html[data-report-theme="mainline"] [style*="background:#182637"],
+html[data-report-theme="mainline"] [style*="background:#192a40"] {
+  background: var(--rt-soft) !important;
+}
+
+html[data-report-theme="mainline"] [style*="border:1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border-color:#30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #527a9c"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #54718f"] {
+  border-color: var(--rt-border) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#dbe7f3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e0e0e0"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8eef5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="background:#0d1117"] b[style*="color:#fff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [data-wc-preserve-skip] {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#b1bac4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#9aa7b4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #9aa7b4"] {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79b8ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79c0ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#00cccc"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-plate {
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#bc8cff"] {
+  color: #7c3aed !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffcc00"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffd700"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e3b341"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#d29922"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0883e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8b66a"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-name {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff8888"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff7b72"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f85149"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-stop {
+  color: var(--rt-up) !important;
+}
+
+/* Hot Theme Section (.hot-theme-section) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hot-theme-section {
+  --ht-bg: var(--rt-surface) !important;
+  --ht-card: var(--rt-well) !important;
+  --ht-line: var(--rt-border) !important;
+  --ht-text: var(--rt-text-sec) !important;
+  --ht-accent: var(--rt-link) !important;
+  --ht-muted: var(--rt-muted) !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section h2,
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card h3,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-verdict {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-focus-item,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-thesis {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-follow {
+  color: var(--rt-muted) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .learned-theme-card header span,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-metric,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-cooling b {
+  color: var(--rt-warn) !important;
+}
+
+/* Portal Page (.wrap / publish_site.py) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hero,
+html[data-report-theme="mainline"]:root body .verdict,
+html[data-report-theme="mainline"]:root body .dashboard-entry,
+html[data-report-theme="mainline"]:root body .dragon-entry,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"],
+html[data-report-theme="mainline"]:root body div[style*="linear-gradient"]:not(.dbd-gauge-track):not([data-wc-stage]),
+html[data-report-theme="mainline"]:root body section[style*="linear-gradient"] {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+  box-shadow: none !important;
+}
+html[data-report-theme="mainline"]:root body .dashboard-entry:hover,
+html[data-report-theme="mainline"]:root body .dragon-entry:hover,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"]:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+html[data-report-theme="mainline"]:root body .day {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .day:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+}
+html[data-report-theme="mainline"]:root body .de-title,
+html[data-report-theme="mainline"]:root body .verdict-head,
+html[data-report-theme="mainline"]:root body .verdict-play,
+html[data-report-theme="mainline"]:root body .verdict-reads b,
+html[data-report-theme="mainline"]:root body .hero-info .date {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .de-label,
+html[data-report-theme="mainline"]:root body .de-right {
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .de-sub,
+html[data-report-theme="mainline"]:root body .tagline,
+html[data-report-theme="mainline"]:root body .hero-info .sub {
+  color: var(--rt-muted) !important;
+}
+
+/* Re-apply subtle borderless spacing & clean conclusion cards */
+html[data-report-theme="mainline"] .qt-concl-card {
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+html[data-report-theme="mainline"] .qt-concl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+html[data-report-theme="mainline"] .qt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--rt-soft);
+  border: 1px solid var(--rt-border);
+  color: var(--rt-text-sec);
+}
+
+/* Keep crowding opportunity links readable */
+html[data-report-theme="mainline"] #sec-crowding-opportunity > a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Daily Fupan Section + Recap + Next-Day Plan + Zhao Subpage Parity */
+html[data-report-theme="mainline"]:root body .daily-fupan-section,
+html[data-report-theme="mainline"]:root body .trend-regime,
+html[data-report-theme="mainline"]:root body .phase-resonance-block,
+html[data-report-theme="mainline"]:root body .law-card,
+html[data-report-theme="mainline"]:root body .summary-item,
+html[data-report-theme="mainline"]:root body .top-part-navigator {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"]:root body .part-banner {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--rt-link) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .hero-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .sec-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .part-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .law-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .chart-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .stock-name,
+html[data-report-theme="mainline"][data-color-mode="light"] .card .v,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-val,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-action-box {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .part-subtitle,
+html[data-report-theme="mainline"][data-color-mode="light"] .top-part-navigator {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"]:root body .nav-cur {
+  background: var(--rt-link-soft) !important;
+  border: 1px solid var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.red {
+  color: var(--rt-up) !important;
+  background: var(--rt-up-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.blue {
+  color: var(--rt-link) !important;
+  background: var(--rt-link-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.amber {
+  color: var(--rt-warn) !important;
+  background: var(--rt-warn-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.green {
+  color: var(--rt-down) !important;
+  background: var(--rt-down-soft) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *),
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *) {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#30363d"],
+html[data-report-theme="mainline"] [style*="background: #30363d"],
+html[data-report-theme="mainline"] [style*="background:rgba(48,54,61"],
+html[data-report-theme="mainline"] [style*="background: rgba(48, 54, 61"],
+html[data-report-theme="mainline"] [style*="background:rgba(13,17,23"],
+html[data-report-theme="mainline"] [style*="background: rgba(13, 17, 23"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Highest specificity guard for dark wordcloud stages & inner concept strip */
+html[data-report-theme="mainline"]:root body div[data-wc-stage],
+html[data-report-theme="mainline"]:root body section[data-wc-stage],
+html[data-report-theme="mainline"]:root body div.wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] h3,
+html[data-report-theme="mainline"]:root body div[data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] {
+  background: #18181f !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] h4 {
+  color: #38bdf8 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span {
+  background: #0d0d10 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span b {
+  color: #f4f4f5 !important;
+}
+
+/* Mobile Responsive Layout */
+@media (max-width: 760px) {
+  html[data-report-theme="mainline"] body {
+    padding: 10px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header {
+    padding: 14px 14px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header h1 {
+    font-size: 19px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav a,
+  html[data-report-theme="mainline"] .report-nav a {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+  html[data-report-theme="mainline"] .qt-theme-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  html[data-report-theme="mainline"] h2,
+  html[data-report-theme="mainline"] .section-title {
+    font-size: 15.5px !important;
+    margin: 24px 0 12px !important;
+  }
+  html[data-report-theme="mainline"] .bottom-subpage-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-report-theme="mainline"] .summary-grid,
+  html[data-report-theme="mainline"] .dbd-grid,
+  html[data-report-theme="mainline"] .dbd-headline {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Print Paper Styles */
+@media print {
+  html[data-report-theme="mainline"],
+  html[data-report-theme="mainline"] body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  html[data-report-theme="mainline"] .top-nav,
+  html[data-report-theme="mainline"] .report-nav,
+  html[data-report-theme="mainline"] .qt-theme-switch,
+  html[data-report-theme="mainline"] .report-toc {
+    display: none !important;
+  }
+  html[data-report-theme="mainline"] .card,
+  html[data-report-theme="mainline"] .summary-card,
+  html[data-report-theme="mainline"] .dbd-hero,
+  html[data-report-theme="mainline"] .dbd-card,
+  html[data-report-theme="mainline"] .hub-card {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  html[data-report-theme="mainline"] table {
+    break-inside: auto;
+  }
+  html[data-report-theme="mainline"] tr {
+    break-inside: avoid;
+  }
+}
+</style><script id="mainline-theme-controller">(function(){
+  var KEY='qt_theme_mode';
+  function getMode(){
+    try{
+      var saved=localStorage.getItem(KEY);
+      if(saved==='light'||saved==='dark') return saved;
+    }catch(e){}
+    return 'dark';
+  }
+  function setRootMode(mode){
+    var m=(mode==='light')?'light':'dark';
+    document.documentElement.setAttribute('data-color-mode',m);
+    document.documentElement.style.colorScheme=m;
+    return m;
+  }
+  function styleECharts(mode){
+    if(typeof echarts==='undefined'||typeof echarts.getInstanceByDom!=='function') return;
+    var isLight=(mode==='light');
+    var bg=isLight?'#ffffff':'#111114';
+    var txt=isLight?'#09090b':'#f4f4f5';
+    var muted=isLight?'#52525b':'#a1a1aa';
+    var axisLine=isLight?'rgba(15,23,42,0.16)':'rgba(255,255,255,0.12)';
+    var splitLine=isLight?'rgba(15,23,42,0.08)':'rgba(255,255,255,0.06)';
+    var tipBg=isLight?'rgba(255,255,255,0.97)':'rgba(17,17,20,0.96)';
+    var zoomBg=isLight?'#f1f5f9':'#0d0d10';
+    var nodes=document.querySelectorAll('[_echarts_instance_]');
+    for(var i=0;i<nodes.length;i++){
+      try{
+        var inst=echarts.getInstanceByDom(nodes[i]);
+        if(!inst||typeof inst.getOption!=='function') continue;
+        var opt=inst.getOption()||{};
+        var patch={backgroundColor:bg};
+        if(opt.tooltip){
+          patch.tooltip={backgroundColor:tipBg,borderColor:axisLine,textStyle:{color:txt}};
+        }
+        if(Array.isArray(opt.title)&&opt.title.length){
+          patch.title=opt.title.map(function(){return {textStyle:{color:txt},subtextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.legend)&&opt.legend.length){
+          patch.legend=opt.legend.map(function(){return {textStyle:{color:muted},pageTextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.xAxis)&&opt.xAxis.length){
+          patch.xAxis=opt.xAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.yAxis)&&opt.yAxis.length){
+          patch.yAxis=opt.yAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.dataZoom)&&opt.dataZoom.length){
+          patch.dataZoom=opt.dataZoom.map(function(dz){
+            return (dz&&dz.type==='slider')?{backgroundColor:zoomBg,borderColor:axisLine,textStyle:{color:muted}}:{};
+          });
+        }
+        inst.setOption(patch);
+      }catch(err){}
+    }
+  }
+  function updateButtons(mode){
+    var btns=document.querySelectorAll('.qt-theme-btn[data-mode]');
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-mode')===mode?'true':'false');
+    }
+  }
+  function applyMode(mode,persist){
+    var m=setRootMode(mode);
+    if(persist){try{localStorage.setItem(KEY,m);}catch(e){}}
+    updateButtons(m);
+    styleECharts(m);
+  }
+  function mountToggle(){
+    if(document.querySelector('.qt-theme-switch')) return;
+    var dock=document.querySelector('.top-nav')
+      ||document.querySelector('.top-back')
+      ||document.querySelector('.topbar')
+      ||document.querySelector('.report-nav')
+      ||document.querySelector('body > nav')
+      ||document.querySelector('.dashboard-header')
+      ||document.body;
+    if(!dock) return;
+    var sw=document.createElement('div');
+    sw.className='qt-theme-switch'+(dock===document.body?' qt-theme-floating':'');
+    sw.setAttribute('role','group');
+    sw.setAttribute('aria-label','界面主题切换');
+    sw.innerHTML='<button type="button" class="qt-theme-btn" data-mode="dark" aria-pressed="false">深色</button>'
+      +'<button type="button" class="qt-theme-btn" data-mode="light" aria-pressed="false">浅色</button>';
+    sw.addEventListener('click',function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest('.qt-theme-btn[data-mode]'):null;
+      if(!b) return;
+      applyMode(b.getAttribute('data-mode'),true);
+    });
+    dock.appendChild(sw);
+    updateButtons(getMode());
+  }
+  var initMode=setRootMode(getMode());
+  function initUI(){
+    mountToggle();
+    applyMode(getMode(),false);
+    setTimeout(function(){styleECharts(getMode());},140);
+    setTimeout(function(){styleECharts(getMode());},520);
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',initUI);
+  }else{
+    initUI();
+  }
+  window.addEventListener('load',function(){styleECharts(getMode());});
+  document.addEventListener('toggle',function(){
+    setTimeout(function(){styleECharts(getMode());},40);
+  },true);
+})();</script><!-- mainline-report-theme:end --></head>
+<body>
+<div class="wrap">
+  <div class="top-nav" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px;padding:10px 16px;background:rgba(22,27,34,0.85);border:1px solid #30363d;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,0.25)">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <a href="../index.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">🏠 导航门户</a>
+      <span style="color:#30363d">|</span>
+      <a href="../reports/2026-12-09.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📊 主线追踪大报告</a>
+      <span style="color:#30363d">|</span>
+      <a href="../dashboards/2026-12-09.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">📈 决策看板</a>
+      <span style="color:#30363d">|</span>
+      <span style="color:#58a6ff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:4px;background:rgba(88,166,255,0.18);padding:3px 10px;border-radius:12px;border:1px solid rgba(88,166,255,0.35)">🛡️ 数据问题与决策审计 (当前)</span>
+      <span style="color:#30363d">|</span>
+      <a href="../plan/latest.html" style="color:#58a6ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px">⚔️ 今日复盘与明日预案</a>
+    </div>
+    <div style="font-size:12px;color:#8b949e">数据基准日：2026-12-09</div>
+  </div>
+
+  <header class="audit-header">
+    <h1>数据问题与决策审计</h1>
+    <p>集中展示数据质量诊断、系统门禁、策略资格、阶段校验、决策留痕与未采用候选观察池，使主看板聚焦核心结论与论据。</p>
+  </header>
+
+  <section class="audit-section"><h2 class="audit-section-title">数据状态与可信度</h2>
+    <details class="quality-card" open>
+      <summary class="quality-summary">
+        <span class="quality-title">数据状态</span>
+        <span class="quality-summary-status">部分内容待补齐</span>
+      </summary>
+      <div class="quality-note">沪深北全A · 覆盖 5581 / 5581 只</div>
+      <div class="quality-hint">炸板数据待补齐，以涨停事实为准。</div>
+    </details>
+
+    <div class="quality-metrics">
+      <div class="metric-title">数据可信度：<b>降级</b></div>
+      <div class="metric-note">覆盖 5581 / 5581 · 可发布：完整决策</div>
+      <details class="credibility-details">
+        <summary>查看数据可信度详情</summary>
+        <div class="metric-grid">
+          <span>状态：降级</span>
+          <span>市场范围：沪深北全A</span>
+          <span>市场覆盖：5581 / 5581（100.00%）</span>
+          <span>可发布范围：完整决策</span>
+          <span>源失败模块：2</span>
+          <span>陈旧模块：0</span>
+          <span>缺失字段：4</span>
+          
+        </div>
+        <div class="metric-note">证券主数据：正常 100.00%；报告日价格：正常 100.00%；前复权价格：正常 100.00%；市场宽度：正常 100.00%；涨停事实池：正常 100.00%；连板梯队：正常 100.00%；题材归因：正常 100.00%；历史情绪：正常 100.00%；AI 研判：不可用 0.00%；昨日逐股对比：正常 100.00%；炸板复盘：不可用 0.00%<br/>原因：AI 研判：缺少AI 研判结果；AI 研判：上游接口返回 401；炸板复盘：缺少炸板率</div>
+      </details>
+    </div></section>
+  <section class="audit-section"><h2 class="audit-section-title">系统数据门禁与策略资格</h2><section class="decision-readiness" data-action-status="wait_confirmation" style="margin:14px 0;padding:16px 18px;background:#161b22;border-left:3px solid #d29922;border-radius:6px;color:#c9d1d9"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong style="font-size:18px;color:#f0f6fc">操作结论 · 等待确认</strong><span style="font-size:11px;color:#8b949e">快照 2026-12-09 · 收盘 · 盘后条件计划</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0"><div data-axis="data" data-status="ready" style="min-width:0;padding:10px 0"><div style="font-size:11px;color:#8b949e">数据资格</div><strong style="display:block;font-size:15px;line-height:1.5;color:#e6edf3">通过</strong><div style="font-size:10px;color:#8b949e">核心行情</div></div><div data-axis="strategy" data-status="applicable" style="min-width:0;padding:10px 0"><div style="font-size:11px;color:#8b949e">策略资格</div><strong style="display:block;font-size:15px;line-height:1.5;color:#e6edf3">适用</strong><div style="font-size:10px;color:#8b949e">新机会策略</div></div><div data-axis="signal" data-status="not_evaluable" style="min-width:0;padding:10px 0"><div style="font-size:11px;color:#8b949e">信号状态</div><strong style="display:block;font-size:15px;line-height:1.5;color:#e6edf3">不可评估</strong><div style="font-size:10px;color:#8b949e">报告快照时点</div></div><div data-axis="action" data-status="wait_confirmation" style="min-width:0;padding:10px 0"><div style="font-size:11px;color:#8b949e">操作结论</div><strong style="display:block;font-size:15px;line-height:1.5;color:#e6edf3">等待确认</strong><div style="font-size:10px;color:#8b949e">门禁与信号分别判断</div></div></div><p class="readiness-reason" style="margin:8px 0;font-size:13px;line-height:1.65"><b>为什么：</b>条件计划已获准，但尚未取得完整触发确认；未确认不执行。</p><div style="font-size:12px;line-height:1.65"><b>何时重新评估：</b><ul style="margin:4px 0;padding-left:20px"><li>采集目标交易日与时点的竞价、9:35等快照，核对全部必要触发条件后重新评估。</li></ul></div><div style="font-size:11px;color:#d29922;margin-top:6px">待确认阶段：竞价、9:35、10:00、午后</div><div style="font-size:10px;color:#8b949e;margin-top:8px">核心行情通过 ≠ 全部策略数据齐全；快照信号 ≠ 下一交易日已触发。</div></section>
+<details class="limit-event-coverage" style="margin:12px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:7px;color:#c9d1d9;font-size:12px;line-height:1.65;min-width:0"><summary style="cursor:pointer"><b>涨停事件数据覆盖</b> · 收盘涨停样本 53 行 · 不是全市场炸板率</summary><div>交易日 2026-12-09 · 来源 akshare_em · 抓取时间 2026-12-09T23:40:19.232616+00:00</div><div>范围：closing_limit_pool · 全市场总体覆盖：未覆盖全市场</div><p style="color:#8b949e;font-size:11px">原始观测＋有依据的规则解释；派生结果单列，不是新增原始观测。0/False 与未知不同；规则结果须保留解释依据。抓取时间不等于事件发生时间。收盘涨停子集仍缺未回封炸板成员及全部盘中封板尝试的总体覆盖；样本内回封计数不能外推全市场回封率。</p><div style="color:#8b949e;font-size:11px">解释版本：limit-event-facts/v1；规则证据冲突：0 行。覆盖齐全不等于通过资格核验。</div><div style="overflow:auto"><table style="width:100%;font-size:12px;text-align:left"><thead><tr><th>字段</th><th>原始观测覆盖</th><th>规则解释</th><th>字段覆盖（含解释）</th><th>仍未知</th></tr></thead><tbody><tr data-field="first_limit_time"><td>首次封板时间</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="last_limit_time"><td>最后封板时间</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="break_count"><td>炸板次数</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="limit_up_attempted"><td>封板尝试</td><td data-coverage="raw">0/53 行</td><td data-coverage="derived">53 行</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="broken"><td>曾炸板</td><td data-coverage="raw">0/53 行</td><td data-coverage="derived">53 行</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="reclosed"><td>回封</td><td data-coverage="raw">0/53 行</td><td data-coverage="derived">53 行</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="board_type"><td>板型</td><td data-coverage="raw">0/53 行</td><td data-coverage="derived">53 行</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="limit_up_fund"><td>封单资金</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="turnover_rate"><td>换手率</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="amount"><td>成交金额</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr><tr data-field="float_market_cap"><td>流通市值</td><td data-coverage="raw">53/53 行</td><td data-coverage="derived">未声明</td><td data-coverage="resolved">53/53 行</td><td>0</td></tr></tbody></table></div></details></section>
+  <section class="audit-section"><h2 class="audit-section-title">阶段验证、计划变更与复盘留痕</h2><section class="scenario-checkpoint" style="margin:12px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:7px;color:#c9d1d9;font-size:12px;line-height:1.65;min-width:0"><b>逐阶段验证，不把排名当确认</b><div style="color:#8b949e;font-size:11px">目标交易日 2026-12-10 · 缺阶段保持待确认</div><ol style="display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:8px 0"><li data-phase="close" data-state="observed" style="list-style:none;padding:6px 10px;border-bottom:2px solid #c9d1d9;color:#c9d1d9">收盘基准 · 已记录</li><li data-phase="auction" data-state="pending" style="list-style:none;padding:6px 10px;border-bottom:2px solid #d29922;color:#d29922">竞价 · 待确认</li><li data-phase="early_0935" data-state="pending" style="list-style:none;padding:6px 10px;border-bottom:2px solid #d29922;color:#d29922">9:35 · 待确认</li><li data-phase="confirm_1000" data-state="pending" style="list-style:none;padding:6px 10px;border-bottom:2px solid #d29922;color:#d29922">10:00 · 待确认</li><li data-phase="afternoon" data-state="pending" style="list-style:none;padding:6px 10px;border-bottom:2px solid #d29922;color:#d29922">午后 · 待确认</li></ol><div>最高排名（非操作结论）：广度弱、接力弱：高位退潮优先</div><div>有效情景：尚未确定　·　规则确认：尚未确认</div><div style="color:#8b949e;font-size:11px">待验证路径（不代表已生效）：广度弱、接力弱：高位退潮优先</div><div><b>下一观察点 · 竞价：</b>晋级率 &lt; 报告日同口径值</div><div><b>该分支撤销条件：</b>上涨占比 ≥ 报告日同口径值；晋级率 ≥ 报告日同口径值</div><div style="color:#8b949e;font-size:11px">规则确认仅覆盖结构化字段；文字观察项、实时价格和T+1限制仍须执行前核对。</div></section>
+<section class="decision-changes" style="margin:12px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:7px;color:#c9d1d9;font-size:12px;line-height:1.65;min-width:0"><b>相比上一条计划，改变了什么</b><div>对照 2026-12-09 的上一条记录：操作与候选未变。</div></section>
+
+    <div class="review-closure" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:16px 0 20px"><div style="background:rgba(22,27,34,.72);border:1px solid rgba(48,54,61,.85);border-radius:12px;padding:14px 16px;min-width:0"><div style="font-size:14px;font-weight:800;color:#f0f6fc;margin-bottom:10px">今日相对昨日</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>上涨占比</b>：0.95 → 0.18（-0.7652）</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>涨停家数</b>：108 → 53（-55）</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>晋级率</b>：0.25 → 0.14（-0.116013）</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>空间高度</b>：4 → 5（+1）</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>跌停家数</b>：4 → 7（+3）</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>涨停池</b>：新增 38 · 晋级 15 · 断板 0 · 消失 93</div></div><div style="background:rgba(22,27,34,.72);border:1px solid rgba(48,54,61,.85);border-radius:12px;padding:14px 16px;min-width:0"><div style="font-size:14px;font-weight:800;color:#f0f6fc;margin-bottom:10px">昨日连板反馈</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>电科网安</b> · 晋级 · 4板 → 5板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>捷荣技术</b> · 断板收跌 · 3板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>华立股份</b> · 断板收跌 · 3板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>长虹美菱</b> · 晋级 · 3板 → 4板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>西安饮食</b> · 晋级 · 2板 → 3板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>中央商场</b> · 断板收跌 · 2板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>绿康生化</b> · 断板收红 · 2板</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65"><b>会稽山</b> · 晋级 · 2板 → 3板</div></div><div style="background:rgba(22,27,34,.72);border:1px solid rgba(48,54,61,.85);border-radius:12px;padding:14px 16px;min-width:0"><div style="font-size:14px;font-weight:800;color:#f0f6fc;margin-bottom:10px">历史预测复盘</div><div style="color:#c9d1d9;font-size:12.5px;line-height:1.65">历史记录 4 条 (日志 12 行, 同日重跑折叠 8 次) · 已到期 1 条 · 可评分 1 条 · T+3 0.00% </div></div></div>
+<section class="daily-decision-journal" style="margin:12px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:7px;color:#c9d1d9;font-size:12px;line-height:1.65;min-width:0"><b>每日决策留痕 · 包括不交易日</b><div>已记录 4 天 / 13 条修订；不把资格不足当作市场空仓。</div><details><summary style="cursor:pointer">查看最近20个报告日的结论与原因</summary><div style="overflow:auto;max-height:280px"><table style="width:100%;font-size:12px;text-align:left"><thead><tr><th>报告日</th><th>操作分类</th><th>版本</th><th>主要原因</th></tr></thead><tbody><tr><td>2026-12-09</td><td>等待确认 / 重新评估</td><td>3</td><td>条件计划已获准，但尚未取得完整触发确认；未确认不执行。</td></tr><tr><td>2026-12-08</td><td>等待确认 / 重新评估</td><td>3</td><td>条件计划已获准，但尚未取得完整触发确认；未确认不执行。</td></tr><tr><td>2026-12-07</td><td>等待确认 / 重新评估</td><td>3</td><td>条件计划已获准，但尚未取得完整触发确认；未确认不执行。</td></tr><tr><td>2026-12-04</td><td>等待确认 / 重新评估</td><td>4</td><td>条件计划已获准，但尚未取得完整触发确认；未确认不执行。</td></tr></tbody></table></div></details></section><section class="trade-plan-history" style="margin:12px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:7px;color:#c9d1d9;font-size:12px;line-height:1.65;min-width:0"><b>交易计划复盘（非市场场景命中率）</b><div>计划数 9 · 计划修订 9 · 已记录结果 0 · 未触发 0 · 触发未成交 0 · 已成交 0 · 未知 0 · 待回填 9</div><div>暂无明确成交收益结果；缺少来源、币种或口径时保持未知。</div><div style="color:#8b949e;font-size:11px">不同币种或口径不合计。信号不是成交；空结果不等于未触发。暂无明确成交收益结果；未触发、未成交和未知不会计入交易胜率；收益须来源、币种、口径与有限值均明确。历史成交事实与最新计划状态分列；修订数、逻辑计划数均不是订单笔数。</div><details><summary style="cursor:pointer">查看历史计划、修订与结果（最近20条）</summary><div style="overflow:auto;max-height:280px"><table style="width:100%;font-size:12px;text-align:left"><thead><tr><th>报告日</th><th>标的</th><th>计划状态</th><th>最新结果</th><th>历史成交</th><th>版本</th></tr></thead><tbody><tr><td>2026-12-09</td><td>奥普光电</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-09</td><td>诚邦股份</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-09</td><td>鑫科材料</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-08</td><td>捷荣技术</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-08</td><td>华立股份</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-07</td><td>捷荣技术</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-07</td><td>华映科技</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-04</td><td>神州信息</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr><tr><td>2026-12-04</td><td>华映科技</td><td>待确认</td><td>待回填结果</td><td>0 条修订有成交记录</td><td>1</td></tr></tbody></table></div></details></section></section>
+  <section class="audit-section"><h2 class="audit-section-title">执行风控参数与未采用观察池</h2><section class="execution-constraints" style="margin:14px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:8px;font-size:12px"><b style="color:#f0f6fc;font-size:13px">锚定标的价格参数、持仓与 T+1 约束明细</b><div style="overflow:auto;margin-top:8px"><table style="width:100%;text-align:left"><thead><tr><th>标的</th><th>代码</th><th>参考收盘</th><th>价格参数说明</th><th>持仓状态</th><th>交易约束</th></tr></thead><tbody><tr><td><b>鑫科材料</b></td><td style="font-family:monospace">sh600255</td><td>3.12</td><td>仅为报告日未复权收盘参考，不是入场价、止损价，也不代表可成交。</td><td>未提供持仓，仅输出机会与风险规则，不生成实际加仓/减仓指令。</td><td>A股T+1：新买标的当日不可卖出；失效条件不保证即时成交。</td></tr><tr><td><b>诚邦股份</b></td><td style="font-family:monospace">sh603316</td><td>11.33</td><td>仅为报告日未复权收盘参考，不是入场价、止损价，也不代表可成交。</td><td>未提供持仓，仅输出机会与风险规则，不生成实际加仓/减仓指令。</td><td>A股T+1：新买标的当日不可卖出；失效条件不保证即时成交。</td></tr><tr><td><b>奥普光电</b></td><td style="font-family:monospace">sz002338</td><td>44.85</td><td>仅为报告日未复权收盘参考，不是入场价、止损价，也不代表可成交。</td><td>未提供持仓，仅输出机会与风险规则，不生成实际加仓/减仓指令。</td><td>A股T+1：新买标的当日不可卖出；失效条件不保证即时成交。</td></tr><tr><td><b>华立股份</b></td><td style="font-family:monospace">sh603038</td><td>15.23</td><td>仅为报告日未复权收盘参考，不是入场价、止损价，也不代表可成交。</td><td>未提供持仓，仅输出机会与风险规则，不生成实际加仓/减仓指令。</td><td>A股T+1：新买标的当日不可卖出；失效条件不保证即时成交。</td></tr><tr><td><b>捷荣技术</b></td><td style="font-family:monospace">sz002855</td><td>14.14</td><td>仅为报告日未复权收盘参考，不是入场价、止损价，也不代表可成交。</td><td>未提供持仓，仅输出机会与风险规则，不生成实际加仓/减仓指令。</td><td>A股T+1：新买标的当日不可卖出；失效条件不保证即时成交。</td></tr></tbody></table></div></section>
+<details class="candidate-audit" style="margin:14px 0;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-radius:8px;font-size:12px"><summary style="cursor:pointer;font-weight:700;color:#c9d1d9">其余观察与未采用对象（107只）</summary><div style="overflow:auto;max-height:360px;margin-top:10px"><table style="width:100%;text-align:left"><thead><tr><th>标的</th><th>代码</th><th>题材</th><th>未采用原因</th></tr></thead><tbody><tr><td>欧菲光</td><td style="font-family:monospace">sz002456</td><td>AI算力</td><td>未进入首选/备选；仅观察</td></tr><tr><td>银宝山新</td><td style="font-family:monospace">sz002786</td><td>AI算力</td><td>未进入首选/备选；仅观察</td></tr><tr><td>卧龙新能</td><td style="font-family:monospace">sh600173</td><td>新能源电网</td><td>非当前主线</td></tr><tr><td>好当家</td><td style="font-family:monospace">sh600467</td><td>水产</td><td>非当前主线</td></tr><tr><td>百傲化学</td><td style="font-family:monospace">sh603360</td><td>周期资源</td><td>非当前主线</td></tr><tr><td>宁波东力</td><td style="font-family:monospace">sz002164</td><td>机器人</td><td>非当前主线</td></tr><tr><td>二六三</td><td style="font-family:monospace">sz002467</td><td>AI应用</td><td>非当前主线</td></tr><tr><td>电科网安</td><td style="font-family:monospace">sz002268</td><td>量子科技</td><td>非当前主线</td></tr><tr><td>长虹美菱</td><td style="font-family:monospace">sz000521</td><td>家电</td><td>非当前主线</td></tr><tr><td>会稽山</td><td style="font-family:monospace">sh601579</td><td>黄酒</td><td>非当前主线</td></tr><tr><td>新坐标</td><td style="font-family:monospace">sh603040</td><td>机器人</td><td>非当前主线</td></tr><tr><td>西安饮食</td><td style="font-family:monospace">sz000721</td><td>餐饮</td><td>非当前主线</td></tr><tr><td>中央商场</td><td style="font-family:monospace">sh600280</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>新疆火炬</td><td style="font-family:monospace">sh603080</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>航天动力</td><td style="font-family:monospace">sh600343</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>华微电子</td><td style="font-family:monospace">sh600360</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>航发科技</td><td style="font-family:monospace">sh600391</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>江淮汽车</td><td style="font-family:monospace">sh600418</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>士兰微</td><td style="font-family:monospace">sh600460</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>西昌电力</td><td style="font-family:monospace">sh600505</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>黑牡丹</td><td style="font-family:monospace">sh600510</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>哈药股份</td><td style="font-family:monospace">sh600664</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>光明地产</td><td style="font-family:monospace">sh600708</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>南宁百货</td><td style="font-family:monospace">sh600712</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>上海机电</td><td style="font-family:monospace">sh600835</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>上海九百</td><td style="font-family:monospace">sh600838</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>航天电子</td><td style="font-family:monospace">sh600879</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>四创电子</td><td style="font-family:monospace">sh600990</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>合锻智能</td><td style="font-family:monospace">sh603011</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>如通股份</td><td style="font-family:monospace">sh603036</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>博通集成</td><td style="font-family:monospace">sh603068</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>金辰股份</td><td style="font-family:monospace">sh603396</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>风语筑</td><td style="font-family:monospace">sh603466</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>瑞斯康达</td><td style="font-family:monospace">sh603803</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>瑞芯微</td><td style="font-family:monospace">sh603893</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>长城科技</td><td style="font-family:monospace">sh603897</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>深圳新星</td><td style="font-family:monospace">sh603978</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>一鸣食品</td><td style="font-family:monospace">sh605179</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>均瑶健康</td><td style="font-family:monospace">sh605388</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>联芸科技</td><td style="font-family:monospace">sh688449</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>奥精医疗</td><td style="font-family:monospace">sh688613</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>聚石化学</td><td style="font-family:monospace">sh688669</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>深中华A</td><td style="font-family:monospace">sz000017</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>红太阳</td><td style="font-family:monospace">sz000525</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>学大教育</td><td style="font-family:monospace">sz000526</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>粤宏远Ａ</td><td style="font-family:monospace">sz000573</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>荣丰控股</td><td style="font-family:monospace">sz000668</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>黑芝麻</td><td style="font-family:monospace">sz000716</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>北大医药</td><td style="font-family:monospace">sz000788</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>中嘉博创</td><td style="font-family:monospace">sz000889</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>国光电器</td><td style="font-family:monospace">sz002045</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>獐子岛</td><td style="font-family:monospace">sz002069</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>梦网科技</td><td style="font-family:monospace">sz002123</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>西部材料</td><td style="font-family:monospace">sz002149</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>合肥城建</td><td style="font-family:monospace">sz002208</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>天顺风能</td><td style="font-family:monospace">sz002531</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>百洋股份</td><td style="font-family:monospace">sz002696</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>光洋股份</td><td style="font-family:monospace">sz002708</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>王子新材</td><td style="font-family:monospace">sz002735</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>郑中设计</td><td style="font-family:monospace">sz002811</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>东方中科</td><td style="font-family:monospace">sz002819</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>泰嘉股份</td><td style="font-family:monospace">sz002843</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>意华股份</td><td style="font-family:monospace">sz002897</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>鸿合科技</td><td style="font-family:monospace">sz002955</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>瑞鹄模具</td><td style="font-family:monospace">sz002997</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>爱乐达</td><td style="font-family:monospace">sz300696</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>创益通</td><td style="font-family:monospace">sz300991</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>上海艾录</td><td style="font-family:monospace">sz301062</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>祥明智能</td><td style="font-family:monospace">sz301226</td><td>高位风险</td><td>仅作风险锚</td></tr><tr><td>东信和平</td><td style="font-family:monospace">sz002017</td><td>量子科技</td><td>非当前主线</td></tr><tr><td>东方嘉盛</td><td style="font-family:monospace">sz002889</td><td>机器人</td><td>非当前主线</td></tr><tr><td>东睦股份</td><td style="font-family:monospace">sh600114</td><td>机器人</td><td>非当前主线</td></tr><tr><td>中国长城</td><td style="font-family:monospace">sz000066</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>中安科</td><td style="font-family:monospace">sh600654</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>中旗新材</td><td style="font-family:monospace">sz001212</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>中科金财</td><td style="font-family:monospace">sz002657</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>亚翔集成</td><td style="font-family:monospace">sh603929</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>伟创电气</td><td style="font-family:monospace">sh688698</td><td>机器人</td><td>非当前主线</td></tr><tr><td>华天酒店</td><td style="font-family:monospace">sz000428</td><td>旅游酒店</td><td>非当前主线</td></tr><tr><td>华新精科</td><td style="font-family:monospace">sh603370</td><td>机器人</td><td>非当前主线</td></tr><tr><td>博菲电气</td><td style="font-family:monospace">sz001255</td><td>新能源电网</td><td>非当前主线</td></tr><tr><td>厦门港务</td><td style="font-family:monospace">sz000905</td><td>周期资源</td><td>非当前主线</td></tr><tr><td>友升股份</td><td style="font-family:monospace">sh603418</td><td>机器人</td><td>非当前主线</td></tr><tr><td>合富中国</td><td style="font-family:monospace">sh603122</td><td>海峡两岸概念</td><td>非当前主线</td></tr><tr><td>吉大正元</td><td style="font-family:monospace">sz003029</td><td>量子科技</td><td>非当前主线</td></tr><tr><td>同星科技</td><td style="font-family:monospace">sz301252</td><td>机器人</td><td>非当前主线</td></tr><tr><td>大唐电信</td><td style="font-family:monospace">sh600198</td><td>军工航天</td><td>非当前主线</td></tr><tr><td>大豪科技</td><td style="font-family:monospace">sh603025</td><td>机器人</td><td>非当前主线</td></tr><tr><td>宏柏新材</td><td style="font-family:monospace">sh605366</td><td>周期资源</td><td>非当前主线</td></tr><tr><td>峨眉山Ａ</td><td style="font-family:monospace">sz000888</td><td>旅游</td><td>非当前主线</td></tr><tr><td>平潭发展</td><td style="font-family:monospace">sz000592</td><td>福建</td><td>非当前主线</td></tr><tr><td>征和工业</td><td style="font-family:monospace">sz003033</td><td>机器人</td><td>非当前主线</td></tr><tr><td>快克智能</td><td style="font-family:monospace">sh603203</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>新泉股份</td><td style="font-family:monospace">sh603179</td><td>机器人</td><td>非当前主线</td></tr><tr><td>星光股份</td><td style="font-family:monospace">sz002076</td><td>量子科技</td><td>非当前主线</td></tr><tr><td>浙江东方</td><td style="font-family:monospace">sh600120</td><td>量子科技</td><td>非当前主线</td></tr><tr><td>海洋王</td><td style="font-family:monospace">sz002724</td><td>军工航天</td><td>非当前主线</td></tr><tr><td>灵动股份</td><td style="font-family:monospace">sh603955</td><td>旅游</td><td>非当前主线</td></tr><tr><td>爱柯迪</td><td style="font-family:monospace">sh600933</td><td>机器人</td><td>非当前主线</td></tr><tr><td>电科院</td><td style="font-family:monospace">sz300215</td><td>新能源电网</td><td>非当前主线</td></tr><tr><td>神州信息</td><td style="font-family:monospace">sz000555</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>积成电子</td><td style="font-family:monospace">sz002339</td><td>新能源电网</td><td>非当前主线</td></tr><tr><td>竞业达</td><td style="font-family:monospace">sz003005</td><td>AI算力</td><td>不符合当前策略角色</td></tr><tr><td>西藏旅游</td><td style="font-family:monospace">sh600749</td><td>旅游</td><td>非当前主线</td></tr><tr><td>设计总院</td><td style="font-family:monospace">sh603357</td><td>量子科技</td><td>非当前主线</td></tr><tr><td>迪贝电气</td><td style="font-family:monospace">sh603320</td><td>家电</td><td>非当前主线</td></tr><tr><td>飞天诚信</td><td style="font-family:monospace">sz300386</td><td>量子科技</td><td>非当前主线</td></tr></tbody></table></div></details></section>
+
+  <footer>
+    量化投研决策审计页 · 报告日期 2026-12-09
+  </footer>
+</div>
+</body>
+</html>

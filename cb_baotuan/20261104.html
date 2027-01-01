@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-report-theme="mainline" data-report-theme-revision="94c764d064dc8ed3">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可转债抱团复盘与新周期追踪报告 · 20261104</title>
+    <style>
+        :root {
+            --bg-canvas: #0d1117;
+            --bg-card: #161b22;
+            --border-default: #30363d;
+            --border-muted: #21262d;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --color-up: #3fb950;
+            --color-down: #f85149;
+            --color-accent: #58a6ff;
+            --color-cyan: #00cccc;
+            --color-gold: #d29922;
+            --color-purple: #bc8cff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+        .top-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(22, 27, 34, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-default);
+            padding: 12px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .top-nav a {
+            color: var(--color-accent);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .top-nav a:hover { text-decoration: underline; }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px 28px 60px;
+        }
+        .badge {
+            display: inline-block;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+        }
+        .badge-cyan { background: rgba(0,204,204,0.12); color: var(--color-cyan); border-color: rgba(0,204,204,0.3); }
+        .badge-red { background: rgba(248,81,73,0.12); color: var(--color-down); border-color: rgba(248,81,73,0.3); }
+        .badge-gold { background: rgba(210,153,34,0.12); color: var(--color-gold); border-color: rgba(210,153,34,0.3); }
+        .badge-blue { background: rgba(88,166,255,0.12); color: var(--color-accent); border-color: rgba(88,166,255,0.3); }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 20px 0 28px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-default);
+            border-radius: 10px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+        .card-title {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .card-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.2;
+            margin-bottom: 6px;
+        }
+        .card-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .section-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-default);
+            border-radius: 12px;
+            padding: 24px 26px;
+            margin-bottom: 30px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-muted);
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+        }
+        .section-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+        th {
+            background: #21262d;
+            color: var(--text-secondary);
+            padding: 10px 12px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-default);
+        }
+
+        .flow-step {
+            background: #11161d;
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            position: relative;
+        }
+        .flow-step-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .war-room-step {
+            background: rgba(13,17,23,0.7);
+            border-left: 3px solid var(--color-cyan);
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+    </style>
+<!-- mainline-report-theme:start --><style id="mainline-report-theme">/* ==========================================================================
+   主线强度追踪终端 · OpenBB Borderless Zinc Design System
+   默认：深炭锌灰终端 (Dark Zinc-950) · 顶部一键切换：高对比纸感浅色 (Light Zinc)
+   核心克制：去重边框与霓虹光晕，以微表面阶梯层级 + 等宽右对齐数值 + 语义克制替代装饰
+   ========================================================================== */
+
+html[data-report-theme="mainline"] {
+  color-scheme: dark;
+  --rt-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rt-font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Dark Palette: OpenBB Zinc */
+  --rt-bg: #09090b;
+  --rt-surface: #111114;
+  --rt-card: #16161a;
+  --rt-well: #0d0d10;
+  --rt-soft: #1d1d22;
+  --rt-hover: #27272e;
+  --rt-border: rgba(255, 255, 255, 0.08);
+  --rt-border-strong: rgba(255, 255, 255, 0.14);
+  --rt-divider: rgba(255, 255, 255, 0.055);
+
+  --rt-text: #f4f4f5;
+  --rt-text-sec: #d4d4d8;
+  --rt-muted: #a1a1aa;
+  --rt-dim: #71717a;
+
+  /* Semantic & Terminal Accents (严格克制，保留A股红涨绿跌) */
+  --rt-link: #38bdf8;
+  --rt-link-soft: rgba(56, 189, 248, 0.12);
+  --rt-link-border: rgba(56, 189, 248, 0.30);
+
+  --rt-up: #f43f5e;
+  --rt-up-soft: rgba(244, 63, 94, 0.12);
+  --rt-red: #f43f5e;
+  --rt-down: #10b981;
+  --rt-down-soft: rgba(16, 185, 129, 0.12);
+  --rt-warn: #f59e0b;
+  --rt-warn-soft: rgba(245, 158, 11, 0.12);
+
+  /* Preserve dark stage for pastel SVG wordclouds */
+  --rt-wc-bg: #121216;
+  --rt-wc-border: rgba(255, 255, 255, 0.09);
+
+  /* Bridge legacy inline variables across all report modules */
+  --bg: var(--rt-bg);
+  --bg-color: var(--rt-bg);
+  --bg-primary: var(--rt-bg);
+  --bg-main: var(--rt-bg);
+  --surface: var(--rt-surface);
+  --card: var(--rt-surface);
+  --card-bg: var(--rt-surface);
+  --bg-card: var(--rt-surface);
+  --bg-card-sub: var(--rt-well);
+  --bg-card-hover: var(--rt-hover);
+  --soft: var(--rt-soft);
+  --line: var(--rt-border);
+  --border-color: var(--rt-border);
+  --text: var(--rt-text);
+  --text-primary: var(--rt-text);
+  --text-main: var(--rt-text);
+  --text-bright: var(--rt-text);
+  --text-white: var(--rt-text);
+  --text-secondary: var(--rt-muted);
+  --text-sub: var(--rt-muted);
+  --bg-secondary: var(--rt-well);
+  --border-subtle: var(--rt-border);
+  --muted: var(--rt-muted);
+  --accent-blue: var(--rt-link);
+  --accent-red: var(--rt-up);
+  --accent-red-deep: var(--rt-text);
+  --accent-green: var(--rt-down);
+  --accent-gold: var(--rt-warn);
+  --red: var(--rt-up);
+  --green: var(--rt-down);
+  --amber: var(--rt-warn);
+  --up: var(--rt-up);
+  --down: var(--rt-down);
+  --glass-blur: blur(10px);
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] {
+  color-scheme: light;
+  --rt-bg: #f8fafc;
+  --rt-surface: #ffffff;
+  --rt-card: #ffffff;
+  --rt-well: #f1f5f9;
+  --rt-soft: #eef2f6;
+  --rt-hover: #e2e8f0;
+  --rt-border: rgba(15, 23, 42, 0.09);
+  --rt-border-strong: rgba(15, 23, 42, 0.17);
+  --rt-divider: rgba(15, 23, 42, 0.06);
+
+  --rt-text: #09090b;
+  --rt-text-sec: #27272a;
+  --rt-muted: #52525b;
+  --rt-dim: #71717a;
+
+  --rt-link: #0284c7;
+  --rt-link-soft: rgba(2, 132, 199, 0.10);
+  --rt-link-border: rgba(2, 132, 199, 0.30);
+
+  --rt-up: #dc2626;
+  --rt-up-soft: rgba(220, 38, 38, 0.08);
+  --rt-red: #dc2626;
+  --rt-down: #059669;
+  --rt-down-soft: rgba(5, 150, 105, 0.09);
+  --rt-warn: #b45309;
+  --rt-warn-soft: rgba(180, 83, 9, 0.10);
+
+  /* Wordcloud SVGs contain bright pastel ink calibrated for #161b22 */
+  --rt-wc-bg: #141418;
+  --rt-wc-border: rgba(15, 23, 42, 0.14);
+}
+
+/* Global reset & typographic precision */
+html[data-report-theme="mainline"],
+html[data-report-theme="mainline"] body {
+  background: var(--rt-bg) !important;
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-sans) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.62;
+  letter-spacing: -0.005em;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-report-theme="mainline"] *,
+html[data-report-theme="mainline"] *::before,
+html[data-report-theme="mainline"] *::after {
+  box-sizing: border-box;
+}
+
+html[data-report-theme="mainline"] ::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: var(--rt-text);
+}
+
+html[data-report-theme="mainline"] :focus-visible {
+  outline: 2px solid var(--rt-link) !important;
+  outline-offset: 2px;
+}
+
+/* Subtle terminal scrollbars */
+html[data-report-theme="mainline"] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-track {
+  background: var(--rt-bg);
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.28);
+  border-radius: 999px;
+}
+html[data-report-theme="mainline"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.48);
+}
+
+/* Container width rhythm */
+html[data-report-theme="mainline"] .container,
+html[data-report-theme="mainline"] .wrap,
+html[data-report-theme="mainline"] main {
+  max-width: 1420px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Headings: Neutral crisp ink, zero heavy left border stripe or red-flooded headers */
+html[data-report-theme="mainline"] h1,
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] h3,
+html[data-report-theme="mainline"] h4 {
+  font-family: var(--rt-font-sans);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+html[data-report-theme="mainline"] h1 {
+  color: var(--rt-text) !important;
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 700;
+  line-height: 1.24;
+  text-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] h2,
+html[data-report-theme="mainline"] .section-title {
+  color: var(--rt-text) !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.38 !important;
+  margin: 34px 0 14px !important;
+  padding: 0 0 10px 0 !important;
+  border: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid var(--rt-border) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-report-theme="mainline"] h3 {
+  color: var(--rt-text) !important;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-report-theme="mainline"] a {
+  color: var(--rt-link);
+}
+
+/* Scroll targets under sticky nav */
+html[data-report-theme="mainline"] section[id],
+html[data-report-theme="mainline"] [id^="sec-"],
+html[data-report-theme="mainline"] h2[id] {
+  scroll-margin-top: 76px;
+}
+
+/* Top Navigation Dock (Unified Glass Zinc Utility Bar - higher specificity to beat body styles) */
+html[data-report-theme="mainline"]:root body .top-nav,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .topbar,
+html[data-report-theme="mainline"] .nav-bar,
+html[data-report-theme="mainline"] header.nav,
+html[data-report-theme="mainline"] body > nav {
+  background: color-mix(in srgb, var(--rt-surface) 92%, transparent) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(12px);
+  box-shadow: none !important;
+  margin: 0 auto 14px !important;
+  padding: 8px 14px !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav {
+  max-width: 1420px;
+}
+
+html[data-report-theme="mainline"] .top-nav-pills,
+html[data-report-theme="mainline"] .report-nav,
+html[data-report-theme="mainline"] .nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a,
+html[data-report-theme="mainline"] .report-nav a,
+html[data-report-theme="mainline"] .top-nav .nav-item,
+html[data-report-theme="mainline"] body > nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--rt-border) !important;
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a:hover,
+html[data-report-theme="mainline"] .report-nav a:hover,
+html[data-report-theme="mainline"] body > nav a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-nav a.active,
+html[data-report-theme="mainline"] .top-nav .nav-item.active,
+html[data-report-theme="mainline"] .top-nav span[style*="rgba(88,166,255"],
+html[data-report-theme="mainline"] .report-nav a.active {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+  font-weight: 650 !important;
+}
+
+html[data-report-theme="mainline"] .top-nav .nav-title,
+html[data-report-theme="mainline"] .top-nav-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Segmented Dark / Light Theme Switcher */
+html[data-report-theme="mainline"] .qt-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--rt-well);
+  border: 1px solid var(--rt-border);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+html[data-report-theme="mainline"] .qt-theme-switch.qt-theme-floating {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 9999;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rt-muted);
+  font-family: var(--rt-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn:hover {
+  color: var(--rt-text);
+  background: var(--rt-soft);
+}
+
+html[data-report-theme="mainline"] .qt-theme-btn[aria-pressed="true"] {
+  background: var(--rt-surface);
+  color: var(--rt-text);
+  border-color: var(--rt-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+/* Masthead / Dashboard Header */
+html[data-report-theme="mainline"] .dashboard-header {
+  max-width: 1420px;
+  margin: 0 auto 18px !important;
+  padding: 16px 20px !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header h1 {
+  margin: 0 !important;
+  font-size: 22px !important;
+  color: var(--rt-text) !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links,
+html[data-report-theme="mainline"] .dashboard-header .meta-row {
+  justify-content: flex-start !important;
+  color: var(--rt-muted) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 12px !important;
+}
+
+html[data-report-theme="mainline"] .dashboard-header .nav-links a,
+html[data-report-theme="mainline"] .dashboard-header .nav-links span {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  font-family: var(--rt-font-sans);
+  font-size: 12px !important;
+}
+
+/* In-Page Quick Directory (.report-toc) */
+html[data-report-theme="mainline"] .report-toc {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  margin: 12px 0 18px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .report-toc strong {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .report-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px !important;
+  border-radius: 6px !important;
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .report-toc a:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* OpenBB Borderless Surface Panels & Cards (No Glowing Halos, No Thick Side Bars) */
+html[data-report-theme="mainline"] .card,
+html[data-report-theme="mainline"] .panel,
+html[data-report-theme="mainline"] .summary-card,
+html[data-report-theme="mainline"] .conclusion-card,
+html[data-report-theme="mainline"] .chart-container,
+html[data-report-theme="mainline"] .sub-tracks-drawer,
+html[data-report-theme="mainline"] .section-card,
+html[data-report-theme="mainline"] .box {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .summary-card:hover {
+  transform: none !important;
+  border-color: var(--rt-border-strong) !important;
+  background: var(--rt-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .label {
+  color: var(--rt-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+html[data-report-theme="mainline"] .summary-card .value {
+  font-family: var(--rt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Enforce <=1px borders on cards/callouts to satisfy Craft Floor */
+html[data-report-theme="mainline"] [style*="border-left:4px"],
+html[data-report-theme="mainline"] [style*="border-left: 4px"],
+html[data-report-theme="mainline"] [style*="border-left:5px"],
+html[data-report-theme="mainline"] [style*="border-left: 5px"],
+html[data-report-theme="mainline"] [style*="border-left:3px"],
+html[data-report-theme="mainline"] [style*="border-left: 3px"],
+html[data-report-theme="mainline"] .r-body,
+html[data-report-theme="mainline"] .fp-block-title,
+html[data-report-theme="mainline"] .dbd-card h4,
+html[data-report-theme="mainline"] .dbd-pb-title,
+html[data-report-theme="mainline"] .dbd-pb-cmd,
+html[data-report-theme="mainline"] .phase {
+  border-left-width: 1px !important;
+}
+
+html[data-report-theme="mainline"] [style*="box-shadow: 0 0"],
+html[data-report-theme="mainline"] [style*="box-shadow:0 0"] {
+  box-shadow: none !important;
+}
+
+/* Decision Dashboard (.dbd-*) OpenBB Terminal Polish */
+html[data-report-theme="mainline"] .dbd-wrap {
+  margin: 18px 0 28px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+  border-radius: 10px !important;
+  padding: 18px 22px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left h2 {
+  border-bottom: none !important;
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  color: var(--rt-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-left .dbd-sub,
+html[data-report-theme="mainline"] .dbd-desc {
+  color: var(--rt-text-sec) !important;
+  border-top-color: var(--rt-divider) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-right {
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-radius: 8px !important;
+  padding: 10px 16px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-label {
+  color: var(--rt-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-pos-value {
+  color: var(--rt-text) !important;
+  font-family: var(--rt-font-mono);
+  font-size: 20px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hero .dbd-win {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox,
+html[data-report-theme="mainline"] .dbd-card,
+html[data-report-theme="mainline"] .dbd-playbook,
+html[data-report-theme="mainline"] details.dbd-evidence {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbox-primary {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  border-top: 2px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hbig {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-hsub,
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-pb-cmd {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 7px !important;
+}
+
+html[data-report-theme="mainline"] .dbd-card h4 {
+  border-left: none !important;
+  padding-left: 0 !important;
+  color: var(--rt-muted) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi {
+  font-family: var(--rt-font-mono);
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-kpi.dbd-red {
+  color: var(--rt-up) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-green {
+  color: var(--rt-down) !important;
+}
+html[data-report-theme="mainline"] .dbd-kpi.dbd-yellow {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"]:root body .dbd-pb-title {
+  border-left: none !important;
+  border-left-width: 0 !important;
+  padding-left: 0 !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] .dbd-scen.dbd-base {
+  box-shadow: none !important;
+  border: 1px solid var(--dbd-sc, var(--rt-link)) !important;
+}
+
+/* Wordclouds: Always maintain calibrated dark stage for pastel inks */
+html[data-report-theme="mainline"] [data-wc-stage],
+html[data-report-theme="mainline"] .wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  border-radius: 10px !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"] [data-wc-stage] h3,
+html[data-report-theme="mainline"] [data-wc-stage] h4,
+html[data-report-theme="mainline"] [data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Tables: Crisp borderless horizontal hairlines + dense scannability */
+html[data-report-theme="mainline"] .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+html[data-report-theme="mainline"] table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--rt-surface) !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+html[data-report-theme="mainline"] thead th,
+html[data-report-theme="mainline"] th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+  border-bottom: 1px solid var(--rt-border-strong) !important;
+  font-weight: 600 !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 9px 10px !important;
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] td {
+  border-bottom: 1px solid var(--rt-divider) !important;
+  color: var(--rt-text-sec) !important;
+  font-size: 12.5px;
+  padding: 8px 10px !important;
+  vertical-align: middle;
+}
+
+html[data-report-theme="mainline"] tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+
+/* Override global legacy tr:nth-child(2n) { background:#1b2128 } in both Dark & Light modes */
+html[data-report-theme="mainline"]:root body table tr,
+html[data-report-theme="mainline"]:root body table tr:nth-child(2n),
+html[data-report-theme="mainline"]:root body table tr:nth-child(even),
+html[data-report-theme="mainline"]:root body table tr:nth-child(odd) {
+  background: transparent !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--rt-soft) 50%, transparent) !important;
+}
+html[data-report-theme="mainline"]:root body table tbody tr:hover td {
+  background: var(--rt-hover) !important;
+}
+html[data-report-theme="mainline"]:root body table th {
+  background: var(--rt-soft) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] td.report-num,
+html[data-report-theme="mainline"] th.report-num {
+  text-align: right;
+  font-family: var(--rt-font-mono);
+  white-space: nowrap;
+}
+
+html[data-report-theme="mainline"] .echelon-table .height-cell {
+  background: var(--rt-soft) !important;
+  color: var(--rt-link) !important;
+  font-family: var(--rt-font-mono);
+}
+
+html[data-report-theme="mainline"] .matrix-table .sub-th {
+  background: var(--rt-well) !important;
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"] .r-body {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Status Chips & Trend Tags */
+html[data-report-theme="mainline"] .rating-bar {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+}
+html[data-report-theme="mainline"] .rating-tag,
+html[data-report-theme="mainline"] .lb-item,
+html[data-report-theme="mainline"] .lb-tab {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"] .lb-tab.active {
+  background: var(--rt-up) !important;
+  border-color: var(--rt-up) !important;
+  color: #ffffff !important;
+}
+
+/* Specialized Subpage Hub Cards (Screenshot 5 Upgrade) */
+html[data-report-theme="mainline"] .bottom-subpage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 14px 0 22px;
+}
+
+html[data-report-theme="mainline"] .hub-card {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  padding: 16px 18px !important;
+  box-shadow: none !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+
+html[data-report-theme="mainline"] .hub-card::before {
+  height: 2px !important;
+  opacity: 0.85;
+}
+
+html[data-report-theme="mainline"] .hub-card h3 {
+  color: var(--rt-text) !important;
+  font-size: 15px !important;
+  margin: 0 0 6px !important;
+}
+
+html[data-report-theme="mainline"] .hub-card p {
+  color: var(--rt-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 12px !important;
+  border-radius: 7px !important;
+  background: var(--rt-soft) !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-report-theme="mainline"] .hub-card-btn:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+/* Subpage Conclusions & Legacy Inline Surface Bridges (Dark & Light Parity) */
+html[data-report-theme="mainline"] [style*="background:#0d1117"],
+html[data-report-theme="mainline"] [style*="background: #0d1117"],
+html[data-report-theme="mainline"] [style*="background:#0b0f19"],
+html[data-report-theme="mainline"] [style*="background:#0f141c"],
+html[data-report-theme="mainline"] [style*="background:#010409"],
+html[data-report-theme="mainline"] [style*="background:#090e15"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#161b22"],
+html[data-report-theme="mainline"] [style*="background: #161b22"],
+html[data-report-theme="mainline"] [style*="background:#111620"],
+html[data-report-theme="mainline"] [style*="background:rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22,27,34"],
+html[data-report-theme="mainline"] [style*="background: rgba(22, 27, 34"],
+html[data-report-theme="mainline"] [style*="background:rgba(0,0,0,0.5)"],
+html[data-report-theme="mainline"] [style*="background: rgba(0,0,0,0.5)"] {
+  background: var(--rt-surface) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#1c2128"],
+html[data-report-theme="mainline"] [style*="background: #1c2128"],
+html[data-report-theme="mainline"] [style*="background:#21262d"],
+html[data-report-theme="mainline"] [style*="background: #21262d"],
+html[data-report-theme="mainline"] [style*="background:#182637"],
+html[data-report-theme="mainline"] [style*="background:#192a40"] {
+  background: var(--rt-soft) !important;
+}
+
+html[data-report-theme="mainline"] [style*="border:1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #21262d"],
+html[data-report-theme="mainline"] [style*="border-color:#30363d"],
+html[data-report-theme="mainline"] [style*="border:1px solid #527a9c"],
+html[data-report-theme="mainline"] [style*="border: 1px solid #54718f"] {
+  border-color: var(--rt-border) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #f0f6fc"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#dbe7f3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #e6edf3"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #c9d1d9"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e0e0e0"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8eef5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e6edf5"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="background:#0d1117"] b[style*="color:#fff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [data-wc-preserve-skip] {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#b1bac4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #8b949e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#9aa7b4"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #9aa7b4"] {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #58a6ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79b8ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#79c0ff"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#00cccc"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-plate {
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#bc8cff"] {
+  color: #7c3aed !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffcc00"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ffd700"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e3b341"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#d29922"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f0883e"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#e8b66a"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-name {
+  color: var(--rt-warn) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff8888"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#ff7b72"],
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#f85149"],
+html[data-report-theme="mainline"][data-color-mode="light"] .fp-stop {
+  color: var(--rt-up) !important;
+}
+
+/* Hot Theme Section (.hot-theme-section) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hot-theme-section {
+  --ht-bg: var(--rt-surface) !important;
+  --ht-card: var(--rt-well) !important;
+  --ht-line: var(--rt-border) !important;
+  --ht-text: var(--rt-text-sec) !important;
+  --ht-accent: var(--rt-link) !important;
+  --ht-muted: var(--rt-muted) !important;
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-radius: 10px !important;
+  color: var(--rt-text-sec) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section h2,
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card h3,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-verdict {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .learned-theme-card,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-focus-item,
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-thesis {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+}
+html[data-report-theme="mainline"]:root body .hot-theme-section .theme-follow {
+  color: var(--rt-muted) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .learned-theme-card header span,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-metric,
+html[data-report-theme="mainline"][data-color-mode="light"] .hot-theme-section .theme-cooling b {
+  color: var(--rt-warn) !important;
+}
+
+/* Portal Page (.wrap / publish_site.py) dual-mode overrides */
+html[data-report-theme="mainline"]:root body .hero,
+html[data-report-theme="mainline"]:root body .verdict,
+html[data-report-theme="mainline"]:root body .dashboard-entry,
+html[data-report-theme="mainline"]:root body .dragon-entry,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"],
+html[data-report-theme="mainline"]:root body div[style*="linear-gradient"]:not(.dbd-gauge-track):not([data-wc-stage]),
+html[data-report-theme="mainline"]:root body section[style*="linear-gradient"] {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  border-left-width: 1px !important;
+  box-shadow: none !important;
+}
+html[data-report-theme="mainline"]:root body .dashboard-entry:hover,
+html[data-report-theme="mainline"]:root body .dragon-entry:hover,
+html[data-report-theme="mainline"]:root body a[style*="linear-gradient"]:hover {
+  background: var(--rt-card) !important;
+  border-color: var(--rt-border-strong) !important;
+  transform: none !important;
+}
+html[data-report-theme="mainline"]:root body .day {
+  background: var(--rt-surface) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .day:hover {
+  background: var(--rt-link-soft) !important;
+  border-color: var(--rt-link-border) !important;
+}
+html[data-report-theme="mainline"]:root body .de-title,
+html[data-report-theme="mainline"]:root body .verdict-head,
+html[data-report-theme="mainline"]:root body .verdict-play,
+html[data-report-theme="mainline"]:root body .verdict-reads b,
+html[data-report-theme="mainline"]:root body .hero-info .date {
+  color: var(--rt-text) !important;
+}
+html[data-report-theme="mainline"]:root body .de-label,
+html[data-report-theme="mainline"]:root body .de-right {
+  color: var(--rt-link) !important;
+}
+html[data-report-theme="mainline"]:root body .de-sub,
+html[data-report-theme="mainline"]:root body .tagline,
+html[data-report-theme="mainline"]:root body .hero-info .sub {
+  color: var(--rt-muted) !important;
+}
+
+/* Re-apply subtle borderless spacing & clean conclusion cards */
+html[data-report-theme="mainline"] .qt-concl-card {
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+html[data-report-theme="mainline"] .qt-concl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+html[data-report-theme="mainline"] .qt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--rt-soft);
+  border: 1px solid var(--rt-border);
+  color: var(--rt-text-sec);
+}
+
+/* Keep crowding opportunity links readable */
+html[data-report-theme="mainline"] #sec-crowding-opportunity > a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Daily Fupan Section + Recap + Next-Day Plan + Zhao Subpage Parity */
+html[data-report-theme="mainline"]:root body .daily-fupan-section,
+html[data-report-theme="mainline"]:root body .trend-regime,
+html[data-report-theme="mainline"]:root body .phase-resonance-block,
+html[data-report-theme="mainline"]:root body .law-card,
+html[data-report-theme="mainline"]:root body .summary-item,
+html[data-report-theme="mainline"]:root body .top-part-navigator {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+  box-shadow: none !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a {
+  background: var(--rt-well) !important;
+  border: 1px solid var(--rt-border) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+html[data-report-theme="mainline"]:root body .top-part-navigator a:hover {
+  background: var(--rt-hover) !important;
+  border-color: var(--rt-border-strong) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"]:root body .part-banner {
+  background: var(--rt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--rt-border-strong) !important;
+  border-top: 2px solid var(--rt-link) !important;
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .hero-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .sec-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .part-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .law-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .chart-title,
+html[data-report-theme="mainline"][data-color-mode="light"] .stock-name,
+html[data-report-theme="mainline"][data-color-mode="light"] .card .v,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-val,
+html[data-report-theme="mainline"][data-color-mode="light"] .sum-action-box {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .part-subtitle,
+html[data-report-theme="mainline"][data-color-mode="light"] .top-part-navigator {
+  color: var(--rt-muted) !important;
+}
+
+html[data-report-theme="mainline"]:root body .nav-cur {
+  background: var(--rt-link-soft) !important;
+  border: 1px solid var(--rt-link-border) !important;
+  color: var(--rt-link) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.red {
+  color: var(--rt-up) !important;
+  background: var(--rt-up-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.blue {
+  color: var(--rt-link) !important;
+  background: var(--rt-link-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.amber {
+  color: var(--rt-warn) !important;
+  background: var(--rt-warn-soft) !important;
+}
+html[data-report-theme="mainline"][data-color-mode="light"] .f-tag.green {
+  color: var(--rt-down) !important;
+  background: var(--rt-down-soft) !important;
+}
+
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color:#fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *),
+html[data-report-theme="mainline"][data-color-mode="light"] [style*="color: #fff"]:not(.tag):not(.part-tag):not(.badge):not(.btn):not(.lb-tab):not(.qt-theme-btn):not([style*="background:#da3633"]):not([style*="background:#238636"]):not([style*="background:#1f6feb"]):not([style*="background:#ff"]):not([data-wc-stage] *) {
+  color: var(--rt-text) !important;
+}
+
+html[data-report-theme="mainline"] [style*="background:#30363d"],
+html[data-report-theme="mainline"] [style*="background: #30363d"],
+html[data-report-theme="mainline"] [style*="background:rgba(48,54,61"],
+html[data-report-theme="mainline"] [style*="background: rgba(48, 54, 61"],
+html[data-report-theme="mainline"] [style*="background:rgba(13,17,23"],
+html[data-report-theme="mainline"] [style*="background: rgba(13, 17, 23"] {
+  background: var(--rt-well) !important;
+  color: var(--rt-text-sec) !important;
+}
+
+/* Highest specificity guard for dark wordcloud stages & inner concept strip */
+html[data-report-theme="mainline"]:root body div[data-wc-stage],
+html[data-report-theme="mainline"]:root body section[data-wc-stage],
+html[data-report-theme="mainline"]:root body div.wc-stage {
+  background: var(--rt-wc-bg) !important;
+  border: 1px solid var(--rt-wc-border) !important;
+  color: #f4f4f5 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] h3,
+html[data-report-theme="mainline"]:root body div[data-wc-stage] summary {
+  color: #f4f4f5 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] {
+  background: #18181f !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] h4 {
+  color: #38bdf8 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span {
+  background: #0d0d10 !important;
+}
+html[data-report-theme="mainline"]:root body div[data-wc-stage] > div[style*="margin-top:15px"] span b {
+  color: #f4f4f5 !important;
+}
+
+/* Mobile Responsive Layout */
+@media (max-width: 760px) {
+  html[data-report-theme="mainline"] body {
+    padding: 10px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header {
+    padding: 14px 14px !important;
+  }
+  html[data-report-theme="mainline"] .dashboard-header h1 {
+    font-size: 19px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  html[data-report-theme="mainline"] .top-nav a,
+  html[data-report-theme="mainline"] .report-nav a {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+  html[data-report-theme="mainline"] .qt-theme-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  html[data-report-theme="mainline"] h2,
+  html[data-report-theme="mainline"] .section-title {
+    font-size: 15.5px !important;
+    margin: 24px 0 12px !important;
+  }
+  html[data-report-theme="mainline"] .bottom-subpage-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-report-theme="mainline"] .summary-grid,
+  html[data-report-theme="mainline"] .dbd-grid,
+  html[data-report-theme="mainline"] .dbd-headline {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Print Paper Styles */
+@media print {
+  html[data-report-theme="mainline"],
+  html[data-report-theme="mainline"] body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  html[data-report-theme="mainline"] .top-nav,
+  html[data-report-theme="mainline"] .report-nav,
+  html[data-report-theme="mainline"] .qt-theme-switch,
+  html[data-report-theme="mainline"] .report-toc {
+    display: none !important;
+  }
+  html[data-report-theme="mainline"] .card,
+  html[data-report-theme="mainline"] .summary-card,
+  html[data-report-theme="mainline"] .dbd-hero,
+  html[data-report-theme="mainline"] .dbd-card,
+  html[data-report-theme="mainline"] .hub-card {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  html[data-report-theme="mainline"] table {
+    break-inside: auto;
+  }
+  html[data-report-theme="mainline"] tr {
+    break-inside: avoid;
+  }
+}
+</style><script id="mainline-theme-controller">(function(){
+  var KEY='qt_theme_mode';
+  function getMode(){
+    try{
+      var saved=localStorage.getItem(KEY);
+      if(saved==='light'||saved==='dark') return saved;
+    }catch(e){}
+    return 'dark';
+  }
+  function setRootMode(mode){
+    var m=(mode==='light')?'light':'dark';
+    document.documentElement.setAttribute('data-color-mode',m);
+    document.documentElement.style.colorScheme=m;
+    return m;
+  }
+  function styleECharts(mode){
+    if(typeof echarts==='undefined'||typeof echarts.getInstanceByDom!=='function') return;
+    var isLight=(mode==='light');
+    var bg=isLight?'#ffffff':'#111114';
+    var txt=isLight?'#09090b':'#f4f4f5';
+    var muted=isLight?'#52525b':'#a1a1aa';
+    var axisLine=isLight?'rgba(15,23,42,0.16)':'rgba(255,255,255,0.12)';
+    var splitLine=isLight?'rgba(15,23,42,0.08)':'rgba(255,255,255,0.06)';
+    var tipBg=isLight?'rgba(255,255,255,0.97)':'rgba(17,17,20,0.96)';
+    var zoomBg=isLight?'#f1f5f9':'#0d0d10';
+    var nodes=document.querySelectorAll('[_echarts_instance_]');
+    for(var i=0;i<nodes.length;i++){
+      try{
+        var inst=echarts.getInstanceByDom(nodes[i]);
+        if(!inst||typeof inst.getOption!=='function') continue;
+        var opt=inst.getOption()||{};
+        var patch={backgroundColor:bg};
+        if(opt.tooltip){
+          patch.tooltip={backgroundColor:tipBg,borderColor:axisLine,textStyle:{color:txt}};
+        }
+        if(Array.isArray(opt.title)&&opt.title.length){
+          patch.title=opt.title.map(function(){return {textStyle:{color:txt},subtextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.legend)&&opt.legend.length){
+          patch.legend=opt.legend.map(function(){return {textStyle:{color:muted},pageTextStyle:{color:muted}};});
+        }
+        if(Array.isArray(opt.xAxis)&&opt.xAxis.length){
+          patch.xAxis=opt.xAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.yAxis)&&opt.yAxis.length){
+          patch.yAxis=opt.yAxis.map(function(){return {axisLabel:{color:muted},nameTextStyle:{color:muted},axisLine:{lineStyle:{color:axisLine}},splitLine:{lineStyle:{color:splitLine}}};});
+        }
+        if(Array.isArray(opt.dataZoom)&&opt.dataZoom.length){
+          patch.dataZoom=opt.dataZoom.map(function(dz){
+            return (dz&&dz.type==='slider')?{backgroundColor:zoomBg,borderColor:axisLine,textStyle:{color:muted}}:{};
+          });
+        }
+        inst.setOption(patch);
+      }catch(err){}
+    }
+  }
+  function updateButtons(mode){
+    var btns=document.querySelectorAll('.qt-theme-btn[data-mode]');
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-mode')===mode?'true':'false');
+    }
+  }
+  function applyMode(mode,persist){
+    var m=setRootMode(mode);
+    if(persist){try{localStorage.setItem(KEY,m);}catch(e){}}
+    updateButtons(m);
+    styleECharts(m);
+  }
+  function mountToggle(){
+    if(document.querySelector('.qt-theme-switch')) return;
+    var dock=document.querySelector('.top-nav')
+      ||document.querySelector('.top-back')
+      ||document.querySelector('.topbar')
+      ||document.querySelector('.report-nav')
+      ||document.querySelector('body > nav')
+      ||document.querySelector('.dashboard-header')
+      ||document.body;
+    if(!dock) return;
+    var sw=document.createElement('div');
+    sw.className='qt-theme-switch'+(dock===document.body?' qt-theme-floating':'');
+    sw.setAttribute('role','group');
+    sw.setAttribute('aria-label','界面主题切换');
+    sw.innerHTML='<button type="button" class="qt-theme-btn" data-mode="dark" aria-pressed="false">深色</button>'
+      +'<button type="button" class="qt-theme-btn" data-mode="light" aria-pressed="false">浅色</button>';
+    sw.addEventListener('click',function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest('.qt-theme-btn[data-mode]'):null;
+      if(!b) return;
+      applyMode(b.getAttribute('data-mode'),true);
+    });
+    dock.appendChild(sw);
+    updateButtons(getMode());
+  }
+  var initMode=setRootMode(getMode());
+  function initUI(){
+    mountToggle();
+    applyMode(getMode(),false);
+    setTimeout(function(){styleECharts(getMode());},140);
+    setTimeout(function(){styleECharts(getMode());},520);
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',initUI);
+  }else{
+    initUI();
+  }
+  window.addEventListener('load',function(){styleECharts(getMode());});
+  document.addEventListener('toggle',function(){
+    setTimeout(function(){styleECharts(getMode());},40);
+  },true);
+})();</script><!-- mainline-report-theme:end --></head>
+<body>
+
+    <div class="top-nav">
+        <a href="主线强度追踪.html">
+            <span>← 返回《主线强度追踪》主终端</span>
+        </a>
+        <div style="font-size: 13px; color: var(--text-secondary);">
+            可转债抱团演进与新周期追踪深度作战研报 · 基准日: <strong style="color:var(--color-gold);">20261104</strong>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <span class="badge badge-cyan">🤖 机器人转债集群主升</span>
+            <span class="badge badge-red">💥 澳弘破位出清</span>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- 顶部 Header 标题 -->
+        <div style="margin-bottom: 24px; border-bottom: 1px solid var(--border-muted); padding-bottom: 16px;">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+                <h1 style="margin:0;font-size:24px;font-weight:900;">
+                    🎯 可转债抱团周期演进与新周期追踪深度分析报告
+                </h1>
+                <span class="badge badge-blue">全量数据核验版</span>
+            </div>
+            <div style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6;">
+                深度穿透可转债市场流动性漏斗 · 澳弘转债（PCB/算力）高位横盘破位出清实录 · 机器人转债集群（奥普/豪美/丰茂/震裕02）多梯队抱团主升全景跟踪 · T+0 日内回转量化作战指南。
+            </div>
+        </div>
+
+        <!-- KPI 核心指标大卡片 -->
+        <div class="kpi-grid">
+            <div class="kpi-card" style="border-top: 3px solid #f85149;">
+                <div class="card-title">
+                    <span>老抱团出清 · 澳弘转债</span>
+                    <span class="badge badge-red">天量破位</span>
+                </div>
+                <div class="card-value" style="color: #f85149;">231.09 元 <span style="font-size:16px;">(-5.50%)</span></div>
+                <div class="card-desc">
+                    单日成交 <strong>42.64 亿元</strong>！正股澳弘电子重挫 <strong>-8.18%</strong> 破位跌穿平台。冲高283元见顶后顶背离横盘，多头筹码彻底踩踏。
+                </div>
+            </div>
+
+            <div class="kpi-card" style="border-top: 3px solid #3fb950;">
+                <div class="card-title">
+                    <span>新抱团总龙 · 奥普转债</span>
+                    <span class="badge badge-cyan">中军突破</span>
+                </div>
+                <div class="card-value" style="color: #3fb950;">187.56 元 <span style="font-size:16px;">(+14.80%)</span></div>
+                <div class="card-desc">
+                    单日成交 <strong>35.28 亿元</strong> 晋升全市场容量主战场！正股奥普特封死 <strong>20cm 涨停</strong>，机器人机器视觉软硬件龙头引领新周期。
+                </div>
+            </div>
+
+            <div class="kpi-card" style="border-top: 3px solid #00cccc;">
+                <div class="card-title">
+                    <span>首板先锋 · 豪美转债</span>
+                    <span class="badge badge-cyan">大号进攻</span>
+                </div>
+                <div class="card-value" style="color: #3fb950;">238.40 元 <span style="font-size:16px;">(+19.65%)</span></div>
+                <div class="card-desc">
+                    正股豪美新材 <strong>10cm 封死涨停</strong>，转债单日爆发近 20% 长阳，成交 <strong>11.27 亿元</strong>，轻量化与机器人构件先锋领跑。
+                </div>
+            </div>
+
+            <div class="kpi-card" style="border-top: 3px solid #d29922;">
+                <div class="card-title">
+                    <span>中证转债指数 (000832)</span>
+                    <span class="badge badge-gold">456.87</span>
+                </div>
+                <div class="card-value">456.87 <span style="font-size:15px;color:#8b949e;">(近半年 -7.8%)</span></div>
+                <div class="card-desc">
+                    权益市场极端退潮期间，可转债 T+0 与免印花税机制激发结构性极端抱团，前 15 活跃转债吸纳全市场 <strong>65%+</strong> 流动性。
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块一：核心标的行情追踪与正股联动矩阵 -->
+        <div class="section-box">
+            <div class="section-header">
+                <h2>
+                    <span>📊 机器人转债集群 vs 澳弘转债：实时行情与联动监控矩阵</span>
+                </h2>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    覆盖全量现存活跃标的 · 动态排序 · T+0 日内套利信标
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>角色定位</th>
+                            <th>转债代码/名称</th>
+                            <th>转债现价</th>
+                            <th>日涨跌幅</th>
+                            <th>3日累计</th>
+                            <th>单日成交额</th>
+                            <th>剩余规模</th>
+                            <th>正股代码/名称</th>
+                            <th>正股价</th>
+                            <th>正股涨跌</th>
+                            <th>驱动逻辑与操盘定性</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+        <tr style="border-bottom: 1px solid #21262d; transition: background 0.15s;" onmouseover="this.style.background='#1c2128'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 10px 12px;">
+                <span style="font-size: 11px; font-weight: 700; color: #58a6ff; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; border: 1px solid #58a6ff44;">
+                    中军龙头
+                </span>
+                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">👑 空间容量中军</div>
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 700; color: #f0f6fc; font-size: 13.5px;">福新转债</div>
+                <div style="font-size: 11.5px; color: #8b949e;">111012</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13.5px; color: #f0f6fc;">
+                615.61
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13px; color: #3fb950;">
+                +4.62%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: #3fb950;">
+                +4.62%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #e3b341;">
+                62.67 亿
+            </td>
+            <td style="padding: 10px 12px; color: #8b949e;">
+                4.29 亿
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: #f0f6fc;">福莱新材</div>
+                <div style="font-size: 11.5px; color: #8b949e;">605488</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 600; color: #f0f6fc;">
+                48.12
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #3fb950;">
+                +7.43%
+                <div style="font-size: 11px; color: #3fb950; font-weight: 600;">放量上涨 +7.43%</div>
+            </td>
+            <td style="padding: 10px 12px; font-size: 12px; color: #c9d1d9; max-width: 240px; line-height: 1.45;">
+                转债现价 615.61 元，日内涨跌幅 +4.62%，成交 62.67 亿元，正股 福莱新材 报 48.12 元 (+7.43%)
+            </td>
+        </tr>
+        
+        <tr style="border-bottom: 1px solid #21262d; transition: background 0.15s;" onmouseover="this.style.background='#1c2128'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 10px 12px;">
+                <span style="font-size: 11px; font-weight: 700; color: #3fb950; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; border: 1px solid #3fb95044;">
+                    日内先锋
+                </span>
+                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">🚀 日内弹性先锋</div>
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 700; color: #f0f6fc; font-size: 13.5px;">奥普转债</div>
+                <div style="font-size: 11.5px; color: #8b949e;">118075</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13.5px; color: #f0f6fc;">
+                215.05
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13px; color: #3fb950;">
+                +6.49%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: #3fb950;">
+                +6.49%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #e3b341;">
+                23.88 亿
+            </td>
+            <td style="padding: 10px 12px; color: #8b949e;">
+                12.70 亿
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: #f0f6fc;">奥普特</div>
+                <div style="font-size: 11.5px; color: #8b949e;">688686</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 600; color: #f0f6fc;">
+                171.06
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #f85149;">
+                -0.55%
+                <div style="font-size: 11px; color: #f85149; font-weight: 600;">震荡调整 -0.55%</div>
+            </td>
+            <td style="padding: 10px 12px; font-size: 12px; color: #c9d1d9; max-width: 240px; line-height: 1.45;">
+                转债现价 215.05 元，日内涨跌幅 +6.49%，成交 23.88 亿元，正股 奥普特 报 171.06 元 (-0.55%)
+            </td>
+        </tr>
+        
+        <tr style="border-bottom: 1px solid #21262d; transition: background 0.15s;" onmouseover="this.style.background='#1c2128'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 10px 12px;">
+                <span style="font-size: 11px; font-weight: 700; color: #f85149; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; border: 1px solid #f8514944;">
+                    出清观察
+                </span>
+                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">⚠️ 破位承压出清</div>
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 700; color: #f0f6fc; font-size: 13.5px;">澳弘转债</div>
+                <div style="font-size: 11.5px; color: #8b949e;">111024</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13.5px; color: #f0f6fc;">
+                232.46
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13px; color: #f85149;">
+                -0.56%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: #f85149;">
+                -0.56%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #e3b341;">
+                22.78 亿
+            </td>
+            <td style="padding: 10px 12px; color: #8b949e;">
+                5.80 亿
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: #f0f6fc;">澳弘电子</div>
+                <div style="font-size: 11.5px; color: #8b949e;">605058</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 600; color: #f0f6fc;">
+                57.84
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #f85149;">
+                -4.24%
+                <div style="font-size: 11px; color: #f85149; font-weight: 600;">震荡调整 -4.24%</div>
+            </td>
+            <td style="padding: 10px 12px; font-size: 12px; color: #c9d1d9; max-width: 240px; line-height: 1.45;">
+                转债现价 232.46 元，日内涨跌幅 -0.56%，成交 22.78 亿元，正股 澳弘电子 报 57.84 元 (-4.24%)
+            </td>
+        </tr>
+        
+        <tr style="border-bottom: 1px solid #21262d; transition: background 0.15s;" onmouseover="this.style.background='#1c2128'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 10px 12px;">
+                <span style="font-size: 11px; font-weight: 700; color: #a371f7; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; border: 1px solid #a371f744;">
+                    轮动主力
+                </span>
+                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">⚡ 强共振轮动主力</div>
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 700; color: #f0f6fc; font-size: 13.5px;">精测转2</div>
+                <div style="font-size: 11.5px; color: #8b949e;">123176</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13.5px; color: #f0f6fc;">
+                273.30
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13px; color: #3fb950;">
+                +6.34%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: #3fb950;">
+                +6.34%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #e3b341;">
+                22.38 亿
+            </td>
+            <td style="padding: 10px 12px; color: #8b949e;">
+                12.76 亿
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: #f0f6fc;">精测电子</div>
+                <div style="font-size: 11.5px; color: #8b949e;">300567</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 600; color: #f0f6fc;">
+                120.63
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #3fb950;">
+                +4.36%
+                <div style="font-size: 11px; color: #3fb950; font-weight: 600;">放量上涨 +4.36%</div>
+            </td>
+            <td style="padding: 10px 12px; font-size: 12px; color: #c9d1d9; max-width: 240px; line-height: 1.45;">
+                转债现价 273.30 元，日内涨跌幅 +6.34%，成交 22.38 亿元，正股 精测电子 报 120.63 元 (+4.36%)
+            </td>
+        </tr>
+        
+        <tr style="border-bottom: 1px solid #21262d; transition: background 0.15s;" onmouseover="this.style.background='#1c2128'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 10px 12px;">
+                <span style="font-size: 11px; font-weight: 700; color: #39c5bb; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; border: 1px solid #39c5bb44;">
+                    成长中军
+                </span>
+                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">💎 优质成长中军</div>
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 700; color: #f0f6fc; font-size: 13.5px;">微导转债</div>
+                <div style="font-size: 11.5px; color: #8b949e;">118058</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13.5px; color: #f0f6fc;">
+                278.74
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13px; color: #3fb950;">
+                +5.10%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: #3fb950;">
+                +5.10%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #e3b341;">
+                20.51 亿
+            </td>
+            <td style="padding: 10px 12px; color: #8b949e;">
+                11.70 亿
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: #f0f6fc;">微导纳米</div>
+                <div style="font-size: 11.5px; color: #8b949e;">688147</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 600; color: #f0f6fc;">
+                61.93
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #3fb950;">
+                +3.96%
+                <div style="font-size: 11px; color: #3fb950; font-weight: 600;">放量上涨 +3.96%</div>
+            </td>
+            <td style="padding: 10px 12px; font-size: 12px; color: #c9d1d9; max-width: 240px; line-height: 1.45;">
+                转债现价 278.74 元，日内涨跌幅 +5.10%，成交 20.51 亿元，正股 微导纳米 报 61.93 元 (+3.96%)
+            </td>
+        </tr>
+        
+        <tr style="border-bottom: 1px solid #21262d; transition: background 0.15s;" onmouseover="this.style.background='#1c2128'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 10px 12px;">
+                <span style="font-size: 11px; font-weight: 700; color: #58a6ff; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; border: 1px solid #58a6ff44;">
+                    稳健底仓
+                </span>
+                <div style="font-size: 12px; color: #8b949e; margin-top: 4px;">🛡️ 防守稳健底仓</div>
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 700; color: #f0f6fc; font-size: 13.5px;">华峰转债</div>
+                <div style="font-size: 11.5px; color: #8b949e;">118071</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13.5px; color: #f0f6fc;">
+                176.00
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 13px; color: #3fb950;">
+                +5.07%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: #3fb950;">
+                +5.07%
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #e3b341;">
+                16.87 亿
+            </td>
+            <td style="padding: 10px 12px; color: #8b949e;">
+                7.49 亿
+            </td>
+            <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: #f0f6fc;">华峰测控</div>
+                <div style="font-size: 11.5px; color: #8b949e;">688200</div>
+            </td>
+            <td style="padding: 10px 12px; font-weight: 600; color: #f0f6fc;">
+                233.77
+            </td>
+            <td style="padding: 10px 12px; font-weight: 700; color: #3fb950;">
+                +6.97%
+                <div style="font-size: 11px; color: #3fb950; font-weight: 600;">放量上涨 +6.97%</div>
+            </td>
+            <td style="padding: 10px 12px; font-size: 12px; color: #c9d1d9; max-width: 240px; line-height: 1.45;">
+                转债现价 176.00 元，日内涨跌幅 +5.07%，成交 16.87 亿元，正股 华峰测控 报 233.77 元 (+6.97%)
+            </td>
+        </tr>
+        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 模块二：可转债抱团周期演进与瓦解出清全景复盘 -->
+        <div class="section-box">
+            <div class="section-header">
+                <h2>
+                    <span>🔄 抱团演进全景：从澳弘转债瓦解到机器人集群接力的五幕大戏</span>
+                </h2>
+                <span class="badge badge-blue">全周期生命线</span>
+            </div>
+
+            <div class="flow-step" style="border-left: 4px solid #64748b;">
+                <div class="flow-step-header">
+                    <span style="color:#8b949e;">周期一（2026.07 - 2026.08）：弱势防御与双低转债磨底期</span>
+                    <span class="badge" style="background:#21262d;color:#8b949e;">低位蛰伏</span>
+                </div>
+                <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55;">
+                    中证转债缩量阴跌至 450 点边缘，权益市场缺乏主线，资金聚集在 110 元以下银行/公用事业双低债避险，全市场缺乏波动与赚钱效应。
+                </div>
+            </div>
+
+            <div class="flow-step" style="border-left: 4px solid #3fb950;">
+                <div class="flow-step-header">
+                    <span style="color:#3fb950;">周期二（2026.09.01 - 2026.09.20）：正股共振突破 · 澳弘转债主升浪启动</span>
+                    <span class="badge badge-cyan">主升抱团确立</span>
+                </div>
+                <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55;">
+                    9.11 澳弘转债单日成交突破 1,481 万张，突破 150 元平台，5日内狂飙至 208 元！正股澳弘电子走出 5 连板，以算力硬件/PCB核心之名确立全市场抱团总龙地位。
+                </div>
+            </div>
+
+            <div class="flow-step" style="border-left: 4px solid #d29922;">
+                <div class="flow-step-header">
+                    <span style="color:#d29922;">周期三（2026.09.21 - 2026.10.19）：澳弘转债极致抱团与冲顶 283 元</span>
+                    <span class="badge badge-gold">天量赶顶逼空</span>
+                </div>
+                <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55;">
+                    10.13 澳弘转债单日暴拉 +20%，10.19 冲至 283.00 元历史峰值，正股封死 72.41 元涨停。转债溢价率脱离债底，单日换手率高达数倍，游资锁仓高频博傻达到顶峰。
+                </div>
+            </div>
+
+            <div class="flow-step" style="border-left: 4px solid #f85149;">
+                <div class="flow-step-header">
+                    <span style="color:#f85149;">周期四（2026.10.20 - 2026.10.23）：高位横盘顶背离 ➔ 澳弘破位杀跌双杀出清</span>
+                    <span class="badge badge-red">老抱团瓦解出清</span>
+                </div>
+                <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55;">
+                    <strong>见顶信号：</strong>10.20-10.21 转债在 250~275 元高位滞涨，量能巨大却无法突破 283 元，显露严重顶背离；<br>
+                    <strong>破位雪崩：</strong>10.22 破位跌至 244 元；10.23 正股澳弘电子暴跌 <strong>-8.18%</strong>，转债放量 <strong>42.6 亿元</strong> 大跌至 231 元。高位筹码踩踏，正股杀跌 + 溢价挤压造成无情双杀！
+                </div>
+            </div>
+
+            <div class="flow-step" style="border-left: 4px solid #00cccc;">
+                <div class="flow-step-header">
+                    <span style="color:#00cccc;">周期五（2026.10.23 - 至今）：高低切换启动 · 机器人转债集群爆发</span>
+                    <span class="badge badge-cyan">新周期全面主升</span>
+                </div>
+                <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55;">
+                    澳弘出清流出的海量流动性火速涌入具身智能/机器人产业链：奥普转债单日吸纳 35.28 亿大涨 +14.8%，豪美转债大涨 +19.65%，丰茂转债大涨 +12.01%，震裕科技大涨带动震裕转02稳健上行，形成全市场唯一的完整集团军！
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块三：实战作战室 · 日内 T+0 操盘法则与风控红线 -->
+        <div class="section-box">
+            <div class="section-header">
+                <h2>
+                    <span>⚔️ 游资实战作战室：可转债 T+0 交易四步法则与风控禁令</span>
+                </h2>
+                <span class="badge badge-gold">临盘心法</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:14px;margin-bottom:16px;">
+                <div class="war-room-step">
+                    <div style="font-weight:700;color:var(--color-cyan);margin-bottom:4px;">① 早盘确认（09:25-10:00）</div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+                        重点盯防正股集合竞价！若机器人核心正股（如奥普特、豪美新材）快速封死涨停，在封板第一时间毫不犹豫开仓对应转债，获取正股涨停板上无法成交的流动性溢价。
+                    </div>
+                </div>
+
+                <div class="war-room-step">
+                    <div style="font-weight:700;color:var(--color-accent);margin-bottom:4px;">② 盘中冲高（10:00-14:00）</div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+                        转债单日涨幅超过 12% 且转股溢价率处于 60% 以上高位时，必须执行“冲高分批止盈”纪律。绝不贪恋最后 3 个点的极值，谨防盘中分歧导致的急跌回撤。
+                    </div>
+                </div>
+
+                <div class="war-room-step">
+                    <div style="font-weight:700;color:var(--color-gold);margin-bottom:4px;">③ 尾盘审视（14:30-15:00）</div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+                        审视正股封单硬度。若正股炸板或回落，无论手头转债盈利还是微亏，必须在 15:00 前<strong>全额卖出平仓，严禁违规隔夜</strong>！
+                    </div>
+                </div>
+
+                <div class="war-room-step" style="border-left-color:var(--color-down);">
+                    <div style="font-weight:700;color:var(--color-down);margin-bottom:4px;">④ 隔夜防守底线</div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+                        对于转债现价 > 250 元的高价妖债（如泰坦转债、福新转债），坚决执行“零过夜仓位”；仅对 150 元中位、正股趋势健康的标的（如震裕转02、天准转债）可留低仓底仓。
+                    </div>
+                </div>
+            </div>
+
+            <div style="background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.3);border-radius:8px;padding:12px 16px;font-size:12.5px;color:#f85149;line-height:1.6;">
+                <strong>🚨 绝不可碰的两大雷区：</strong><br>
+                1. <strong>严禁抄底老抱团破位股（澳弘转债）</strong>：任何反弹都是主力多头的自救出逃，极易在随后的正股二次补跌中遭受深度套牢。<br>
+                2. <strong>警惕强赎归零风险</strong>：凡满足 15/30 交易日高于转股价 130% 且已公告提示强赎的标的，高溢价泡沫随时可能抹平，严禁中线持仓。
+            </div>
+        </div>
+
+        <!-- 底部导航与操作 -->
+        <div style="text-align: center; margin-top: 36px;">
+            <a href="主线强度追踪.html" style="background:#21262d;color:#f0f6fc;text-decoration:none;font-size:13px;font-weight:700;padding:10px 22px;border-radius:8px;border:1px solid var(--border-default);display:inline-flex;align-items:center;gap:8px;">
+                <span>← 返回《主线强度追踪》主终端</span>
+            </a>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:10px;">
+                可通过本地终端执行 <code>python src/cb_robot_screener.py</code> 刷新最新可转债与个股量化筛选打分池
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
